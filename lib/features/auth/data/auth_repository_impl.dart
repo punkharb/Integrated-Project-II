@@ -6,7 +6,10 @@ class AuthRepositoryImpl implements AuthRepository {
   Stream<AppUser?> authStateChanges() => const Stream.empty();
 
   @override
-  Future<Either<Failure, AppUser>> signInWithEmail(String email, String password) async {
+  Future<Either<Failure, AppUser>> signInWithEmail(
+    String email,
+    String password,
+  ) async {
     return const Left(Failure('not implemented'));
   }
 

@@ -12,10 +12,12 @@ class FeatureFlags {
 
   static Future<FeatureFlags> initialize() async {
     final rc = FirebaseRemoteConfig.instance;
-    await rc.setConfigSettings(RemoteConfigSettings(
-      fetchTimeout: const Duration(seconds: 10),
-      minimumFetchInterval: const Duration(hours: 1),
-    ));
+    await rc.setConfigSettings(
+      RemoteConfigSettings(
+        fetchTimeout: const Duration(seconds: 10),
+        minimumFetchInterval: const Duration(hours: 1),
+      ),
+    );
     await rc.setDefaults(_defaults);
     try {
       await rc.fetchAndActivate();

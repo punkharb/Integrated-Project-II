@@ -14,7 +14,10 @@ class AppUser {
 
 abstract class AuthRepository {
   Stream<AppUser?> authStateChanges();
-  Future<Either<Failure, AppUser>> signInWithEmail(String email, String password);
+  Future<Either<Failure, AppUser>> signInWithEmail(
+    String email,
+    String password,
+  );
   Future<Either<Failure, AppUser>> signUpWithEmail({
     required String email,
     required String password,

@@ -16,7 +16,9 @@ class RecentChatsService {
   Future<void> touch(String chatId) async {
     final current = List<String>.from(read())..remove(chatId);
     current.insert(0, chatId);
-    if (current.length > _capacity) current.removeRange(_capacity, current.length);
+    if (current.length > _capacity) {
+      current.removeRange(_capacity, current.length);
+    }
     await _box.put(_key, current);
   }
 }

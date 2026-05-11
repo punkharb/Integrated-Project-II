@@ -2,7 +2,8 @@
 // Do not hand-edit — regenerate via: flutterfire configure --project=<id>
 
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
-import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
@@ -35,5 +36,4 @@ class DefaultFirebaseOptions {
     projectId: 'integrated-project-ii-group-iv',
     storageBucket: 'integrated-project-ii-group-iv.firebasestorage.app',
   );
-
 }
