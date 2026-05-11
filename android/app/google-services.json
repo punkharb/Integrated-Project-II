@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "446106940478",
+    "project_id": "integrated-project-ii-group-iv",
+    "storage_bucket": "integrated-project-ii-group-iv.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:446106940478:android:6d18e709e1db2cdebbcd6f",
+        "android_client_info": {
+          "package_name": "com.punkharb.repairapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBpOaUzVAAlNCB9tqzZGa5gkCu_0TgGQpA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

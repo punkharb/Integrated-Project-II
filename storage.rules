@@ -1,0 +1,28 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAuthed() { return request.auth != null; }
+    function isImage() { return request.resource.contentType.matches('image/.*'); }
+    function under2MB() { return request.resource.size < 2 * 1024 * 1024; }
+
+    // posts/{postId}/{idx}.jpg — only authenticated users can upload, size + type checked
+    match /posts/{postId}/{file} {
+      allow read: if isAuthed();
+      allow write: if isAuthed() && isImage() && under2MB();
+    }
+
+    // portfolio/{uid}/{id}.jpg — only owner can write
+    match /portfolio/{uid}/{file} {
+      allow read: if isAuthed();
+      allow write: if isAuthed() && request.auth.uid == uid && isImage() && under2MB();
+    }
+
+    // tmp/{uid}/{file} — short-lived uploads for AI estimator
+    match /tmp/{uid}/{file} {
+      allow read: if isAuthed() && request.auth.uid == uid;
+      allow write: if isAuthed() && request.auth.uid == uid && isImage() && under2MB();
+    }
+  }
+}
