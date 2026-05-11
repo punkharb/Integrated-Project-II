@@ -10,7 +10,10 @@ class FeedCacheService {
 
   String _key(String filterHash) => '$_keyPrefix$filterHash';
 
-  Future<void> write(String filterHash, List<Map<String, dynamic>> items) async {
+  Future<void> write(
+    String filterHash,
+    List<Map<String, dynamic>> items,
+  ) async {
     final capped = items.take(_capacity).toList();
     await _box.put(_key(filterHash), {
       'fetchedAt': DateTime.now().toIso8601String(),
@@ -22,7 +25,9 @@ class FeedCacheService {
     final raw = _box.get(_key(filterHash));
     if (raw is! Map) return null;
     final fetched = DateTime.tryParse(raw['fetchedAt'] as String? ?? '');
-    if (fetched == null || DateTime.now().difference(fetched) > _ttl) return null;
+    if (fetched == null || DateTime.now().difference(fetched) > _ttl) {
+      return null;
+    }
     final items = raw['items'];
     if (items is! List) return null;
     return items.cast<Map<String, dynamic>>();

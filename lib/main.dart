@@ -35,10 +35,12 @@ Future<void> main() async {
 
   final flags = await FeatureFlags.initialize();
 
-  runApp(ProviderScope(
-    overrides: [featureFlagsProvider.overrideWithValue(flags)],
-    child: const RepairApp(),
-  ));
+  runApp(
+    ProviderScope(
+      overrides: [featureFlagsProvider.overrideWithValue(flags)],
+      child: const RepairApp(),
+    ),
+  );
 }
 
 class RepairApp extends ConsumerWidget {

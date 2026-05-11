@@ -10,16 +10,26 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final auth = ref.read(authStateProvider);
       final loggedIn = auth.asData?.value != null;
-      final loggingIn = state.matchedLocation == AppRoutes.login ||
+      final loggingIn =
+          state.matchedLocation == AppRoutes.login ||
           state.matchedLocation == AppRoutes.signup;
       if (!loggedIn && !loggingIn) return AppRoutes.login;
       if (loggedIn && loggingIn) return AppRoutes.home;
       return null;
     },
     routes: [
-      GoRoute(path: AppRoutes.login, builder: (_, _) => const _Placeholder('Login')),
-      GoRoute(path: AppRoutes.signup, builder: (_, _) => const _Placeholder('Signup')),
-      GoRoute(path: AppRoutes.home, builder: (_, _) => const _Placeholder('Home')),
+      GoRoute(
+        path: AppRoutes.login,
+        builder: (_, _) => const _Placeholder('Login'),
+      ),
+      GoRoute(
+        path: AppRoutes.signup,
+        builder: (_, _) => const _Placeholder('Signup'),
+      ),
+      GoRoute(
+        path: AppRoutes.home,
+        builder: (_, _) => const _Placeholder('Home'),
+      ),
     ],
   );
 });
