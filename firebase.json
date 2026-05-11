@@ -1,1 +1,47 @@
-{"firestore":{"rules":"firestore.rules","indexes":"firestore.indexes.json"},"storage":{"rules":"storage.rules"},"functions":[{"source":"functions","codebase":"default","predeploy":["npm --prefix \"$RESOURCE_DIR\" run build"],"runtime":"nodejs20"}],"hosting":{"public":"build/web","ignore":["firebase.json","**/.*","**/node_modules/**"],"rewrites":[{"source":"**","destination":"/index.html"}]},"emulators":{"auth":{"port":9099},"firestore":{"port":8080},"storage":{"port":9199},"functions":{"port":5001},"hosting":{"port":5000},"ui":{"enabled":true},"singleProjectMode":true},"flutter":{"platforms":{"android":{"default":{"projectId":"integrated-project-ii-group-iv","appId":"1:446106940478:android:6d18e709e1db2cdebbcd6f","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"integrated-project-ii-group-iv","configurations":{"android":"1:446106940478:android:6d18e709e1db2cdebbcd6f","web":"1:446106940478:web:aeb80c415bf189fbbbcd6f"}}}}}}
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "hosting": {
+    "public": "build/web",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  },
+  "emulators": {
+    "auth": { "port": 9099 },
+    "firestore": { "port": 8080 },
+    "hosting": { "port": 5000 },
+    "ui": { "enabled": true },
+    "singleProjectMode": true
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "integrated-project-ii-group-iv",
+          "appId": "1:446106940478:android:6d18e709e1db2cdebbcd6f",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "integrated-project-ii-group-iv",
+          "configurations": {
+            "android": "1:446106940478:android:6d18e709e1db2cdebbcd6f",
+            "web": "1:446106940478:web:aeb80c415bf189fbbbcd6f"
+          }
+        }
+      }
+    }
+  }
+}
