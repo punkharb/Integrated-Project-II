@@ -27,7 +27,7 @@
 | Nav | GoRouter with `routerProvider` watching `authStateProvider` |
 | Auth | Firebase Authentication (Email/Password) + biometric session resumption (`local_auth` + Android Keystore / WebAuthn) |
 | DB | Cloud Firestore (denormalized NoSQL, composite indexes) |
-| File storage | Firebase Storage (post photos, mechanic portfolio) |
+| File storage | Supabase Storage (post photos, mechanic portfolio) — architectural override 2026-05-11; Firebase Storage NOT used |
 | Functions | Firebase Cloud Functions (TypeScript) — AI estimator proxy, eco-stat aggregation |
 | Observability | Firebase Crashlytics (mobile, `kIsWeb` guard) + structured logging |
 | Flags | Firebase Remote Config |
