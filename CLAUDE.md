@@ -18,9 +18,9 @@ flutter run                                      # mobile default device
 flutter run -d chrome                            # web
 flutter build apk --release
 flutter build web --release
-firebase deploy --only hosting                   # web → Firebase Hosting
-firebase deploy --only functions                 # Cloud Functions (AI estimator + eco aggregator)
-firebase deploy --only firestore:rules,storage   # security rules
+firebase deploy --only hosting                              # web → Firebase Hosting
+firebase deploy --only firestore:rules,firestore:indexes    # security rules + indexes
+# firebase deploy --only functions                          # disabled — Spark plan, no Blaze upgrade yet
 ```
 
 ---
@@ -34,8 +34,8 @@ firebase deploy --only firestore:rules,storage   # security rules
 **Single backend, distinct services:**
 - **Firebase Auth** = Email/Password + biometric session resumption (Android Keystore / WebAuthn).
 - **Firestore** = `users`, `posts`, `jobs`, `chats`, `ratings`, `reports` (dates as `serverTimestamp`).
-- **Supabase Storage** = post photos + mechanic portfolio (buckets `posts`, `portfolio`, `tmp`). Public-read buckets; uploads gated by Supabase RLS keyed on Firebase UID passed as custom JWT claim or sign-uploads via short-lived signed URL flow (TBD with feature work). **Firebase Storage is NOT used.**
-- **Cloud Functions (TS)** = AI estimator proxy (Gemini), eco aggregation triggers, no client-side AI keys.
+- **Supabase Storage** = post photos + mechanic portfolio. Single public bucket `photo` with path prefixes (`photo/posts/{postId}/{idx}.jpg`, `photo/portfolio/{uid}/{id}.jpg`, `photo/tmp/{uid}/{file}.jpg`). Uploads gated by RLS on path prefix + Firebase UID claim (TBD with feature work). **Firebase Storage is NOT used.**
+- **Cloud Functions (TS)** = scaffolded but **not deployed** (Spark plan, no Blaze). When enabled: AI estimator proxy (Gemini) + eco aggregation triggers. No client-side AI keys.
 - **Crashlytics** = mobile only, `kIsWeb` guard in `main.dart`.
 - **Remote Config** = feature flags (1h TTL).
 
@@ -49,7 +49,7 @@ firebase deploy --only firestore:rules,storage   # security rules
 1. Customer publishing a post (`/post/new` submit gate)
 2. Mechanic accepting a job (`matched → in_progress` transition)
 
-No profile-level biometric toggle. `BiometricAuthService` is the single entry; mobile uses `local_auth` + Android Keystore, web uses WebAuthn through `local_auth_web`. Always `kIsWeb`-branch.
+No profile-level biometric toggle. `BiometricAuthService` is the single entry; mobile uses `local_auth` + Android Keystore. Web fallback = password re-prompt (WebAuthn deferred; `local_auth_web` is not on pub.dev). Always `kIsWeb`-branch in service code.
 
 **Offline-first (Hive).** Box `app_prefs` opened in `main.dart`. **Dedicated services own key families, nothing else writes:**
 - `FeedCacheService` → `feed_v1_{filterHash}` (last fetched feed, cap 50, 1h TTL)
@@ -60,7 +60,7 @@ New keys require a new service in `lib/core/local/`.
 
 **Feature flag system.** `featureFlagsProvider` (overridden in `main.dart` with a singleton built before `runApp`) wraps `firebase_remote_config`. `ai_cost_estimator_enabled` is the first live flag (default true, 1h TTL) and satisfies the submission requirement. New flags go in `FeatureFlags._defaults` and are read through the provider — never call `FirebaseRemoteConfig.instance` directly.
 
-**AI cost estimator (gated).** `NewPostScreen` → optional "Get AI estimate" button → uploads photo to temp Storage path → calls Function `estimateRepairCost` → returns `{min, max, confidence}` → customer accepts/overrides. Gemini API key lives in Functions runtime config only. Rollback: flip `ai_cost_estimator_enabled` off → button hidden within ≤1h, no redeploy.
+**AI cost estimator (gated, deferred until Blaze).** Flow on activation: `NewPostScreen` → optional "Get AI estimate" button → uploads photo to `photo/tmp/{uid}/{file}.jpg` on Supabase → calls Function `estimateRepairCost` with the public URL → returns `{min, max, confidence}` → customer accepts/overrides. Gemini API key lives in Functions runtime config only. Rollback: flip `ai_cost_estimator_enabled` off → button hidden within ≤1h, no redeploy. **Currently gated to OFF in practice — flag default stays `true` but Function returns 501 until Blaze upgrade + Gemini key.**
 
 ---
 
@@ -72,7 +72,7 @@ This repo uses 5 scoped subagents under `.claude/agents/`. **Dispatch in paralle
 |---|---|
 | `architect` | Layering, provider graph, schema decisions, route map (diagnose only) |
 | `flutter_engineer` | Screens, controllers, providers, GoRouter, theme, `kIsWeb` branching (edits) |
-| `firebase_specialist` | Firestore queries/schema, Storage, Functions, indexes (edits) |
+| `firebase_specialist` | Firestore queries/schema, Functions, indexes (edits). **Storage moved to Supabase** — own Supabase RLS + bucket policies here too. |
 | `qa_engineer` | `test/` suite, `flutter analyze`, manual flow QA (diagnose + test edits) |
 | `security` | Auth, Firestore rules, RBAC, biometric, secrets, CVEs (diagnose only) |
 
@@ -106,6 +106,8 @@ This repo uses 5 scoped subagents under `.claude/agents/`. **Dispatch in paralle
 - No CSP / COEP / COOP headers on the web build.
 - Hive `app_prefs` cache is unencrypted.
 - Admin moderation of `reports` is via Firestore console, not in-app UI.
+- Supabase `photo` bucket is **public-read**, **public-write** until RLS policies wired. Anyone with anon key can upload until policies enforce Firebase UID-claim check.
+- Cloud Functions not deployed (Spark plan) — `onJobComplete` eco aggregation + `estimateRepairCost` inactive. Counters stay zero until Blaze upgrade.
 
 ---
 
@@ -179,3 +181,20 @@ Coverage check: `flutter test --coverage && genhtml coverage/lcov.info -o covera
 - `functions/.env` — Gemini API key (NOT committed; configured via `firebase functions:config:set`)
 - `android/app/src/main/AndroidManifest.xml` — `USE_BIOMETRIC` permission, camera permission
 - `web/manifest.json` — PWA manifest for Web target
+- `.github/workflows/pr.yml` — analyze + format + test + functions TS build on PR
+- `.github/workflows/build.yml` — APK + web bundle artifacts on push to `main`
+- `.github/workflows/deploy.yml` — manual dispatch: `hosting` / `rules` / `all`
+
+---
+
+## Live infra (as of 2026-05-11)
+
+| Resource | Value |
+|---|---|
+| Firebase project | `integrated-project-ii-group-iv` (Spark plan) |
+| Hosting URL | https://integrated-project-ii-group-iv.web.app |
+| Firebase console | https://console.firebase.google.com/project/integrated-project-ii-group-iv |
+| Supabase project | `ocyoevgeawjelaxlqhmm` (free tier, single bucket `photo`) |
+| GitHub repo | https://github.com/punkharb/Integrated-Project-II (private) |
+| Required GitHub secrets | `FIREBASE_TOKEN`, `FIREBASE_SERVICE_ACCOUNT` (Gemini deferred) |
+| Required GCP IAM roles on `firebase-adminsdk-*` service account | `Firebase Admin`, `Firebase Hosting Admin` |
