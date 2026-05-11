@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Pre-commit hook: enforce dart format before commit lands.
+# One-time setup: git config core.hooksPath scripts
+set -e
+
+if ! command -v dart >/dev/null 2>&1; then
+  echo "[pre-commit] dart not on PATH — skipping format check"
+  exit 0
+fi
+
+CHANGED_DART=$(git diff --cached --name-only --diff-filter=ACM | grep '\.dart$' || true)
+if [ -z "$CHANGED_DART" ]; then
+  exit 0
+fi
+
+echo "[pre-commit] running dart format on staged .dart files"
+echo "$CHANGED_DART" | xargs dart format
+
+# Re-stage anything format touched
+echo "$CHANGED_DART" | xargs git add
+
+# Final guard
+if ! dart format --set-exit-if-changed lib/ test/ >/dev/null 2>&1; then
+  echo "[pre-commit] dart format check failed after auto-fix — investigate manually"
+  exit 1
+fi
+
+echo "[pre-commit] format OK"

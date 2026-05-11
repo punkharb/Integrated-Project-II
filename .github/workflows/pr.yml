@@ -47,3 +47,27 @@ jobs:
         working-directory: functions
       - run: npm run build
         working-directory: functions
+
+  deps-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Pub outdated (warn-only)
+        run: flutter pub outdated --no-color || true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: functions/package-lock.json
+      - run: npm ci
+        working-directory: functions
+      - name: npm audit (fail on high+)
+        run: npm audit --audit-level=high
+        working-directory: functions

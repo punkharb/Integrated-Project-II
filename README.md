@@ -1,5 +1,9 @@
 # Integrated Project II — RepairApp
 
+[![PR Checks](https://github.com/punkharb/Integrated-Project-II/actions/workflows/pr.yml/badge.svg)](https://github.com/punkharb/Integrated-Project-II/actions/workflows/pr.yml)
+[![Build](https://github.com/punkharb/Integrated-Project-II/actions/workflows/build.yml/badge.svg)](https://github.com/punkharb/Integrated-Project-II/actions/workflows/build.yml)
+[![Deploy](https://github.com/punkharb/Integrated-Project-II/actions/workflows/deploy.yml/badge.svg)](https://github.com/punkharb/Integrated-Project-II/actions/workflows/deploy.yml)
+
 Flutter + Firebase marketplace fighting excessive waste. Customers post broken or unused items to **sell** (meet-up) or **request repair** (on-site). Mechanics quote a price, both parties confirm completion, both rate.
 
 **SDG alignment:** SDG 12 (Responsible Consumption), SDG 13 (Climate Action).
@@ -123,6 +127,18 @@ Service account also needs these GCP IAM roles (grant once):
 
 - `Firebase Admin`
 - `Firebase Hosting Admin`
+
+---
+
+## Contributor setup
+
+One-time after clone:
+
+```bash
+git config core.hooksPath scripts    # enable dart format pre-commit hook
+flutter pub get
+cd functions && npm ci && cd ..
+```
 
 ---
 
