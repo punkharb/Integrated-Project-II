@@ -1,0 +1,3 @@
+tags:
+  golden:
+    description: Pixel-comparison golden tests. Excluded on CI (cross-OS font drift).

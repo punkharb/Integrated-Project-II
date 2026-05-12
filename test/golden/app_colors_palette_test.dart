@@ -4,6 +4,8 @@ import 'package:repairapp/core/theme/app_colors.dart';
 
 void main() {
   testWidgets('AppColors palette renders to golden', (tester) async {
+    // Golden tests are platform-sensitive (font hinting differs across OS).
+    // Generated on Windows; CI runs Linux — gated via `golden` tag.
     const swatches = <(String, Color)>[
       ('primary', AppColors.primary),
       ('secondary', AppColors.secondary),
@@ -50,5 +52,5 @@ void main() {
     );
 
     await expectLater(find.byType(Scaffold), matchesGoldenFile('palette.png'));
-  });
+  }, tags: ['golden']);
 }
