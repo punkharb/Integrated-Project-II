@@ -70,7 +70,7 @@ New keys require a new service in `lib/core/local/`.
 
 ## Subagent orchestration (mandatory)
 
-This repo uses 5 scoped subagents under `.claude/agents/`. **Dispatch in parallel via the Task tool** for any non-trivial task — do not handle inline.
+This repo uses 6 scoped subagents under `.claude/agents/`. **Dispatch in parallel via the Task tool** for any non-trivial task — do not handle inline.
 
 | Agent | Owns |
 |---|---|
@@ -79,6 +79,7 @@ This repo uses 5 scoped subagents under `.claude/agents/`. **Dispatch in paralle
 | `firebase_specialist` | Firestore queries/schema, Functions, indexes (edits). **Storage moved to Supabase** — own Supabase RLS + bucket policies here too. |
 | `qa_engineer` | `test/` suite, `flutter analyze`, manual flow QA (diagnose + test edits) |
 | `security` | Auth, Firestore rules, RBAC, biometric, secrets, CVEs (diagnose only) |
+| `gatekeeper` | Final integration pass — diff vs `docs/projectscope.md` + CLAUDE.md DO-NOT list + quality gates. Consolidates architect/security/qa verdicts into one PASS/FAIL punch list (diagnose only). |
 
 **Routing:** see `docs/projectscope.md` § 12 (Orchestrator) for full topic map. Always state the routing decision in one line before dispatching. Each agent prompt must be self-contained (target paths, original ask, expected report shape).
 
@@ -86,6 +87,7 @@ This repo uses 5 scoped subagents under `.claude/agents/`. **Dispatch in paralle
 - `flutter_engineer` writes → `architect` reviews
 - `firebase_specialist` writes → `security` reviews
 - Every PR has `qa_engineer` run the full gate set
+- After all per-domain reviews, `gatekeeper` runs as the final consolidation pass before merge
 
 **Plan Mode required for:** new feature folder, schema migration, new Firestore index, any rules change.
 
