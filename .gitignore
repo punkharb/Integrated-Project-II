@@ -24,6 +24,7 @@ migrate_working_dir/
 
 # Claude Code worktrees (local agent scratch)
 .claude/worktrees/
+.claude/settings.local.json
 
 # Flutter/Dart/Pub related
 **/doc/api/
