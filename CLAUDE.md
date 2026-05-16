@@ -9,10 +9,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 If this is your first time opening this repo in Claude Code, run `/smoke` before anything else. It runs `flutter pub get` + `flutter analyze` + `flutter test` + the two integration smoke files and prints a per-stage pass/fail table. Green = ready to build. Red = the table tells you exactly which agent to dispatch (`dart-build-resolver`, `qa_engineer`, `flutter_engineer`, or `firebase_specialist`).
 
 **On every fresh session, Claude should:**
-1. Note that 11 agents are available (5 RepairApp-owned + 6 ECC-augmenters) — see § Subagent orchestration.
-2. Note that 4 project skills are loaded (`flutter-dart-code-review`, `dart-flutter-patterns`, `tdd-workflow`, `security-review`) + `repairapp-smoke`.
+1. Note that 12 agents are available (6 RepairApp-owned including `gatekeeper` + 6 ECC-augmenters) — see § Subagent orchestration.
+2. Note that 6 project skills are loaded (`flutter-dart-code-review`, `dart-flutter-patterns`, `tdd-workflow`, `security-review`, `repairapp-smoke`, `safe-merge`).
 3. Note that 4 project slash commands are wired: `/smoke`, `/flutter-review`, `/flutter-build`, `/flutter-test`.
 4. If the user's request is "test everything" / "is it working" / "smoke test" / "run the tests" / "check health" — invoke the `repairapp-smoke` skill via the Skill tool **before** running any shell command.
+5. If the user asks to "commit" / "push" / "ship" / "merge" / "send PR" **while `git rev-parse --abbrev-ref HEAD` returns `main`** — invoke the `safe-merge` skill via the Skill tool **before** running any git command. It auto-branches the work, pushes the branch, and opens a PR so `main` stays clean. If the current branch is already a feature branch, run the normal commit/push flow without the skill.
 
 ---
 
