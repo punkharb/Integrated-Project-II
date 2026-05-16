@@ -4,6 +4,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 > **`docs/projectscope.md`** holds the full blueprint (schema, RBAC matrix, route table, state machine, every gotcha). Read it before non-trivial work. This file is the lean entry point.
 
+## Friend bootstrap (FIRST RUN)
+
+If this is your first time opening this repo in Claude Code, run `/smoke` before anything else. It runs `flutter pub get` + `flutter analyze` + `flutter test` + the two integration smoke files and prints a per-stage pass/fail table. Green = ready to build. Red = the table tells you exactly which agent to dispatch (`dart-build-resolver`, `qa_engineer`, `flutter_engineer`, or `firebase_specialist`).
+
+**On every fresh session, Claude should:**
+1. Note that 11 agents are available (5 RepairApp-owned + 6 ECC-augmenters) — see § Subagent orchestration.
+2. Note that 4 project skills are loaded (`flutter-dart-code-review`, `dart-flutter-patterns`, `tdd-workflow`, `security-review`) + `repairapp-smoke`.
+3. Note that 4 project slash commands are wired: `/smoke`, `/flutter-review`, `/flutter-build`, `/flutter-test`.
+4. If the user's request is "test everything" / "is it working" / "smoke test" / "run the tests" / "check health" — invoke the `repairapp-smoke` skill via the Skill tool **before** running any shell command.
+
 ---
 
 ## Commands
@@ -90,6 +100,22 @@ This repo uses 6 scoped subagents under `.claude/agents/`. **Dispatch in paralle
 - After all per-domain reviews, `gatekeeper` runs as the final consolidation pass before merge
 
 **Plan Mode required for:** new feature folder, schema migration, new Firestore index, any rules change.
+
+### Augmenting agents (ECC-imported, secondary)
+
+These 6 agents are imported from `everything-claude-code` and live alongside the 5 above in `.claude/agents/`. They are **secondary**: the 5 project agents stay primary owners of all RepairApp-specific work. Dispatch the ECC agents only for the narrow roles listed below; never as substitutes.
+
+| Agent | When to use |
+|---|---|
+| `flutter-reviewer` | Library-agnostic Flutter/Dart code review (widget patterns, perf, a11y, null safety). Augments `architect` for non-RepairApp-specific concerns. |
+| `dart-build-resolver` | Fixing `flutter analyze` / `flutter build` / `build_runner` failures with surgical changes. Pair with `qa_engineer` for the broader test gate. |
+| `code-reviewer` | Generic code review for non-Flutter code: Cloud Functions TS scaffolds, future Supabase Edge Functions, CI scripts. |
+| `code-architect` | Pre-implementation multi-file blueprint for new feature folders, before `flutter_engineer` writes. |
+| `planner` | Lightweight planning for medium tasks that don't warrant full Plan Mode. |
+| `security-reviewer` | Generic OWASP-style scan. Augments `security` (which owns RepairApp-specific RBAC + biometric + Gemini-key + Storage rules). |
+
+Companion skills (in `.claude/skills/`): `flutter-dart-code-review`, `dart-flutter-patterns`, `tdd-workflow`, `security-review`.
+Companion commands (in `.claude/commands/`): `/flutter-review`, `/flutter-build`, `/flutter-test`.
 
 ---
 
