@@ -3,53 +3,50 @@ import 'package:flutter/material.dart';
 class AppColors {
   AppColors._();
 
+  // Base canvas
   static const Color background = Color(0xFFF4EFE2);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color surfaceAlt = Color(0xFFD9E6D5);
+  static const Color surfaceAlt = Color(0xFFE5E2D6);
 
-  static const Color primary = Color(0xFF244535);
+  // Brand
+  static const Color primary = Color(0xFF1A3A2A);
+  static const Color primaryDeep = Color(0xFF2D4F3E);
   static const Color primaryOn = Color(0xFFFFFFFF);
 
-  static const Color accent = Color(0xFFC36640);
+  // Accent (FAB / CTA)
+  static const Color accent = Color(0xFFD16D4B);
   static const Color accentOn = Color(0xFFFFFFFF);
 
+  // Text
   static const Color textPrimary = Color(0xFF1A1A1A);
-  static const Color textMuted = Color(0xFF7B8173);
+  static const Color textMuted = Color(0xFF6B7280);
   static const Color textInverse = Color(0xFFFFFFFF);
 
-  static const Color border = Color(0xFFE5E7EB);
-  static const Color divider = Color(0xFFE5E7EB);
+  // Borders / dividers
+  static const Color border = Color(0xFFE5E2D6);
+  static const Color divider = Color(0xFFE5E2D6);
 
+  // Status / badge backgrounds
+  static const Color ecoGreen = Color(0xFFD9F2E6);
+  static const Color softPink = Color(0xFFFCE7E7);
+  static const Color tagOverlay = Color(0xE6FFFFFF);
+
+  // Semantic
   static const Color error = Color(0xFFB00020);
-  static const Color success = Color(0xFF2E7D32);
+  static const Color success = Color(0xFF1A3A2A);
+
+  // Gradients
+  static const LinearGradient cardHero = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [primaryDeep, primary],
+  );
 
   static const List<BoxShadow> cardShadow = [
-    BoxShadow(
-      color: Color(0x1A000000),
-      offset: Offset(0, 10),
-      blurRadius: 15,
-      spreadRadius: -3,
-    ),
-    BoxShadow(
-      color: Color(0x1A000000),
-      offset: Offset(0, 4),
-      blurRadius: 6,
-      spreadRadius: -4,
-    ),
+    BoxShadow(color: Color(0x0D000000), offset: Offset(0, 1), blurRadius: 2),
   ];
 
-  static const List<BoxShadow> buttonShadow = [
-    BoxShadow(
-      color: Color(0x1A000000),
-      offset: Offset(0, 4),
-      blurRadius: 6,
-      spreadRadius: -1,
-    ),
-    BoxShadow(
-      color: Color(0x1A000000),
-      offset: Offset(0, 2),
-      blurRadius: 4,
-      spreadRadius: -2,
-    ),
+  static const List<BoxShadow> fabShadow = [
+    BoxShadow(color: Color(0x1F000000), offset: Offset(0, 4), blurRadius: 2),
   ];
 }

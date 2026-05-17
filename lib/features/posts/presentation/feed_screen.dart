@@ -4,12 +4,31 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../shared/widgets/widgets.dart';
+import '../../../shared/widgets/app_brand_header.dart';
+import '../../../shared/widgets/category_chips.dart';
+import '../../../shared/widgets/filter_tabs.dart';
+import '../../../shared/widgets/product_card.dart';
+import '../../../shared/widgets/refix_bottom_nav.dart';
+import '../../../shared/widgets/refix_search_bar.dart';
 import '../../auth/domain/user_role.dart';
 import '../../auth/presentation/auth_providers.dart';
+import '../domain/post_status.dart';
 import 'post_providers.dart';
+
+enum _FeedFilter { all, repair, sell }
+
+const _categories = <CategoryChip>[
+  CategoryChip(id: 'all', label: 'All categories'),
+  CategoryChip(id: 'phones', label: 'Phones'),
+  CategoryChip(id: 'laptops', label: 'Laptops'),
+  CategoryChip(id: 'watches', label: '⌚ Watches'),
+  CategoryChip(id: 'bikes', label: '🚲 Bikes'),
+  CategoryChip(id: 'home', label: '🏠 Home'),
+];
+
+final _feedTabProvider = StateProvider<_FeedFilter>((_) => _FeedFilter.all);
+final _feedCategoryProvider = StateProvider<String>((_) => 'all');
 
 class FeedScreen extends ConsumerWidget {
   const FeedScreen({super.key});
@@ -17,112 +36,161 @@ class FeedScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authStateProvider).asData?.value;
-    final role = auth?.role ?? UserRole.customer;
-    final isMechanic = role == UserRole.mechanic;
+    final isMechanic = auth?.role == UserRole.mechanic;
     final feed = ref.watch(feedStreamProvider);
+    final tab = ref.watch(_feedTabProvider);
+    final category = ref.watch(_feedCategoryProvider);
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppTopBar(
-        title: isMechanic ? 'Finds Job' : 'Finds Feed',
-        showBack: false,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.search, color: AppColors.textPrimary),
-            onPressed: () {},
-            tooltip: 'Search',
-          ),
-        ],
-      ),
-      body: feed.when(
-        data: (items) {
-          if (items.isEmpty) {
-            return _Empty(role: role);
-          }
-          return ListView.separated(
-            padding: const EdgeInsets.all(AppSpacing.l),
-            itemCount: items.length,
-            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.m),
-            itemBuilder: (_, i) {
-              final p = items[i];
-              return PostCard(
-                title: p.title,
-                priceLabel:
-                    '\$${p.priceMin.toStringAsFixed(0)} – '
-                    '\$${p.priceMax.toStringAsFixed(0)}',
-                statusLabel: p.status.label,
-                location: p.city,
-                thumbnailUrl: p.photos.isEmpty ? null : p.photos.first,
-                onTap: () => context.push('/post/${p.id}'),
-              );
-            },
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.xl),
-            child: Text(
-              'Could not load feed: $e',
-              style: AppTypography.bodyM.copyWith(color: AppColors.error),
+      appBar: const AppBrandHeader(),
+      body: SafeArea(
+        top: false,
+        child: feed.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                'Could not load feed.\n$e',
+                style: AppTypography.bodyM.copyWith(color: AppColors.error),
+                textAlign: TextAlign.center,
+              ),
             ),
           ),
+          data: (all) {
+            final filtered = all.where((p) {
+              if (tab == _FeedFilter.repair &&
+                  p.category != PostCategory.repair) {
+                return false;
+              }
+              if (tab == _FeedFilter.sell && p.category != PostCategory.sell) {
+                return false;
+              }
+              return true;
+            }).toList();
+            final repairCount = all
+                .where((p) => p.category == PostCategory.repair)
+                .length;
+            final sellCount = all
+                .where((p) => p.category == PostCategory.sell)
+                .length;
+
+            return ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const RefixSearchBar(
+                        placeholder: 'Search broken stuff...',
+                      ),
+                      const SizedBox(height: 24),
+                      FilterTabs<_FeedFilter>(
+                        selected: tab,
+                        onChanged: (v) =>
+                            ref.read(_feedTabProvider.notifier).state = v,
+                        items: [
+                          const FilterTabItem(
+                            value: _FeedFilter.all,
+                            label: 'All',
+                          ),
+                          FilterTabItem(
+                            value: _FeedFilter.repair,
+                            label: 'For repair',
+                            count: repairCount,
+                          ),
+                          FilterTabItem(
+                            value: _FeedFilter.sell,
+                            label: 'For sale',
+                            count: sellCount,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                    ],
+                  ),
+                ),
+                CategoryChipsBar(
+                  chips: _categories,
+                  selectedId: category,
+                  onSelected: (id) =>
+                      ref.read(_feedCategoryProvider.notifier).state = id,
+                ),
+                const SizedBox(height: 32),
+                if (filtered.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Center(
+                      child: Text(
+                        isMechanic
+                            ? 'No jobs near you yet'
+                            : 'No posts yet — be the first',
+                        style: AppTypography.headingM.copyWith(
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  ...filtered.map(
+                    (p) => Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                      child: ProductCard(
+                        kind: p.category == PostCategory.sell
+                            ? ProductKind.sell
+                            : ProductKind.repair,
+                        title: p.title,
+                        priceLabel: p.priceMin == p.priceMax
+                            ? '\$${p.priceMin.toStringAsFixed(0)}'
+                            : '\$${p.priceMin.toStringAsFixed(0)}–${p.priceMax.toStringAsFixed(0)}',
+                        heroLabel: _heroLabel(p.title),
+                        thumbnailUrl: p.photos.isEmpty ? null : p.photos.first,
+                        authorName: 'Someone',
+                        authorRating: null,
+                        timeAgo: _timeAgo(p.createdAt),
+                        onTap: () => context.push('/post/${p.id}'),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 24),
+              ],
+            );
+          },
         ),
       ),
-      bottomNavigationBar: AppBottomNav(
-        current: NavTab.feed,
+      bottomNavigationBar: RefixBottomNav(
+        current: RefixTab.feed,
+        onPost: () => context.push(AppRoutes.postNew),
         onTap: (t) {
           switch (t) {
-            case NavTab.feed:
+            case RefixTab.feed:
               break;
-            case NavTab.jobs:
-              context.go(AppRoutes.jobs);
-            case NavTab.post:
-              context.push(AppRoutes.postNew);
-            case NavTab.chats:
+            case RefixTab.chats:
               context.go(AppRoutes.chats);
-            case NavTab.profile:
+            case RefixTab.post:
+              context.push(AppRoutes.postNew);
+            case RefixTab.leaderboard:
+              context.push(AppRoutes.ecoLeaderboard);
+            case RefixTab.profile:
               context.go(AppRoutes.profile);
           }
         },
       ),
-      floatingActionButton: isMechanic
-          ? null
-          : FloatingActionButton.extended(
-              backgroundColor: AppColors.accent,
-              foregroundColor: AppColors.accentOn,
-              icon: const Icon(Icons.add),
-              label: const Text('New post'),
-              onPressed: () => context.push(AppRoutes.postNew),
-            ),
     );
   }
-}
 
-class _Empty extends StatelessWidget {
-  const _Empty({required this.role});
-  final UserRole role;
+  String _heroLabel(String title) {
+    final word = title.split(RegExp(r'[\s—-]+')).first;
+    return word.length > 12 ? word.substring(0, 12) : word;
+  }
 
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xxl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.search_off, size: 64, color: AppColors.textMuted),
-            const SizedBox(height: AppSpacing.l),
-            Text(
-              role == UserRole.mechanic
-                  ? 'No jobs near you yet'
-                  : 'No posts yet — be the first',
-              style: AppTypography.headingL,
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
+  String _timeAgo(DateTime t) {
+    final d = DateTime.now().difference(t);
+    if (d.inMinutes < 60) return '${d.inMinutes}m';
+    if (d.inHours < 24) return '${d.inHours}h';
+    return '${d.inDays}d';
   }
 }

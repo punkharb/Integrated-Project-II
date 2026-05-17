@@ -31,7 +31,7 @@ class PrimaryButton extends StatelessWidget {
               ? AppColors.accent.withValues(alpha: 0.5)
               : AppColors.accent,
           borderRadius: BorderRadius.circular(AppRadius.l),
-          boxShadow: AppColors.buttonShadow,
+          boxShadow: AppColors.fabShadow,
         ),
         child: Material(
           color: Colors.transparent,
