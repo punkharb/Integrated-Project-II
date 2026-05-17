@@ -15,7 +15,7 @@ class ProductCard extends StatelessWidget {
     required this.heroLabel,
     this.thumbnailUrl,
     required this.authorName,
-    this.authorAvatar = '🌿',
+    this.authorIcon = Icons.eco,
     this.authorRating,
     this.timeAgo,
     this.onTap,
@@ -27,7 +27,7 @@ class ProductCard extends StatelessWidget {
   final String heroLabel;
   final String? thumbnailUrl;
   final String authorName;
-  final String authorAvatar;
+  final IconData authorIcon;
   final double? authorRating;
   final String? timeAgo;
   final VoidCallback? onTap;
@@ -145,9 +145,10 @@ class ProductCard extends StatelessWidget {
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
-                        child: Text(
-                          authorAvatar,
-                          style: const TextStyle(fontSize: 10),
+                        child: Icon(
+                          authorIcon,
+                          size: 14,
+                          color: AppColors.primary,
                         ),
                       ),
                       const SizedBox(width: 8),

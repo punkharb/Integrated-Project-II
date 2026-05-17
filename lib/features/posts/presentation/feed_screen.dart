@@ -6,6 +6,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_brand_header.dart';
+import '../../../shared/widgets/avatar_icon_picker.dart';
 import '../../../shared/widgets/category_chips.dart';
 import '../../../shared/widgets/filter_tabs.dart';
 import '../../../shared/widgets/product_card.dart';
@@ -22,19 +23,27 @@ enum _FeedFilter { all, repair, sell }
 
 const _categories = <CategoryChip>[
   CategoryChip(id: 'all', label: 'All categories'),
-  CategoryChip(id: 'phones', label: 'Phones'),
-  CategoryChip(id: 'laptops', label: 'Laptops'),
-  CategoryChip(id: 'watches', label: '⌚ Watches'),
-  CategoryChip(id: 'bikes', label: '🚲 Bikes'),
+  CategoryChip(id: 'electronics', label: '📱 Electronics'),
+  CategoryChip(id: 'vehicles', label: '🚗 Vehicles'),
   CategoryChip(id: 'home', label: '🏠 Home'),
+  CategoryChip(id: 'wearables', label: '👜 Wearables'),
+  CategoryChip(id: 'trades', label: '🔧 Trades'),
 ];
 
 const Map<String, List<String>> _chipToTags = {
-  'phones': ['phone'],
-  'laptops': ['laptop', 'computer'],
-  'watches': ['watch'],
-  'bikes': ['bicycle', 'motorcycle', 'scooter'],
-  'home': ['kitchen_major', 'kitchen_small', 'plumbing', 'electrical', 'hvac'],
+  'electronics': ['phone', 'tablet', 'laptop', 'computer', 'audio', 'gaming'],
+  'vehicles': ['bicycle', 'scooter', 'motorcycle', 'car', 'truck'],
+  'home': [
+    'kitchen_major',
+    'kitchen_small',
+    'laundry',
+    'plumbing',
+    'electrical',
+    'hvac',
+    'roofing',
+  ],
+  'wearables': ['bag', 'shoe', 'alterations'],
+  'trades': ['plumbing', 'electrical', 'hvac', 'roofing', 'alterations'],
 };
 
 final _feedTabProvider = StateProvider<_FeedFilter>((_) => _FeedFilter.all);
@@ -210,6 +219,10 @@ class _FeedProductCard extends ConsumerWidget {
     final name = (owner?.displayName.isNotEmpty ?? false)
         ? owner!.displayName
         : 'Anonymous';
+    final avatar = kAvatarIcons.firstWhere(
+      (a) => a.id == (owner?.avatarId ?? 'food'),
+      orElse: () => kAvatarIcons.first,
+    );
     return ProductCard(
       kind: post.category == PostCategory.sell
           ? ProductKind.sell
@@ -221,7 +234,7 @@ class _FeedProductCard extends ConsumerWidget {
       heroLabel: _heroLabel(post.title),
       thumbnailUrl: post.photos.isEmpty ? null : post.photos.first,
       authorName: name,
-      authorAvatar: _avatarEmoji(owner?.avatarId),
+      authorIcon: avatar.icon,
       authorRating: (owner?.ratingCount ?? 0) > 0 ? owner!.avgRating : null,
       timeAgo: _timeAgo(post.createdAt),
       onTap: () => context.push('/post/${post.id}'),
@@ -240,44 +253,5 @@ class _FeedProductCard extends ConsumerWidget {
     if (d.inHours < 24) return '${d.inHours} hr ago';
     if (d.inDays < 30) return '${d.inDays} days ago';
     return '${(d.inDays / 30).floor()} mo ago';
-  }
-
-  String _avatarEmoji(String? id) {
-    switch (id) {
-      case 'food':
-        return '🥬';
-      case 'sun':
-        return '🌻';
-      case 'tree':
-        return '🌲';
-      case 'pot':
-        return '🪴';
-      case 'clover':
-        return '🍀';
-      case 'rose':
-        return '🌹';
-      case 'cotton':
-        return '☁️';
-      case 'orchid':
-        return '🌸';
-      case 'butterfly':
-        return '🦋';
-      case 'bee':
-        return '🐝';
-      case 'cat':
-        return '🐱';
-      case 'dog':
-        return '🐶';
-      case 'tools':
-        return '🛠️';
-      case 'hammer':
-        return '🔨';
-      case 'music':
-        return '🎵';
-      case 'bike':
-        return '🚲';
-      default:
-        return '🌿';
-    }
   }
 }
