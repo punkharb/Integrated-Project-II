@@ -99,8 +99,12 @@ class ProfileScreen extends ConsumerWidget {
                         child: _PillAction(
                           icon: Icons.logout,
                           label: 'Sign out',
-                          onTap: () =>
-                              ref.read(authRepositoryProvider).signOut(),
+                          onTap: () async {
+                            await ref.read(authRepositoryProvider).signOut();
+                            if (context.mounted) {
+                              context.go(AppRoutes.login);
+                            }
+                          },
                         ),
                       ),
                     ],

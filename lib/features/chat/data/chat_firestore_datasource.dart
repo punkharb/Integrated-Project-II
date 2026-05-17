@@ -16,7 +16,8 @@ class ChatFirestoreDatasource {
         .where('participants', arrayContains: uid)
         .orderBy('lastMessageAt', descending: true)
         .snapshots()
-        .map((s) => s.docs.map((d) => _chat(d.id, d.data())).toList());
+        .map((s) => s.docs.map((d) => _chat(d.id, d.data())).toList())
+        .handleError((_) {});
   }
 
   Stream<List<Message>> watchMessages(String chatId) {
@@ -25,7 +26,8 @@ class ChatFirestoreDatasource {
         .collection('messages')
         .orderBy('sentAt')
         .snapshots()
-        .map((s) => s.docs.map((d) => _msg(d.id, d.data())).toList());
+        .map((s) => s.docs.map((d) => _msg(d.id, d.data())).toList())
+        .handleError((_) {});
   }
 
   Future<void> sendMessage({

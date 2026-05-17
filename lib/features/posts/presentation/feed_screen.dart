@@ -13,6 +13,8 @@ import '../../../shared/widgets/refix_bottom_nav.dart';
 import '../../../shared/widgets/refix_search_bar.dart';
 import '../../auth/domain/user_role.dart';
 import '../../auth/presentation/auth_providers.dart';
+import '../../profile/presentation/profile_providers.dart';
+import '../domain/post.dart';
 import '../domain/post_status.dart';
 import 'post_providers.dart';
 
@@ -27,8 +29,17 @@ const _categories = <CategoryChip>[
   CategoryChip(id: 'home', label: '🏠 Home'),
 ];
 
+const Map<String, List<String>> _chipToTags = {
+  'phones': ['phone'],
+  'laptops': ['laptop', 'computer'],
+  'watches': ['watch'],
+  'bikes': ['bicycle', 'motorcycle', 'scooter'],
+  'home': ['kitchen_major', 'kitchen_small', 'plumbing', 'electrical', 'hvac'],
+};
+
 final _feedTabProvider = StateProvider<_FeedFilter>((_) => _FeedFilter.all);
 final _feedCategoryProvider = StateProvider<String>((_) => 'all');
+final _feedQueryProvider = StateProvider<String>((_) => '');
 
 class FeedScreen extends ConsumerWidget {
   const FeedScreen({super.key});
@@ -40,6 +51,7 @@ class FeedScreen extends ConsumerWidget {
     final feed = ref.watch(feedStreamProvider);
     final tab = ref.watch(_feedTabProvider);
     final category = ref.watch(_feedCategoryProvider);
+    final query = ref.watch(_feedQueryProvider);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -59,6 +71,8 @@ class FeedScreen extends ConsumerWidget {
             ),
           ),
           data: (all) {
+            final q = query.trim().toLowerCase();
+            final allowedTags = _chipToTags[category];
             final filtered = all.where((p) {
               if (tab == _FeedFilter.repair &&
                   p.category != PostCategory.repair) {
@@ -66,6 +80,17 @@ class FeedScreen extends ConsumerWidget {
               }
               if (tab == _FeedFilter.sell && p.category != PostCategory.sell) {
                 return false;
+              }
+              if (allowedTags != null) {
+                final hit = allowedTags.any(
+                  (t) => t == p.tagId || p.tagId.startsWith(t),
+                );
+                if (!hit) return false;
+              }
+              if (q.isNotEmpty) {
+                final hay = '${p.title} ${p.description} ${p.city}'
+                    .toLowerCase();
+                if (!hay.contains(q)) return false;
               }
               return true;
             }).toList();
@@ -84,8 +109,10 @@ class FeedScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const RefixSearchBar(
+                      RefixSearchBar(
                         placeholder: 'Search broken stuff...',
+                        onChanged: (v) =>
+                            ref.read(_feedQueryProvider.notifier).state = v,
                       ),
                       const SizedBox(height: 24),
                       FilterTabs<_FeedFilter>(
@@ -138,21 +165,7 @@ class FeedScreen extends ConsumerWidget {
                   ...filtered.map(
                     (p) => Padding(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                      child: ProductCard(
-                        kind: p.category == PostCategory.sell
-                            ? ProductKind.sell
-                            : ProductKind.repair,
-                        title: p.title,
-                        priceLabel: p.priceMin == p.priceMax
-                            ? '\$${p.priceMin.toStringAsFixed(0)}'
-                            : '\$${p.priceMin.toStringAsFixed(0)}–${p.priceMax.toStringAsFixed(0)}',
-                        heroLabel: _heroLabel(p.title),
-                        thumbnailUrl: p.photos.isEmpty ? null : p.photos.first,
-                        authorName: 'Someone',
-                        authorRating: null,
-                        timeAgo: _timeAgo(p.createdAt),
-                        onTap: () => context.push('/post/${p.id}'),
-                      ),
+                      child: _FeedProductCard(post: p),
                     ),
                   ),
                 const SizedBox(height: 24),
@@ -184,16 +197,87 @@ class FeedScreen extends ConsumerWidget {
       ),
     );
   }
+}
 
-  String _heroLabel(String title) {
+class _FeedProductCard extends ConsumerWidget {
+  const _FeedProductCard({required this.post});
+  final Post post;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(profileByUidProvider(post.ownerUid));
+    final owner = profile.asData?.value;
+    final name = (owner?.displayName.isNotEmpty ?? false)
+        ? owner!.displayName
+        : 'Anonymous';
+    return ProductCard(
+      kind: post.category == PostCategory.sell
+          ? ProductKind.sell
+          : ProductKind.repair,
+      title: post.title,
+      priceLabel: post.priceMin == post.priceMax
+          ? '\$${post.priceMin.toStringAsFixed(0)}'
+          : '\$${post.priceMin.toStringAsFixed(0)}–${post.priceMax.toStringAsFixed(0)}',
+      heroLabel: _heroLabel(post.title),
+      thumbnailUrl: post.photos.isEmpty ? null : post.photos.first,
+      authorName: name,
+      authorAvatar: _avatarEmoji(owner?.avatarId),
+      authorRating: (owner?.ratingCount ?? 0) > 0 ? owner!.avgRating : null,
+      timeAgo: _timeAgo(post.createdAt),
+      onTap: () => context.push('/post/${post.id}'),
+    );
+  }
+
+  static String _heroLabel(String title) {
     final word = title.split(RegExp(r'[\s—-]+')).first;
     return word.length > 12 ? word.substring(0, 12) : word;
   }
 
-  String _timeAgo(DateTime t) {
+  static String _timeAgo(DateTime t) {
     final d = DateTime.now().difference(t);
-    if (d.inMinutes < 60) return '${d.inMinutes}m';
-    if (d.inHours < 24) return '${d.inHours}h';
-    return '${d.inDays}d';
+    if (d.inSeconds < 60) return 'just now';
+    if (d.inMinutes < 60) return '${d.inMinutes} min ago';
+    if (d.inHours < 24) return '${d.inHours} hr ago';
+    if (d.inDays < 30) return '${d.inDays} days ago';
+    return '${(d.inDays / 30).floor()} mo ago';
+  }
+
+  String _avatarEmoji(String? id) {
+    switch (id) {
+      case 'food':
+        return '🥬';
+      case 'sun':
+        return '🌻';
+      case 'tree':
+        return '🌲';
+      case 'pot':
+        return '🪴';
+      case 'clover':
+        return '🍀';
+      case 'rose':
+        return '🌹';
+      case 'cotton':
+        return '☁️';
+      case 'orchid':
+        return '🌸';
+      case 'butterfly':
+        return '🦋';
+      case 'bee':
+        return '🐝';
+      case 'cat':
+        return '🐱';
+      case 'dog':
+        return '🐶';
+      case 'tools':
+        return '🛠️';
+      case 'hammer':
+        return '🔨';
+      case 'music':
+        return '🎵';
+      case 'bike':
+        return '🚲';
+      default:
+        return '🌿';
+    }
   }
 }

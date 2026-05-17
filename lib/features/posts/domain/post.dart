@@ -6,6 +6,7 @@ class Post {
   final String title;
   final String description;
   final PostCategory category;
+  final String tagId;
   final List<String> photos;
   final double priceMin;
   final double priceMax;
@@ -21,6 +22,7 @@ class Post {
     required this.title,
     required this.description,
     required this.category,
+    this.tagId = '',
     required this.photos,
     required this.priceMin,
     required this.priceMax,

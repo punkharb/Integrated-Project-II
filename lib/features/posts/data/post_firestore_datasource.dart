@@ -98,6 +98,7 @@ class PostFirestoreDatasource {
       title: d['title'] as String? ?? '',
       description: d['description'] as String? ?? '',
       category: PostCategory.fromId(d['category'] as String?),
+      tagId: d['tagId'] as String? ?? '',
       photos: (d['photos'] as List?)?.cast<String>() ?? const [],
       priceMin: (d['priceMin'] as num?)?.toDouble() ?? 0,
       priceMax: (d['priceMax'] as num?)?.toDouble() ?? 0,
