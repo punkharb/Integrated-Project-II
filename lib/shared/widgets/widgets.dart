@@ -5,6 +5,7 @@ export 'category_chips.dart';
 export 'filter_tabs.dart';
 export 'labeled_section.dart';
 export 'new_post_app_bar.dart';
+export 'onboarding_scaffold.dart';
 export 'step_footer.dart';
 export 'step_progress_header.dart';
 export 'product_card.dart';

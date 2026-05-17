@@ -4,9 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../shared/widgets/widgets.dart';
+import '../../../shared/widgets/numeric_keypad.dart';
+import '../../../shared/widgets/onboarding_scaffold.dart';
+import '../../../shared/widgets/pin_dots.dart';
 import 'onboarding_controller.dart';
 
 class PinConfirmScreen extends ConsumerStatefulWidget {
@@ -48,40 +49,24 @@ class _PinConfirmScreenState extends ConsumerState<PinConfirmScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: AppSpacing.xxl),
-              const BackArrowButton(),
-              const SizedBox(height: AppSpacing.xxl),
-              Text('Confirm your PIN', style: AppTypography.displayL),
-              const SizedBox(height: AppSpacing.m),
-              Text(
-                'Enter the same 6 digits to confirm.',
-                style: AppTypography.bodyM,
-              ),
-              const SizedBox(height: AppSpacing.xxxl),
-              PinDots(length: 6, filled: _entry.length),
-              if (_error != null) ...[
-                const SizedBox(height: AppSpacing.l),
-                Center(
-                  child: Text(
-                    _error!,
-                    style: AppTypography.bodyM.copyWith(color: AppColors.error),
-                  ),
-                ),
-              ],
-              const Spacer(),
-              NumericKeypad(onDigit: _add, onBackspace: _back),
-              const SizedBox(height: AppSpacing.xl),
-            ],
-          ),
-        ),
+    return OnboardingScaffold(
+      title: 'Confirm your PIN',
+      subtitle: 'Enter the same 6 digits to confirm.',
+      child: Column(
+        children: [
+          const SizedBox(height: 24),
+          PinDots(length: 6, filled: _entry.length),
+          if (_error != null) ...[
+            const SizedBox(height: 16),
+            Text(
+              _error!,
+              style: AppTypography.bodyM.copyWith(color: AppColors.error),
+              textAlign: TextAlign.center,
+            ),
+          ],
+          const SizedBox(height: 48),
+          NumericKeypad(onDigit: _add, onBackspace: _back),
+        ],
       ),
     );
   }

@@ -3,10 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_routes.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_typography.dart';
-import '../../../shared/widgets/widgets.dart';
+import '../../../shared/widgets/numeric_keypad.dart';
+import '../../../shared/widgets/onboarding_scaffold.dart';
+import '../../../shared/widgets/pin_dots.dart';
 import 'onboarding_controller.dart';
 
 class PinSetScreen extends ConsumerStatefulWidget {
@@ -37,31 +36,16 @@ class _PinSetScreenState extends ConsumerState<PinSetScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: AppSpacing.xxl),
-              const BackArrowButton(),
-              const SizedBox(height: AppSpacing.xxl),
-              Text('Set a 6-digit PIN', style: AppTypography.displayL),
-              const SizedBox(height: AppSpacing.m),
-              Text(
-                'Use this PIN to quickly unlock Refix on this device.',
-                style: AppTypography.bodyM,
-              ),
-              const SizedBox(height: AppSpacing.xxxl),
-              PinDots(length: 6, filled: _pin.length),
-              const Spacer(),
-              NumericKeypad(onDigit: _add, onBackspace: _back),
-              const SizedBox(height: AppSpacing.xl),
-            ],
-          ),
-        ),
+    return OnboardingScaffold(
+      title: 'Set a 6-digit PIN',
+      subtitle: 'Use this PIN to quickly unlock Refix on this device.',
+      child: Column(
+        children: [
+          const SizedBox(height: 24),
+          PinDots(length: 6, filled: _pin.length),
+          const SizedBox(height: 48),
+          NumericKeypad(onDigit: _add, onBackspace: _back),
+        ],
       ),
     );
   }

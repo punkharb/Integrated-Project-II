@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../auth/presentation/auth_providers.dart';
@@ -61,8 +61,7 @@ class _ReportFlowState extends ConsumerState<ReportFlow> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppTopBar(
-        title: 'Report a problem',
+      appBar: NewPostAppBar(
         onBack: () {
           if (_step > 0 && _step < 3) {
             setState(() => _step--);
@@ -72,115 +71,214 @@ class _ReportFlowState extends ConsumerState<ReportFlow> {
         },
       ),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.xl),
-          child: Column(
-            children: [
-              ProgressStepper(total: 4, current: _step),
-              const SizedBox(height: AppSpacing.xl),
-              Expanded(child: _stepBody()),
-            ],
-          ),
+        top: false,
+        child: Column(
+          children: [
+            StepProgressHeader(step: _step + 1, total: 4, label: _stepLabel()),
+            Expanded(child: _stepBody()),
+          ],
         ),
       ),
+      bottomNavigationBar: _footer(),
     );
+  }
+
+  String _stepLabel() => switch (_step) {
+    0 => 'Reason',
+    1 => 'Details',
+    2 => 'Review',
+    _ => 'Done',
+  };
+
+  Widget _footer() {
+    switch (_step) {
+      case 0:
+        return StepFooter(
+          primaryLabel: 'Next',
+          onPrimary: _reason == null ? null : () => setState(() => _step = 1),
+          onBack: () => context.pop(),
+        );
+      case 1:
+        return StepFooter(
+          primaryLabel: 'Review',
+          onPrimary: _details.text.trim().isEmpty
+              ? null
+              : () => setState(() => _step = 2),
+          onBack: () => setState(() => _step = 0),
+        );
+      case 2:
+        return StepFooter(
+          primaryLabel: 'Submit',
+          primaryColor: AppColors.accent,
+          busy: _busy,
+          onPrimary: _submit,
+          onBack: () => setState(() => _step = 1),
+        );
+      default:
+        return StepFooter(primaryLabel: 'Done', onPrimary: () => context.pop());
+    }
   }
 
   Widget _stepBody() {
     switch (_step) {
       case 0:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('What happened?', style: AppTypography.headingL),
-            const SizedBox(height: AppSpacing.l),
-            for (final r in ReportReason.values)
-              _ReasonTile(
-                reason: r,
-                selected: _reason == r,
-                onTap: () => setState(() => _reason = r),
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'What happened?',
+                style: GoogleFonts.instrumentSerif(
+                  fontSize: 36,
+                  height: 38 / 36,
+                  color: Colors.black,
+                ),
               ),
-            const Spacer(),
-            PrimaryButton(
-              label: 'Next',
-              onPressed: _reason == null
-                  ? null
-                  : () => setState(() => _step = 1),
-            ),
-          ],
+              const SizedBox(height: 8),
+              Text(
+                'Pick a reason. You can add details next.',
+                style: AppTypography.bodyM,
+              ),
+              const SizedBox(height: 24),
+              for (final r in ReportReason.values) ...[
+                _ReasonTile(
+                  reason: r,
+                  selected: _reason == r,
+                  onTap: () => setState(() => _reason = r),
+                ),
+                const SizedBox(height: 10),
+              ],
+            ],
+          ),
         );
       case 1:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Tell us more', style: AppTypography.headingL),
-            const SizedBox(height: AppSpacing.s),
-            Text(
-              'Help us understand what went wrong. Your report is private.',
-              style: AppTypography.bodyM,
-            ),
-            const SizedBox(height: AppSpacing.l),
-            Expanded(
-              child: TextField(
-                controller: _details,
-                onChanged: (_) => setState(() {}),
-                maxLines: null,
-                expands: true,
-                textAlignVertical: TextAlignVertical.top,
-                decoration: InputDecoration(
-                  hintText: 'Describe what happened…',
-                  filled: true,
-                  fillColor: AppColors.surface,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.m),
-                    borderSide: const BorderSide(color: AppColors.border),
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Tell us more',
+                style: GoogleFonts.instrumentSerif(
+                  fontSize: 36,
+                  height: 38 / 36,
+                  color: Colors.black,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Help us understand what went wrong. Your report is private.',
+                style: AppTypography.bodyM,
+              ),
+              const SizedBox(height: 16),
+              Expanded(
+                child: TextField(
+                  controller: _details,
+                  onChanged: (_) => setState(() {}),
+                  maxLines: null,
+                  expands: true,
+                  textAlignVertical: TextAlignVertical.top,
+                  style: AppTypography.bodyL,
+                  decoration: InputDecoration(
+                    hintText: 'Describe what happened…',
+                    hintStyle: AppTypography.bodyM,
+                    filled: true,
+                    fillColor: AppColors.surface,
+                    contentPadding: const EdgeInsets.all(16),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: AppColors.border),
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.l),
-            PrimaryButton(
-              label: 'Review',
-              onPressed: _details.text.trim().isEmpty
-                  ? null
-                  : () => setState(() => _step = 2),
-            ),
-          ],
+            ],
+          ),
         );
       case 2:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Review', style: AppTypography.headingL),
-            const SizedBox(height: AppSpacing.l),
-            Text('Reason: ${_reason!.label}', style: AppTypography.bodyL),
-            const SizedBox(height: AppSpacing.s),
-            Text(_details.text, style: AppTypography.bodyM),
-            const Spacer(),
-            PrimaryButton(label: 'Submit', loading: _busy, onPressed: _submit),
-          ],
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Looks right?',
+                style: GoogleFonts.instrumentSerif(
+                  fontSize: 36,
+                  height: 38 / 36,
+                  color: Colors.black,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Container(
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.border),
+                ),
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'REASON',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.6,
+                        color: const Color(0xFF424843),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(_reason!.label, style: AppTypography.bodyL),
+                    const SizedBox(height: 16),
+                    Text(
+                      'DETAILS',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.6,
+                        color: const Color(0xFF424843),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(_details.text, style: AppTypography.bodyM),
+                  ],
+                ),
+              ),
+            ],
+          ),
         );
-      case 3:
       default:
-        return Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.check_circle, size: 96, color: AppColors.primary),
-            const SizedBox(height: AppSpacing.l),
-            Text(
-              'Thanks for telling us',
-              style: AppTypography.headingL,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AppSpacing.m),
-            Text(
-              'Our team will review and act if needed.',
-              style: AppTypography.bodyM,
-              textAlign: TextAlign.center,
-            ),
-            const Spacer(),
-            PrimaryButton(label: 'Done', onPressed: () => context.pop()),
-          ],
+        return Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.check_circle,
+                size: 96,
+                color: AppColors.primary,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Thanks for telling us',
+                style: GoogleFonts.instrumentSerif(
+                  fontSize: 36,
+                  height: 38 / 36,
+                  color: AppColors.primary,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Our team will review and act if needed.',
+                style: AppTypography.bodyM,
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
         );
     }
   }
@@ -198,35 +296,38 @@ class _ReasonTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Material(
-        color: selected ? AppColors.surfaceAlt : AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.m),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.m),
-          onTap: onTap,
-          child: Container(
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: selected ? AppColors.primary : AppColors.border,
-                width: selected ? 2 : 1,
+    return Material(
+      color: selected ? AppColors.ecoGreen : AppColors.surface,
+      shape: RoundedRectangleBorder(
+        side: BorderSide(
+          color: selected ? AppColors.primary : AppColors.border,
+          width: selected ? 2 : 1,
+        ),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Row(
+            children: [
+              Icon(
+                selected
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_unchecked,
+                color: selected ? AppColors.primary : AppColors.textMuted,
+                size: 20,
               ),
-              borderRadius: BorderRadius.circular(AppRadius.m),
-            ),
-            padding: const EdgeInsets.all(AppSpacing.l),
-            child: Row(
-              children: [
-                Icon(
-                  selected
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_unchecked,
-                  color: selected ? AppColors.primary : AppColors.textMuted,
+              const SizedBox(width: 12),
+              Text(
+                reason.label,
+                style: AppTypography.bodyL.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primary,
                 ),
-                const SizedBox(width: AppSpacing.m),
-                Text(reason.label, style: AppTypography.bodyL),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

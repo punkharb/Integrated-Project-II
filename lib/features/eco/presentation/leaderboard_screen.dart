@@ -1,9 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/widgets.dart';
 
@@ -68,59 +68,102 @@ class LeaderboardScreen extends ConsumerWidget {
     final lb = ref.watch(leaderboardProvider);
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const AppTopBar(title: 'Leaderboard'),
+      appBar: const NewPostAppBar(),
       body: lb.when(
-        data: (items) {
-          if (items.isEmpty) {
-            return const Center(child: Text('No completed posts yet.'));
-          }
-          return ListView.separated(
-            padding: const EdgeInsets.all(AppSpacing.l),
-            itemCount: items.length,
-            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.s),
-            itemBuilder: (_, i) {
-              final e = items[i];
-              return Container(
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(AppRadius.l),
-                  border: Border.all(color: AppColors.border),
-                ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.l,
-                  vertical: AppSpacing.m,
-                ),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 16,
-                      backgroundColor: AppColors.surfaceAlt,
-                      child: Text(
-                        '#${i + 1}',
-                        style: AppTypography.bodyS.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.m),
-                    Expanded(
-                      child: Text(e.displayName, style: AppTypography.headingM),
-                    ),
-                    Text(
-                      '${e.itemsSaved} saved',
-                      style: AppTypography.bodyM.copyWith(
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          );
-        },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('$e')),
+        data: (items) {
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            children: [
+              Text(
+                'Leaderboard',
+                style: GoogleFonts.instrumentSerif(
+                  fontSize: 36,
+                  height: 38 / 36,
+                  color: AppColors.primary,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Top community fixers and savers this month.',
+                style: AppTypography.bodyM,
+              ),
+              const SizedBox(height: 20),
+              if (items.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 32),
+                  child: Text(
+                    'No completed posts yet — be the first.',
+                    style: AppTypography.bodyM,
+                    textAlign: TextAlign.center,
+                  ),
+                )
+              else
+                ...items.asMap().entries.map((e) {
+                  final i = e.key;
+                  final entry = e.value;
+                  final isTop3 = i < 3;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: isTop3
+                                  ? AppColors.accent
+                                  : AppColors.surfaceAlt,
+                              shape: BoxShape.circle,
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              '${i + 1}',
+                              style: GoogleFonts.inter(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: isTop3
+                                    ? AppColors.accentOn
+                                    : AppColors.primary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              entry.displayName,
+                              style: GoogleFonts.inter(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '${entry.itemsSaved}',
+                            style: GoogleFonts.libreCaslonText(
+                              fontSize: 22,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Text('saved', style: AppTypography.bodyS),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+            ],
+          );
+        },
       ),
     );
   }

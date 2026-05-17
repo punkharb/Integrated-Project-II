@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/router/app_routes.dart';
@@ -23,58 +24,116 @@ class ChatListScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const AppTopBar(title: 'Chats', showBack: false),
-      body: chats.when(
-        data: (items) {
-          if (items.isEmpty) {
-            return const Center(child: Text('No chats yet.'));
-          }
-          return ListView.separated(
-            itemCount: items.length,
-            separatorBuilder: (_, _) =>
-                const Divider(color: AppColors.divider, height: 1),
-            itemBuilder: (_, i) {
-              final c = items[i];
-              final other = c.participants.firstWhere(
-                (p) => p != uid,
-                orElse: () => '',
+      appBar: const AppBrandHeader(),
+      body: SafeArea(
+        top: false,
+        child: chats.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => Center(child: Text('$e')),
+          data: (items) {
+            if (items.isEmpty) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.chat_bubble_outline,
+                        size: 56,
+                        color: AppColors.textMuted,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'No chats yet',
+                        style: GoogleFonts.instrumentSerif(
+                          fontSize: 28,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Conversations show up here once you match.',
+                        style: AppTypography.bodyM,
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
               );
-              return ListTile(
-                onTap: () => context.push('/chat/${c.id}'),
-                leading: const CircleAvatar(
-                  backgroundColor: AppColors.surfaceAlt,
-                  child: Icon(Icons.person, color: AppColors.primary),
-                ),
-                title: Text(other, style: AppTypography.headingM),
-                subtitle: Text(
-                  c.lastMessage.isEmpty ? '—' : c.lastMessage,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                trailing: Text(
-                  DateFormat.Hm().format(c.lastMessageAt),
-                  style: AppTypography.bodyS,
-                ),
-              );
-            },
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('$e')),
+            }
+            return ListView.separated(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              itemCount: items.length,
+              separatorBuilder: (_, _) => Container(
+                margin: const EdgeInsets.symmetric(horizontal: 20),
+                height: 1,
+                color: const Color(0x4DC1C8C2),
+              ),
+              itemBuilder: (_, i) {
+                final c = items[i];
+                final other = c.participants.firstWhere(
+                  (p) => p != uid,
+                  orElse: () => '?',
+                );
+                return ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 8,
+                  ),
+                  onTap: () => context.push('/chat/${c.id}'),
+                  leading: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: AppColors.ecoGreen,
+                      borderRadius: BorderRadius.circular(9999),
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.person,
+                      color: AppColors.primary,
+                      size: 24,
+                    ),
+                  ),
+                  title: Text(
+                    other,
+                    style: GoogleFonts.inter(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  subtitle: Text(
+                    c.lastMessage.isEmpty ? 'Start chatting…' : c.lastMessage,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodyM,
+                  ),
+                  trailing: Text(
+                    DateFormat.Hm().format(c.lastMessageAt),
+                    style: AppTypography.caption,
+                  ),
+                );
+              },
+            );
+          },
+        ),
       ),
-      bottomNavigationBar: AppBottomNav(
-        current: NavTab.chats,
+      bottomNavigationBar: RefixBottomNav(
+        current: RefixTab.chats,
+        onPost: () => context.push(AppRoutes.postNew),
         onTap: (t) {
           switch (t) {
-            case NavTab.feed:
+            case RefixTab.feed:
               context.go(AppRoutes.home);
-            case NavTab.jobs:
-              context.go(AppRoutes.jobs);
-            case NavTab.post:
-              context.push(AppRoutes.postNew);
-            case NavTab.chats:
+            case RefixTab.chats:
               break;
-            case NavTab.profile:
+            case RefixTab.post:
+              context.push(AppRoutes.postNew);
+            case RefixTab.leaderboard:
+              context.push(AppRoutes.ecoLeaderboard);
+            case RefixTab.profile:
               context.go(AppRoutes.profile);
           }
         },
