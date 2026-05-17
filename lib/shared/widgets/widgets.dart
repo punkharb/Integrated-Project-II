@@ -4,6 +4,7 @@ export 'avatar_icon_picker.dart';
 export 'back_arrow_button.dart';
 export 'bottom_sheet_modal.dart';
 export 'labeled_text_field.dart';
+export 'menu_sheet.dart';
 export 'numeric_keypad.dart';
 export 'pin_dots.dart';
 export 'post_card.dart';
