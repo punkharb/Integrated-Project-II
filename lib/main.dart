@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
@@ -13,6 +14,7 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_typography.dart';
 import 'firebase_options.dart';
+import 'shared/widgets/phone_frame.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,6 +23,9 @@ Future<void> main() async {
   await Hive.openBox('app_prefs');
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  if (kIsWeb) {
+    await FirebaseAuth.instance.setPersistence(Persistence.LOCAL);
+  }
 
   await Supabase.initialize(
     url: SupabaseConfig.url,
@@ -79,6 +84,7 @@ class RepairApp extends ConsumerWidget {
         ),
       ),
       routerConfig: router,
+      builder: (context, child) => PhoneFrame(child: child ?? const SizedBox()),
     );
   }
 }

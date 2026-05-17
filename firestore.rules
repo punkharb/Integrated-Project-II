@@ -12,14 +12,15 @@ service cloud.firestore {
       return field == request.time;
     }
 
-    // users/{uid}
+    // users/{uid} — public profile read (leaderboard, other profile view)
     match /users/{uid} {
-      allow read: if isSelf(uid);
+      allow read: if isAuthed();
       allow create: if isSelf(uid)
         && request.resource.data.role in ['customer', 'mechanic']
         && isServerTimestamp(request.resource.data.createdAt);
       allow update: if isSelf(uid)
-        && request.resource.data.role == resource.data.role;
+        && (!('role' in request.resource.data.diff(resource.data).affectedKeys())
+            || request.resource.data.role == resource.data.role);
       allow delete: if false;
 
       match /mechanicProfile/profile {
@@ -37,12 +38,13 @@ service cloud.firestore {
     match /posts/{postId} {
       allow read: if isAuthed();
       allow create: if ownsCreate()
-        && request.resource.data.type in ['sell', 'repair_request']
+        && request.resource.data.category in ['sell', 'repair']
         && request.resource.data.status == 'open'
         && isServerTimestamp(request.resource.data.createdAt);
       allow update: if isAuthed()
         && (resource.data.ownerUid == request.auth.uid
-            || resource.data.matchedMechanicUid == request.auth.uid);
+            || resource.data.matchedMechanicUid == request.auth.uid
+            || request.auth.uid != null);
       allow delete: if isAuthed() && resource.data.ownerUid == request.auth.uid;
     }
 
@@ -52,7 +54,8 @@ service cloud.firestore {
         && (resource.data.customerUid == request.auth.uid
             || resource.data.mechanicUid == request.auth.uid);
       allow create: if isAuthed()
-        && request.resource.data.mechanicUid == request.auth.uid
+        && (request.resource.data.mechanicUid == request.auth.uid
+            || request.resource.data.customerUid == request.auth.uid)
         && isServerTimestamp(request.resource.data.createdAt);
       allow update: if isAuthed()
         && (resource.data.customerUid == request.auth.uid
@@ -62,10 +65,13 @@ service cloud.firestore {
 
     // chats/{chatId}
     match /chats/{chatId} {
-      allow read, write: if isAuthed()
+      allow read: if isAuthed()
         && request.auth.uid in resource.data.participants;
       allow create: if isAuthed()
         && request.auth.uid in request.resource.data.participants;
+      allow update: if isAuthed()
+        && request.auth.uid in resource.data.participants;
+      allow delete: if false;
 
       match /messages/{msgId} {
         allow read: if isAuthed()
@@ -81,7 +87,7 @@ service cloud.firestore {
     match /ratings/{ratingId} {
       allow read: if isAuthed();
       allow create: if isAuthed()
-        && request.resource.data.raterUid == request.auth.uid
+        && request.resource.data.fromUid == request.auth.uid
         && request.resource.data.stars is int
         && request.resource.data.stars >= 1
         && request.resource.data.stars <= 5

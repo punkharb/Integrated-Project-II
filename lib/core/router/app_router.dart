@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -25,8 +26,10 @@ import 'app_routes.dart';
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: AppRoutes.login,
+    refreshListenable: GoRouterRefreshStream(ref),
     redirect: (context, state) {
       final auth = ref.read(authStateProvider);
+      if (auth.isLoading) return null;
       final loggedIn = auth.asData?.value != null;
       final loc = state.matchedLocation;
       final isUnauthRoute =
@@ -108,3 +111,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+class GoRouterRefreshStream extends ChangeNotifier {
+  GoRouterRefreshStream(this._ref) {
+    _ref.listen(authStateProvider, (_, _) => notifyListeners());
+  }
+  final Ref _ref;
+}

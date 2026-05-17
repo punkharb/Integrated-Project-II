@@ -123,6 +123,7 @@ class _ReportFlowState extends ConsumerState<ReportFlow> {
             Expanded(
               child: TextField(
                 controller: _details,
+                onChanged: (_) => setState(() {}),
                 maxLines: null,
                 expands: true,
                 textAlignVertical: TextAlignVertical.top,
