@@ -75,28 +75,29 @@ class ProductCard extends StatelessWidget {
                               ? AppColors.accent
                               : AppColors.primary,
                         ),
-                        Expanded(
-                          child: Center(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                              ),
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  heroLabel,
-                                  style: AppTypography.cardHero.copyWith(
-                                    color: thumbnailUrl != null
-                                        ? Colors.transparent
-                                        : AppColors.primaryOn.withValues(
-                                            alpha: 0.8,
-                                          ),
+                        if (thumbnailUrl == null && heroLabel.isNotEmpty)
+                          Expanded(
+                            child: Center(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    heroLabel,
+                                    style: AppTypography.cardHero.copyWith(
+                                      color: AppColors.primaryOn.withValues(
+                                        alpha: 0.8,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                        ),
+                          )
+                        else
+                          const Spacer(),
                       ],
                     ),
                   ),

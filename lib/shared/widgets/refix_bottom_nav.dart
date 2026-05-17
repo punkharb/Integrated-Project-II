@@ -22,16 +22,16 @@ class RefixBottomNav extends StatelessWidget {
     return SafeArea(
       top: false,
       child: SizedBox(
-        height: 75,
+        height: 80,
         child: Stack(
+          alignment: Alignment.topCenter,
           clipBehavior: Clip.none,
           children: [
             Positioned.fill(
-              child: Container(
-                color: AppColors.surface,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 32,
-                  vertical: 13,
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  color: AppColors.surface,
+                  border: Border(top: BorderSide(color: AppColors.border)),
                 ),
                 child: Row(
                   children: [
@@ -54,7 +54,7 @@ class RefixBottomNav extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 75),
+                    const SizedBox(width: 80),
                     Expanded(
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -79,33 +79,33 @@ class RefixBottomNav extends StatelessWidget {
               ),
             ),
             Positioned(
-              left: 0,
-              right: 0,
-              top: -18,
-              child: Center(
-                child: Container(
-                  width: 75,
-                  height: 75,
+              top: -20,
+              child: SizedBox(
+                width: 72,
+                height: 72,
+                child: DecoratedBox(
                   decoration: const BoxDecoration(
                     color: AppColors.background,
                     shape: BoxShape.circle,
                   ),
-                  alignment: Alignment.center,
-                  child: Material(
-                    color: AppColors.accent,
-                    shape: const CircleBorder(),
-                    elevation: 4,
-                    shadowColor: const Color(0x33000000),
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: onPost,
-                      child: const SizedBox(
-                        width: 50,
-                        height: 50,
-                        child: Icon(
-                          Icons.add,
-                          color: AppColors.accentOn,
-                          size: 26,
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: SizedBox(
+                      width: 56,
+                      height: 56,
+                      child: Material(
+                        color: AppColors.accent,
+                        shape: const CircleBorder(),
+                        elevation: 4,
+                        shadowColor: const Color(0x33000000),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: onPost,
+                          child: const Icon(
+                            Icons.add,
+                            color: AppColors.accentOn,
+                            size: 28,
+                          ),
                         ),
                       ),
                     ),
@@ -140,15 +140,17 @@ class _NavItem extends StatelessWidget {
       button: true,
       selected: active,
       label: label,
-      child: InkWell(
+      child: InkResponse(
         onTap: onTap,
+        radius: 28,
         child: SizedBox(
-          width: 50,
+          width: 60,
+          height: 56,
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: color, size: 24),
-              const SizedBox(height: 4),
+              Icon(icon, color: color, size: 22),
+              const SizedBox(height: 2),
               Text(
                 label,
                 style: AppTypography.caption.copyWith(

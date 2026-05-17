@@ -18,34 +18,27 @@ class RefixSearchBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      height: 48,
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(9999),
         boxShadow: AppColors.cardShadow,
       ),
-      padding: const EdgeInsets.fromLTRB(48, 0, 16, 0),
-      height: 48,
-      child: Stack(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
         children: [
-          Positioned(
-            left: -32,
-            top: 0,
-            bottom: 0,
-            child: Center(
-              child: Icon(Icons.search, size: 20, color: AppColors.textMuted),
-            ),
-          ),
-          Center(
+          const Icon(Icons.search, size: 20, color: AppColors.textMuted),
+          const SizedBox(width: 12),
+          Expanded(
             child: TextField(
               controller: controller,
               onChanged: onChanged,
               style: AppTypography.bodyM.copyWith(color: AppColors.textPrimary),
               decoration: InputDecoration(
                 isCollapsed: true,
+                contentPadding: EdgeInsets.zero,
                 hintText: placeholder,
-                hintStyle: AppTypography.bodyM.copyWith(
-                  color: AppColors.textMuted,
-                ),
+                hintStyle: AppTypography.bodyM,
                 border: InputBorder.none,
               ),
             ),
