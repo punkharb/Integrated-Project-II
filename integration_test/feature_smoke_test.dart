@@ -3,6 +3,7 @@
 // FeatureFlags defaults map, AppColors palette compiles.
 // Live backend smoke gated on a real test user; not run here.
 
+import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +11,21 @@ import 'package:integration_test/integration_test.dart';
 import 'package:repairapp/core/router/app_router.dart';
 import 'package:repairapp/core/router/app_routes.dart';
 import 'package:repairapp/core/theme/app_colors.dart';
+import 'package:repairapp/features/auth/domain/auth_repository.dart';
+import 'package:repairapp/features/auth/presentation/auth_providers.dart';
+
+class _FakeAuthRepo implements AuthRepository {
+  @override
+  Stream<AppUser?> authStateChanges() => Stream.value(null);
+  @override
+  Future<Either<Failure, AppUser>> signInWithEmail(String e, String p) async =>
+      const Left(Failure('test'));
+  @override
+  Future<Either<Failure, AppUser>> signUpWithProfile(SignupRequest req) async =>
+      const Left(Failure('test'));
+  @override
+  Future<Either<Failure, Unit>> signOut() async => const Right(unit);
+}
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -42,12 +58,13 @@ void main() {
 
     test('AppColors palette is fully defined (no nulls)', () {
       expect(AppColors.primary, isA<Color>());
-      expect(AppColors.secondary, isA<Color>());
+      expect(AppColors.accent, isA<Color>());
       expect(AppColors.surface, isA<Color>());
+      expect(AppColors.surfaceAlt, isA<Color>());
       expect(AppColors.background, isA<Color>());
       expect(AppColors.error, isA<Color>());
-      expect(AppColors.onPrimary, isA<Color>());
-      expect(AppColors.onSurface, isA<Color>());
+      expect(AppColors.primaryOn, isA<Color>());
+      expect(AppColors.textPrimary, isA<Color>());
       expect(AppColors.textMuted, isA<Color>());
       expect(AppColors.divider, isA<Color>());
     });
@@ -57,6 +74,9 @@ void main() {
     ) async {
       await tester.pumpWidget(
         ProviderScope(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(_FakeAuthRepo()),
+          ],
           child: Builder(
             builder: (context) {
               final router = ProviderScope.containerOf(
@@ -76,9 +96,10 @@ void main() {
         ),
       );
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
       expect(tester.takeException(), isNull);
-      // Unauthenticated session → redirect lands on /login Placeholder.
-      expect(find.text('Login'), findsOneWidget);
+      // Unauthenticated session → /login → LoginScreen renders "Welcome back".
+      expect(find.text('Welcome back'), findsOneWidget);
     });
 
     testWidgets('theme + palette renders without throwing', (tester) async {
@@ -96,7 +117,7 @@ void main() {
                 padding: const EdgeInsets.all(16),
                 child: Text(
                   'Smoke OK',
-                  style: TextStyle(color: AppColors.onSurface),
+                  style: TextStyle(color: AppColors.textPrimary),
                 ),
               ),
             ),

@@ -8,12 +8,13 @@ void main() {
     // Generated on Windows; CI runs Linux — gated via `golden` tag.
     const swatches = <(String, Color)>[
       ('primary', AppColors.primary),
-      ('secondary', AppColors.secondary),
+      ('accent', AppColors.accent),
       ('surface', AppColors.surface),
+      ('surfaceAlt', AppColors.surfaceAlt),
       ('background', AppColors.background),
       ('error', AppColors.error),
-      ('onPrimary', AppColors.onPrimary),
-      ('onSurface', AppColors.onSurface),
+      ('primaryOn', AppColors.primaryOn),
+      ('textPrimary', AppColors.textPrimary),
       ('textMuted', AppColors.textMuted),
       ('divider', AppColors.divider),
     ];

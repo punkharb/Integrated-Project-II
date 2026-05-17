@@ -1,5 +1,7 @@
 import 'package:dartz/dartz.dart';
 
+import 'user_role.dart';
+
 class Failure {
   final String message;
   const Failure(this.message);
@@ -8,8 +10,58 @@ class Failure {
 class AppUser {
   final String uid;
   final String email;
-  final String role;
-  const AppUser({required this.uid, required this.email, required this.role});
+  final UserRole role;
+  final String displayName;
+  final String avatarId;
+  final String city;
+  final String bio;
+
+  const AppUser({
+    required this.uid,
+    required this.email,
+    required this.role,
+    this.displayName = '',
+    this.avatarId = 'food',
+    this.city = '',
+    this.bio = '',
+  });
+
+  AppUser copyWith({
+    String? uid,
+    String? email,
+    UserRole? role,
+    String? displayName,
+    String? avatarId,
+    String? city,
+    String? bio,
+  }) => AppUser(
+    uid: uid ?? this.uid,
+    email: email ?? this.email,
+    role: role ?? this.role,
+    displayName: displayName ?? this.displayName,
+    avatarId: avatarId ?? this.avatarId,
+    city: city ?? this.city,
+    bio: bio ?? this.bio,
+  );
+}
+
+class SignupRequest {
+  final String email;
+  final String password;
+  final String displayName;
+  final String avatarId;
+  final String city;
+  final String bio;
+  final UserRole role;
+  const SignupRequest({
+    required this.email,
+    required this.password,
+    required this.displayName,
+    required this.avatarId,
+    required this.city,
+    required this.bio,
+    required this.role,
+  });
 }
 
 abstract class AuthRepository {
@@ -18,10 +70,6 @@ abstract class AuthRepository {
     String email,
     String password,
   );
-  Future<Either<Failure, AppUser>> signUpWithEmail({
-    required String email,
-    required String password,
-    required String role,
-  });
+  Future<Either<Failure, AppUser>> signUpWithProfile(SignupRequest req);
   Future<Either<Failure, Unit>> signOut();
 }
