@@ -74,5 +74,7 @@ Stream<List<QuerySnapshot<Map<String, dynamic>>>> _combine(
       await s.cancel();
     }
   };
-  yield* controller.stream;
+  yield* controller.stream.handleError((_) {
+    // swallow Firestore permission/index errors so eco card doesn't crash
+  });
 }

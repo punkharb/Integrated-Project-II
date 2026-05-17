@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dartz/dartz.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -17,25 +19,33 @@ class AuthRepositoryImpl implements AuthRepository {
   Stream<AppUser?> authStateChanges() {
     return _auth.authStateChanges().asyncExpand((u) {
       if (u == null) return Stream<AppUser?>.value(null);
-      return _db.collection('users').doc(u.uid).snapshots().map((doc) {
-        final data = doc.data();
-        if (data == null) {
-          return AppUser(
-            uid: u.uid,
-            email: u.email ?? '',
-            role: UserRole.customer,
+      final fallback = AppUser(
+        uid: u.uid,
+        email: u.email ?? '',
+        role: UserRole.customer,
+      );
+      return _db
+          .collection('users')
+          .doc(u.uid)
+          .snapshots()
+          .map<AppUser?>((doc) {
+            final data = doc.data();
+            if (data == null) return fallback;
+            return AppUser(
+              uid: u.uid,
+              email: u.email ?? data['email'] as String? ?? '',
+              role: UserRole.fromId(data['role'] as String?),
+              displayName: data['displayName'] as String? ?? '',
+              avatarId: data['avatarId'] as String? ?? 'food',
+              city: data['city'] as String? ?? '',
+              bio: data['bio'] as String? ?? '',
+            );
+          })
+          .transform(
+            StreamTransformer<AppUser?, AppUser?>.fromHandlers(
+              handleError: (_, _, sink) => sink.add(fallback),
+            ),
           );
-        }
-        return AppUser(
-          uid: u.uid,
-          email: u.email ?? data['email'] as String? ?? '',
-          role: UserRole.fromId(data['role'] as String?),
-          displayName: data['displayName'] as String? ?? '',
-          avatarId: data['avatarId'] as String? ?? 'food',
-          city: data['city'] as String? ?? '',
-          bio: data['bio'] as String? ?? '',
-        );
-      });
     });
   }
 
