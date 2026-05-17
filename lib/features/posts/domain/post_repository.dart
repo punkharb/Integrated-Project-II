@@ -40,4 +40,5 @@ abstract class PostRepository {
     String postId,
     String mechanicUid,
   );
+  Future<Either<Failure, Unit>> attachPhotos(String postId, List<String> urls);
 }

@@ -58,8 +58,13 @@ class ProfileScreen extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(AppRadius.pill),
                     border: Border.all(color: AppColors.primary, width: 2),
                   ),
-                  child: const Icon(
-                    Icons.person,
+                  child: Icon(
+                    kAvatarIcons
+                        .firstWhere(
+                          (a) => a.id == p.avatarId,
+                          orElse: () => kAvatarIcons.first,
+                        )
+                        .icon,
                     size: 48,
                     color: AppColors.primary,
                   ),

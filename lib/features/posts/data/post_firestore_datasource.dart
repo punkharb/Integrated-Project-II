@@ -74,6 +74,13 @@ class PostFirestoreDatasource {
     });
   }
 
+  Future<void> attachPhotos(String id, List<String> urls) async {
+    await _col.doc(id).update({
+      'photos': urls,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
   Future<void> acceptByMechanic(String postId, String mechanicUid) async {
     await _col.doc(postId).update({
       'matchedMechanicUid': mechanicUid,

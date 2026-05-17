@@ -123,7 +123,9 @@ class NewPostController extends StateNotifier<NewPostFormState> {
         urls.add(url);
       }
 
-      await repo.updateStatus(postId, PostStatus.open);
+      if (urls.isNotEmpty) {
+        await repo.attachPhotos(postId, urls);
+      }
       state = const NewPostFormState();
       return null;
     } catch (e) {

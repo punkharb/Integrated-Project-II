@@ -59,4 +59,17 @@ class PostRepositoryImpl implements PostRepository {
       return Left(Failure(e.toString()));
     }
   }
+
+  @override
+  Future<Either<Failure, Unit>> attachPhotos(
+    String postId,
+    List<String> urls,
+  ) async {
+    try {
+      await _ds.attachPhotos(postId, urls);
+      return const Right(unit);
+    } catch (e) {
+      return Left(Failure(e.toString()));
+    }
+  }
 }
