@@ -243,86 +243,90 @@ class _PhotoSlot extends StatelessWidget {
 
   final int index;
   final bool large;
-  final dynamic bytes;
+  final Uint8List? bytes;
   final VoidCallback onAdd;
   final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
-    final h = large ? 256.5 : null;
-    if (bytes == null) {
-      return GestureDetector(
-        onTap: onAdd,
-        child: Container(
-          height: h,
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: const Color(0xFFC1C8C2),
-              width: 2,
-              style: BorderStyle.solid,
+    if (bytes != null) {
+      return SizedBox(
+        width: double.infinity,
+        height: large ? 256.5 : double.infinity,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.memory(bytes!, fit: BoxFit.cover),
             ),
-          ),
-          child: large
-              ? Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        Icons.add,
-                        color: AppColors.primaryOn,
-                        size: 22,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Main Photo',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ],
-                )
-              : const Center(
-                  child: Icon(Icons.add, size: 18, color: Color(0xFFC1C8C2)),
+            Positioned(
+              top: 6,
+              right: 6,
+              child: Material(
+                color: Colors.black.withValues(alpha: 0.55),
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: onRemove,
+                  child: const Padding(
+                    padding: EdgeInsets.all(4),
+                    child: Icon(Icons.close, color: Colors.white, size: 14),
+                  ),
                 ),
+              ),
+            ),
+          ],
         ),
       );
     }
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        ClipRRect(
+    return GestureDetector(
+      onTap: onAdd,
+      child: Container(
+        width: double.infinity,
+        height: large ? 256.5 : double.infinity,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(12),
-          child: Image.memory(bytes, fit: BoxFit.cover),
-        ),
-        Positioned(
-          top: 6,
-          right: 6,
-          child: Material(
-            color: Colors.black.withValues(alpha: 0.55),
-            shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: onRemove,
-              child: const Padding(
-                padding: EdgeInsets.all(4),
-                child: Icon(Icons.close, color: Colors.white, size: 14),
-              ),
-            ),
+          border: Border.all(
+            color: const Color(0xFFC1C8C2),
+            width: 2,
+            style: BorderStyle.solid,
           ),
         ),
-      ],
+        child: large
+            ? Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: const BoxDecoration(
+                      color: AppColors.primary,
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.add,
+                      color: AppColors.primaryOn,
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Main Photo',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ],
+              )
+            : const Center(
+                child: Icon(Icons.add, size: 18, color: Color(0xFFC1C8C2)),
+              ),
+      ),
     );
   }
 }
