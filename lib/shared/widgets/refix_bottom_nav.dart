@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 
-enum RefixTab { feed, chats, post, leaderboard, profile }
+enum RefixTab { feed, jobs, chats, post, leaderboard, profile }
 
 class RefixBottomNav extends StatelessWidget {
   const RefixBottomNav({
@@ -11,8 +11,27 @@ class RefixBottomNav extends StatelessWidget {
     required this.current,
     required this.onTap,
     required this.onPost,
+    this.isMechanic = false,
   });
 
+  final RefixTab current;
+  final ValueChanged<RefixTab> onTap;
+  final VoidCallback onPost;
+  final bool isMechanic;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isMechanic) return _MechanicNav(current: current, onTap: onTap);
+    return _CustomerNav(current: current, onTap: onTap, onPost: onPost);
+  }
+}
+
+class _CustomerNav extends StatelessWidget {
+  const _CustomerNav({
+    required this.current,
+    required this.onTap,
+    required this.onPost,
+  });
   final RefixTab current;
   final ValueChanged<RefixTab> onTap;
   final VoidCallback onPost;
@@ -112,6 +131,61 @@ class RefixBottomNav extends StatelessWidget {
                   ),
                 ),
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MechanicNav extends StatelessWidget {
+  const _MechanicNav({required this.current, required this.onTap});
+  final RefixTab current;
+  final ValueChanged<RefixTab> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Container(
+        decoration: const BoxDecoration(
+          color: AppColors.surface,
+          border: Border(top: BorderSide(color: AppColors.border)),
+        ),
+        height: 64,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            _NavItem(
+              icon: Icons.search,
+              label: 'Finds',
+              active: current == RefixTab.feed,
+              onTap: () => onTap(RefixTab.feed),
+            ),
+            _NavItem(
+              icon: Icons.work_outline,
+              label: 'Jobs',
+              active: current == RefixTab.jobs,
+              onTap: () => onTap(RefixTab.jobs),
+            ),
+            _NavItem(
+              icon: Icons.chat_bubble_outline,
+              label: 'Chats',
+              active: current == RefixTab.chats,
+              onTap: () => onTap(RefixTab.chats),
+            ),
+            _NavItem(
+              icon: Icons.leaderboard_outlined,
+              label: 'Leaderboard',
+              active: current == RefixTab.leaderboard,
+              onTap: () => onTap(RefixTab.leaderboard),
+            ),
+            _NavItem(
+              icon: Icons.person_outline,
+              label: 'Profile',
+              active: current == RefixTab.profile,
+              onTap: () => onTap(RefixTab.profile),
             ),
           ],
         ),

@@ -128,11 +128,14 @@ class ProfileScreen extends ConsumerWidget {
       bottomNavigationBar: isMe
           ? RefixBottomNav(
               current: RefixTab.profile,
+              isMechanic: me?.role.id == 'mechanic',
               onPost: () => context.push(AppRoutes.postNew),
               onTap: (t) {
                 switch (t) {
                   case RefixTab.feed:
                     context.go(AppRoutes.home);
+                  case RefixTab.jobs:
+                    context.go(AppRoutes.jobs);
                   case RefixTab.chats:
                     context.go(AppRoutes.chats);
                   case RefixTab.post:

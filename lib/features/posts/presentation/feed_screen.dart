@@ -163,11 +163,14 @@ class FeedScreen extends ConsumerWidget {
       ),
       bottomNavigationBar: RefixBottomNav(
         current: RefixTab.feed,
+        isMechanic: isMechanic,
         onPost: () => context.push(AppRoutes.postNew),
         onTap: (t) {
           switch (t) {
             case RefixTab.feed:
               break;
+            case RefixTab.jobs:
+              context.go(AppRoutes.jobs);
             case RefixTab.chats:
               context.go(AppRoutes.chats);
             case RefixTab.post:

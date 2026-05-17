@@ -120,22 +120,31 @@ class ChatListScreen extends ConsumerWidget {
           },
         ),
       ),
-      bottomNavigationBar: RefixBottomNav(
-        current: RefixTab.chats,
-        onPost: () => context.push(AppRoutes.postNew),
-        onTap: (t) {
-          switch (t) {
-            case RefixTab.feed:
-              context.go(AppRoutes.home);
-            case RefixTab.chats:
-              break;
-            case RefixTab.post:
-              context.push(AppRoutes.postNew);
-            case RefixTab.leaderboard:
-              context.push(AppRoutes.ecoLeaderboard);
-            case RefixTab.profile:
-              context.go(AppRoutes.profile);
-          }
+      bottomNavigationBar: Consumer(
+        builder: (_, r, _) {
+          final me = r.watch(authStateProvider).asData?.value;
+          final isMech = me?.role.id == 'mechanic';
+          return RefixBottomNav(
+            current: RefixTab.chats,
+            isMechanic: isMech,
+            onPost: () => context.push(AppRoutes.postNew),
+            onTap: (t) {
+              switch (t) {
+                case RefixTab.feed:
+                  context.go(AppRoutes.home);
+                case RefixTab.jobs:
+                  context.go(AppRoutes.jobs);
+                case RefixTab.chats:
+                  break;
+                case RefixTab.post:
+                  context.push(AppRoutes.postNew);
+                case RefixTab.leaderboard:
+                  context.push(AppRoutes.ecoLeaderboard);
+                case RefixTab.profile:
+                  context.go(AppRoutes.profile);
+              }
+            },
+          );
         },
       ),
     );

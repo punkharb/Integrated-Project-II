@@ -82,19 +82,23 @@ class MyJobsScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('$e')),
       ),
-      bottomNavigationBar: AppBottomNav(
-        current: NavTab.jobs,
+      bottomNavigationBar: RefixBottomNav(
+        current: RefixTab.jobs,
+        isMechanic: true,
+        onPost: () => context.push(AppRoutes.postNew),
         onTap: (t) {
           switch (t) {
-            case NavTab.feed:
+            case RefixTab.feed:
               context.go(AppRoutes.home);
-            case NavTab.jobs:
+            case RefixTab.jobs:
               break;
-            case NavTab.post:
+            case RefixTab.post:
               context.push(AppRoutes.postNew);
-            case NavTab.chats:
+            case RefixTab.chats:
               context.go(AppRoutes.chats);
-            case NavTab.profile:
+            case RefixTab.leaderboard:
+              context.push(AppRoutes.ecoLeaderboard);
+            case RefixTab.profile:
               context.go(AppRoutes.profile);
           }
         },
