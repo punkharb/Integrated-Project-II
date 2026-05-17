@@ -80,32 +80,32 @@ class RefixBottomNav extends StatelessWidget {
             ),
             Positioned(
               top: -20,
-              child: SizedBox(
-                width: 72,
-                height: 72,
-                child: DecoratedBox(
+              left: 0,
+              right: 0,
+              child: Center(
+                child: Container(
+                  width: 72,
+                  height: 72,
                   decoration: const BoxDecoration(
                     color: AppColors.background,
                     shape: BoxShape.circle,
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: SizedBox(
-                      width: 56,
-                      height: 56,
-                      child: Material(
-                        color: AppColors.accent,
-                        shape: const CircleBorder(),
-                        elevation: 4,
-                        shadowColor: const Color(0x33000000),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: onPost,
-                          child: const Icon(
-                            Icons.add,
-                            color: AppColors.accentOn,
-                            size: 28,
-                          ),
+                  padding: const EdgeInsets.all(8),
+                  child: Material(
+                    color: AppColors.accent,
+                    shape: const CircleBorder(),
+                    elevation: 4,
+                    shadowColor: const Color(0x33000000),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: onPost,
+                      child: const SizedBox(
+                        width: 56,
+                        height: 56,
+                        child: Icon(
+                          Icons.add,
+                          color: AppColors.accentOn,
+                          size: 28,
                         ),
                       ),
                     ),

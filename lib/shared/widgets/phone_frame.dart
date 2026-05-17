@@ -7,6 +7,7 @@ const double _phoneWidth = 390;
 const double _phoneHeight = 844;
 const double _bezel = 14;
 const double _radius = 44;
+const double _outerRadius = _radius + 6;
 
 class PhoneFrame extends StatelessWidget {
   const PhoneFrame({super.key, required this.child});
@@ -28,57 +29,70 @@ class PhoneFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-    if (!_shouldFrame(size)) return child;
+    return LayoutBuilder(
+      builder: (context, c) {
+        final size = Size(c.maxWidth, c.maxHeight);
+        if (!_shouldFrame(size)) return child;
 
-    final scaleH = (size.height - 8) / (_phoneHeight + _bezel * 2);
-    final scaleW = (size.width - 8) / (_phoneWidth + _bezel * 2);
-    final scale = scaleH < scaleW ? scaleH : scaleW;
-    final s = scale.clamp(1.0, 4.0);
+        final outerW = _phoneWidth + _bezel * 2;
+        final outerH = _phoneHeight + _bezel * 2;
+        final scaleH = (size.height - 16) / outerH;
+        final scaleW = (size.width - 16) / outerW;
+        final raw = scaleH < scaleW ? scaleH : scaleW;
+        final s = raw.clamp(0.5, 3.0);
+        final w = outerW * s;
+        final h = outerH * s;
 
-    return ColoredBox(
-      color: const Color(0xFF1F1F1F),
-      child: Center(
-        child: FittedBox(
-          fit: BoxFit.contain,
-          child: Transform.scale(
-            scale: s,
-            child: Container(
-              width: _phoneWidth + _bezel * 2,
-              height: _phoneHeight + _bezel * 2,
-              decoration: BoxDecoration(
-                color: Colors.black,
-                borderRadius: BorderRadius.circular(_radius + 6),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x80000000),
-                    blurRadius: 48,
-                    spreadRadius: 6,
-                  ),
-                ],
-              ),
-              padding: const EdgeInsets.all(_bezel),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(_radius),
-                child: MediaQuery(
-                  data: MediaQuery.of(context).copyWith(
-                    size: const Size(_phoneWidth, _phoneHeight),
-                    padding: EdgeInsets.zero,
-                  ),
-                  child: ColoredBox(
-                    color: AppColors.background,
-                    child: SizedBox(
-                      width: _phoneWidth,
-                      height: _phoneHeight,
-                      child: child,
+        return ColoredBox(
+          color: const Color(0xFF1F1F1F),
+          child: Center(
+            child: SizedBox(
+              width: w,
+              height: h,
+              child: FittedBox(
+                fit: BoxFit.contain,
+                child: SizedBox(
+                  width: outerW,
+                  height: outerH,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.black,
+                      borderRadius: BorderRadius.circular(_outerRadius),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x80000000),
+                          blurRadius: 48,
+                          spreadRadius: 6,
+                        ),
+                      ],
+                    ),
+                    padding: const EdgeInsets.all(_bezel),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(_radius),
+                      child: MediaQuery(
+                        data: MediaQuery.of(context).copyWith(
+                          size: const Size(_phoneWidth, _phoneHeight),
+                          padding: EdgeInsets.zero,
+                          viewPadding: EdgeInsets.zero,
+                          viewInsets: EdgeInsets.zero,
+                        ),
+                        child: ColoredBox(
+                          color: AppColors.background,
+                          child: SizedBox(
+                            width: _phoneWidth,
+                            height: _phoneHeight,
+                            child: child,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
