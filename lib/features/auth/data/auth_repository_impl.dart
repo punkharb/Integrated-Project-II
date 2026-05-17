@@ -15,26 +15,27 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Stream<AppUser?> authStateChanges() {
-    return _auth.authStateChanges().asyncMap((u) async {
-      if (u == null) return null;
-      final doc = await _db.collection('users').doc(u.uid).get();
-      final data = doc.data();
-      if (data == null) {
+    return _auth.authStateChanges().asyncExpand((u) {
+      if (u == null) return Stream<AppUser?>.value(null);
+      return _db.collection('users').doc(u.uid).snapshots().map((doc) {
+        final data = doc.data();
+        if (data == null) {
+          return AppUser(
+            uid: u.uid,
+            email: u.email ?? '',
+            role: UserRole.customer,
+          );
+        }
         return AppUser(
           uid: u.uid,
-          email: u.email ?? '',
-          role: UserRole.customer,
+          email: u.email ?? data['email'] as String? ?? '',
+          role: UserRole.fromId(data['role'] as String?),
+          displayName: data['displayName'] as String? ?? '',
+          avatarId: data['avatarId'] as String? ?? 'food',
+          city: data['city'] as String? ?? '',
+          bio: data['bio'] as String? ?? '',
         );
-      }
-      return AppUser(
-        uid: u.uid,
-        email: u.email ?? data['email'] as String? ?? '',
-        role: UserRole.fromId(data['role'] as String?),
-        displayName: data['displayName'] as String? ?? '',
-        avatarId: data['avatarId'] as String? ?? 'food',
-        city: data['city'] as String? ?? '',
-        bio: data['bio'] as String? ?? '',
-      );
+      });
     });
   }
 
