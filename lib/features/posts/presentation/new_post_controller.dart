@@ -102,6 +102,7 @@ class NewPostController extends StateNotifier<NewPostFormState> {
           title: state.title.trim(),
           description: state.description.trim(),
           category: state.category,
+          tagId: state.tagId,
           photos: const [],
           priceMin: state.priceMin,
           priceMax: state.priceMax,

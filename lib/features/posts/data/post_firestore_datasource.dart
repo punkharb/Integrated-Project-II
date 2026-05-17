@@ -54,6 +54,7 @@ class PostFirestoreDatasource {
       'title': draft.title,
       'description': draft.description,
       'category': draft.category.id,
+      'tagId': draft.tagId,
       'photos': draft.photos,
       'priceMin': draft.priceMin,
       'priceMax': draft.priceMax,

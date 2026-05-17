@@ -11,7 +11,9 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../ai_estimator/presentation/estimate_button.dart';
+import '../../eco/domain/eco_impact.dart';
 import '../domain/post_status.dart';
+import 'market_insight_provider.dart';
 import 'new_post_controller.dart';
 import 'post_providers.dart';
 
@@ -745,7 +747,7 @@ class _PriceStepState extends ConsumerState<_PriceStep> {
             ),
           ),
           const SizedBox(height: 16),
-          _MarketInsightBox(),
+          _MarketInsightBox(tagId: s.tagId),
           const SizedBox(height: 32),
           EstimateButton(
             firstPhoto: s.photoBytes.isEmpty ? null : s.photoBytes.first,
@@ -756,17 +758,23 @@ class _PriceStepState extends ConsumerState<_PriceStep> {
             },
           ),
           const SizedBox(height: 24),
-          _EcoImpactCard(),
+          _EcoImpactCard(tagId: s.tagId),
         ],
       ),
     );
   }
 }
 
-class _MarketInsightBox extends StatelessWidget {
+class _MarketInsightBox extends ConsumerWidget {
+  const _MarketInsightBox({required this.tagId});
+  final String tagId;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final jakarta = GoogleFonts.plusJakartaSans;
+    final insight = ref.watch(marketInsightProvider(tagId));
+    final data = insight.asData?.value ?? MarketInsight.empty;
+    final hasData = data.sampleCount > 0;
     return Container(
       decoration: BoxDecoration(
         color: const Color(0xFFD4E7D7),
@@ -780,38 +788,44 @@ class _MarketInsightBox extends StatelessWidget {
           const Icon(Icons.insights, size: 18, color: Color(0xFF3A4B3F)),
           const SizedBox(width: 12),
           Expanded(
-            child: RichText(
-              text: TextSpan(
-                style: jakarta(
-                  fontSize: 14,
-                  height: 22.75 / 14,
-                  color: const Color(0xFF3A4B3F),
-                ),
-                children: [
-                  const TextSpan(
-                    text: 'Comparable items in your area sell for ',
-                  ),
-                  TextSpan(
-                    text: '\$95–\$160',
-                    style: GoogleFonts.inter(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF3A4B3F),
+            child: hasData
+                ? RichText(
+                    text: TextSpan(
+                      style: jakarta(
+                        fontSize: 14,
+                        height: 22.75 / 14,
+                        color: const Color(0xFF3A4B3F),
+                      ),
+                      children: [
+                        const TextSpan(
+                          text: 'Comparable items sold recently for ',
+                        ),
+                        TextSpan(
+                          text:
+                              '\$${data.min.toStringAsFixed(0)}–\$${data.max.toStringAsFixed(0)}',
+                          style: GoogleFonts.inter(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF3A4B3F),
+                          ),
+                        ),
+                        TextSpan(
+                          text:
+                              ' (across ${data.sampleCount} completed posts).',
+                        ),
+                      ],
                     ),
-                  ),
-                  const TextSpan(text: '. Items priced under the median sell '),
-                  TextSpan(
-                    text: '3x faster',
+                  )
+                : Text(
+                    tagId.isEmpty
+                        ? 'Pick a category on step 2 to see comparable prices.'
+                        : 'No comparable sales yet for this category.',
                     style: jakarta(
                       fontSize: 14,
-                      fontWeight: FontWeight.w700,
+                      height: 22.75 / 14,
                       color: const Color(0xFF3A4B3F),
                     ),
                   ),
-                  const TextSpan(text: '.'),
-                ],
-              ),
-            ),
           ),
         ],
       ),
@@ -820,6 +834,9 @@ class _MarketInsightBox extends StatelessWidget {
 }
 
 class _EcoImpactCard extends StatelessWidget {
+  const _EcoImpactCard({required this.tagId});
+  final String tagId;
+
   @override
   Widget build(BuildContext context) {
     final jakarta = GoogleFonts.plusJakartaSans;
@@ -864,9 +881,9 @@ class _EcoImpactCard extends StatelessWidget {
                 color: const Color(0xFF1C1C15),
               ),
               children: [
-                const TextSpan(text: 'Selling this saves '),
+                const TextSpan(text: 'This saves about '),
                 TextSpan(
-                  text: '≈ 70 kg CO2e',
+                  text: '≈ ${ecoCo2For(tagId).toStringAsFixed(0)} kg CO₂e',
                   style: GoogleFonts.inter(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
