@@ -31,10 +31,10 @@ class PhoneFrame extends StatelessWidget {
     final size = MediaQuery.sizeOf(context);
     if (!_shouldFrame(size)) return child;
 
-    final scaleH = (size.height - 64) / (_phoneHeight + _bezel * 2);
-    final scaleW = (size.width - 64) / (_phoneWidth + _bezel * 2);
+    final scaleH = (size.height - 32) / (_phoneHeight + _bezel * 2);
+    final scaleW = (size.width - 32) / (_phoneWidth + _bezel * 2);
     final scale = scaleH < scaleW ? scaleH : scaleW;
-    final s = scale.clamp(0.6, 1.5);
+    final s = scale.clamp(0.8, 2.4);
 
     return ColoredBox(
       color: const Color(0xFF1F1F1F),
