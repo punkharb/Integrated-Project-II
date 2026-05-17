@@ -14,6 +14,7 @@ class NewPostFormState {
   final String title;
   final String description;
   final PostCategory category;
+  final String tagId;
   final double priceMin;
   final double priceMax;
   final String city;
@@ -26,6 +27,7 @@ class NewPostFormState {
     this.title = '',
     this.description = '',
     this.category = PostCategory.repair,
+    this.tagId = '',
     this.priceMin = 0,
     this.priceMax = 0,
     this.city = '',
@@ -46,6 +48,7 @@ class NewPostFormState {
     String? title,
     String? description,
     PostCategory? category,
+    String? tagId,
     double? priceMin,
     double? priceMax,
     String? city,
@@ -57,6 +60,7 @@ class NewPostFormState {
     title: title ?? this.title,
     description: description ?? this.description,
     category: category ?? this.category,
+    tagId: tagId ?? this.tagId,
     priceMin: priceMin ?? this.priceMin,
     priceMax: priceMax ?? this.priceMax,
     city: city ?? this.city,
@@ -83,6 +87,7 @@ class NewPostController extends StateNotifier<NewPostFormState> {
   void setTitle(String v) => state = state.copyWith(title: v);
   void setDescription(String v) => state = state.copyWith(description: v);
   void setCategory(PostCategory c) => state = state.copyWith(category: c);
+  void setTagId(String id) => state = state.copyWith(tagId: id);
   void setPriceMin(double v) => state = state.copyWith(priceMin: v);
   void setPriceMax(double v) => state = state.copyWith(priceMax: v);
   void setCity(String v) => state = state.copyWith(city: v);

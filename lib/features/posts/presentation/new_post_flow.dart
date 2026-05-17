@@ -471,8 +471,8 @@ class _DetailsStepState extends ConsumerState<_DetailsStep> {
                 .map(
                   (c) => _CategoryChip(
                     label: c.label,
-                    selected: false,
-                    onTap: () {},
+                    selected: s.tagId == c.id,
+                    onTap: () => ctrl.setTagId(c.id),
                   ),
                 )
                 .toList(),
