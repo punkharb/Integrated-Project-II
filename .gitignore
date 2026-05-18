@@ -56,6 +56,10 @@ functions/lib/
 functions/.env
 functions/.env.local
 
+# Supabase Edge Function secrets (Gemini key etc.)
+supabase/functions/**/.env
+supabase/functions/**/.env.*
+
 # Android signing secrets
 *.keystore
 *.jks

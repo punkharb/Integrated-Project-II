@@ -3,47 +3,69 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../domain/eco_impact.dart';
+
 class EcoSummary {
   final int itemsSavedCount;
   final double co2SavedKg;
-  const EcoSummary({required this.itemsSavedCount, required this.co2SavedKg});
+  final double itemsWeightKg;
+  const EcoSummary({
+    required this.itemsSavedCount,
+    required this.co2SavedKg,
+    required this.itemsWeightKg,
+  });
 
-  static const empty = EcoSummary(itemsSavedCount: 0, co2SavedKg: 0);
+  static const empty = EcoSummary(
+    itemsSavedCount: 0,
+    co2SavedKg: 0,
+    itemsWeightKg: 0,
+  );
 }
 
+/// Kept for legacy callers (leaderboard fallback). Real per-tag values
+/// live in [kEcoCo2PerItemKg] / [ecoCo2For].
 const double kCo2PerItemKg = 5.0;
 
+/// Streams the eco contribution of a single user. After the cascade
+/// landed in `JobFirestoreDatasource.confirmDone`, `posts.status == 'done'`
+/// is the single source of truth — both customer (ownerUid) and mechanic
+/// (matchedMechanicUid) get credit per post.
 final ecoForUidProvider = StreamProvider.autoDispose.family<EcoSummary, String>(
   (ref, uid) {
     final db = FirebaseFirestore.instance;
 
-    final postsDone = db
+    final asOwner = db
         .collection('posts')
         .where('ownerUid', isEqualTo: uid)
         .where('status', isEqualTo: 'done')
         .snapshots();
-    final jobsCustomer = db
-        .collection('jobs')
-        .where('customerUid', isEqualTo: uid)
-        .where('status', isEqualTo: 'done')
-        .snapshots();
-    final jobsMechanic = db
-        .collection('jobs')
-        .where('mechanicUid', isEqualTo: uid)
+    final asMechanic = db
+        .collection('posts')
+        .where('matchedMechanicUid', isEqualTo: uid)
         .where('status', isEqualTo: 'done')
         .snapshots();
 
-    return _combine([postsDone, jobsCustomer, jobsMechanic]).map((snaps) {
-      final ids = <String>{};
+    return _combine([asOwner, asMechanic]).map((snaps) {
+      // Dedupe by post id — a user can be both owner and matched mechanic
+      // on the same doc in pathological cases, so a Map by id is safer
+      // than a Set + parallel lookup.
+      final byId = <String, Map<String, dynamic>>{};
       for (final s in snaps) {
         for (final d in s.docs) {
-          ids.add(d.id);
+          byId[d.id] = d.data();
         }
       }
-      final count = ids.length;
+      double co2 = 0;
+      double weight = 0;
+      for (final data in byId.values) {
+        final tag = data['tagId'] as String? ?? '';
+        co2 += ecoCo2For(tag);
+        weight += ecoWeightFor(tag);
+      }
       return EcoSummary(
-        itemsSavedCount: count,
-        co2SavedKg: count * kCo2PerItemKg,
+        itemsSavedCount: byId.length,
+        co2SavedKg: co2,
+        itemsWeightKg: weight,
       );
     });
   },

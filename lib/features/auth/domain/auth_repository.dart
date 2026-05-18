@@ -53,6 +53,7 @@ class SignupRequest {
   final String city;
   final String bio;
   final UserRole role;
+  final List<String> specialities;
   const SignupRequest({
     required this.email,
     required this.password,
@@ -61,6 +62,7 @@ class SignupRequest {
     required this.city,
     required this.bio,
     required this.role,
+    this.specialities = const [],
   });
 }
 
@@ -72,4 +74,8 @@ abstract class AuthRepository {
   );
   Future<Either<Failure, AppUser>> signUpWithProfile(SignupRequest req);
   Future<Either<Failure, Unit>> signOut();
+  Future<Either<Failure, Unit>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  });
 }

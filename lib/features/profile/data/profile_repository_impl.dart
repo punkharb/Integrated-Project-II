@@ -21,6 +21,7 @@ class ProfileRepositoryImpl implements ProfileRepository {
     String? avatarId,
     String? city,
     String? bio,
+    List<String>? specialities,
   }) async {
     try {
       await _ds.update(
@@ -29,6 +30,7 @@ class ProfileRepositoryImpl implements ProfileRepository {
         avatarId: avatarId,
         city: city,
         bio: bio,
+        specialities: specialities,
       );
       return const Right(unit);
     } catch (e) {

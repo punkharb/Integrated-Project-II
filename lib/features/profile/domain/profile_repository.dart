@@ -11,5 +11,6 @@ abstract class ProfileRepository {
     String? avatarId,
     String? city,
     String? bio,
+    List<String>? specialities,
   });
 }

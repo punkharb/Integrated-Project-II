@@ -1,5 +1,6 @@
 export 'app_bottom_nav.dart';
 export 'app_brand_header.dart';
+export 'app_snack_bar.dart';
 export 'app_top_bar.dart';
 export 'category_chips.dart';
 export 'filter_tabs.dart';

@@ -73,32 +73,40 @@ class _JobConfirmScreenState extends ConsumerState<JobConfirmScreen> {
         .read(jobRepositoryProvider)
         .confirmDone(id: job.id, isCustomer: isCustomer);
     if (!mounted) return;
-    res.fold(
-      (f) {
-        debugPrint('jc confirmDone FAILED: ${f.message}');
-        setState(() {
-          _busy = false;
-          _error = f.message;
-        });
-      },
-      (_) {
-        debugPrint('jc confirmDone OK');
-        // Capture the chat repo BEFORE context.pop() — pop disposes the
-        // widget, after which `ref.read` throws "Cannot use ref after
-        // widget was disposed". The notify runs as a detached future on
-        // the already-resolved repo instance.
-        final chatRepo = ref.read(chatRepositoryProvider);
-        unawaited(
-          _notifyOtherParty(
-            repo: chatRepo,
-            job: job,
-            me: me,
-            isCustomer: isCustomer,
-          ),
-        );
-        context.pop();
-      },
+    final failure = res.fold<String?>((f) => f.message, (_) => null);
+    if (failure != null) {
+      debugPrint('jc confirmDone FAILED: $failure');
+      setState(() {
+        _busy = false;
+        _error = failure;
+      });
+      return;
+    }
+    debugPrint('jc confirmDone OK');
+
+    // Whichever side confirmed last triggers the cascade. Detect from the
+    // pre-confirm snapshot.
+    final otherBefore = isCustomer
+        ? job.mechanicConfirmedDone
+        : job.customerConfirmedDone;
+    final justFinished = otherBefore;
+
+    // System chat message to other party. Rating happens in chat — the
+    // rater role (customer for repair, buyer for sell) sees a banner CTA
+    // there and rates whenever convenient, regardless of who confirmed
+    // second. Confirm screen stays minimal.
+    final chatRepo = ref.read(chatRepositoryProvider);
+    unawaited(
+      _notifyOtherParty(
+        repo: chatRepo,
+        job: job,
+        me: me,
+        isCustomer: isCustomer,
+        bothNow: justFinished,
+      ),
     );
+
+    context.pop();
   }
 
   Future<void> _notifyOtherParty({
@@ -106,16 +114,13 @@ class _JobConfirmScreenState extends ConsumerState<JobConfirmScreen> {
     required Job job,
     required AppUser me,
     required bool isCustomer,
+    required bool bothNow,
   }) async {
     try {
       final chatId = ChatFirestoreDatasource.pairChatId(
         job.customerUid,
         job.mechanicUid,
       );
-      final otherSideConfirmedBefore = isCustomer
-          ? job.mechanicConfirmedDone
-          : job.customerConfirmedDone;
-      final bothNow = otherSideConfirmedBefore; // this side just flipped true
       final whoLabel = isCustomer ? 'Customer' : 'Mechanic';
       final text = bothNow
           ? '✅ $whoLabel confirmed — job is done! Cash on completion.'

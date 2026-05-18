@@ -32,6 +32,23 @@ class RepairDetailsScreen extends ConsumerWidget {
     WidgetRef ref,
     Post p,
   ) async {
+    try {
+      await _requestRepairInner(context, ref, p);
+    } catch (e, st) {
+      debugPrint('rr UNCAUGHT: $e\n$st');
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Something went wrong: $e')));
+      }
+    }
+  }
+
+  Future<void> _requestRepairInner(
+    BuildContext context,
+    WidgetRef ref,
+    Post p,
+  ) async {
     final uid = ref.read(currentUidProvider);
     if (uid == null) return;
 
@@ -156,6 +173,7 @@ class RepairDetailsScreen extends ConsumerWidget {
       if (!context.mounted) return;
     }
 
+    debugPrint('rr navigating to /chat/${chat.id}');
     context.go('/chat/${chat.id}');
   }
 
@@ -646,11 +664,18 @@ class _ActionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (post.status == PostStatus.cancelled) return const SizedBox.shrink();
-    final showAccept = isMechanic && post.status == PostStatus.open;
+    // Accept rules:
+    //   mechanic → can take any open post (repair work or resale)
+    //   customer → can only buy sell posts (no fixing own / others')
+    //   owner    → never accepts their own post
+    final isSell = post.category == PostCategory.sell;
+    final canTake = !isOwner && (isMechanic || isSell);
+    final showAccept = canTake && post.status == PostStatus.open;
     final showChat =
         post.status == PostStatus.matched ||
         post.status == PostStatus.inProgress;
     if (!showAccept && !showChat) return const SizedBox.shrink();
+    final acceptLabel = isSell ? 'Buy it' : 'Request repair';
     return Container(
       color: AppColors.surface,
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 40),
@@ -669,7 +694,7 @@ class _ActionBar extends StatelessWidget {
                   ),
                   onPressed: () => requestRepair(ctx, ref, post),
                   child: Text(
-                    'Request repair',
+                    acceptLabel,
                     style: GoogleFonts.inter(
                       fontWeight: FontWeight.w700,
                       color: AppColors.accentOn,
