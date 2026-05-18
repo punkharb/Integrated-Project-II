@@ -72,4 +72,17 @@ class PostRepositoryImpl implements PostRepository {
       return Left(Failure(e.toString()));
     }
   }
+
+  @override
+  Future<Either<Failure, Unit>> updatePost(
+    String postId,
+    NewPostDraft draft,
+  ) async {
+    try {
+      await _ds.update(postId, draft);
+      return const Right(unit);
+    } catch (e) {
+      return Left(Failure(e.toString()));
+    }
+  }
 }

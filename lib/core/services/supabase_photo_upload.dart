@@ -30,6 +30,26 @@ class SupabasePhotoUpload {
     return _client.storage.from(_bucket).getPublicUrl(path);
   }
 
+  // NOTE: bucket RLS rule needs updating to include 'photo/chats/...' path prefix.
+  // MVP testing: bucket is public-write per pre-existing security debt (CLAUDE.md).
+  Future<String> uploadChatImage({
+    required String chatId,
+    required String uid,
+    required Uint8List bytes,
+    String contentType = 'image/jpeg',
+  }) async {
+    final path =
+        'chats/$chatId/${DateTime.now().millisecondsSinceEpoch}-$uid.jpg';
+    await _client.storage
+        .from(_bucket)
+        .uploadBinary(
+          path,
+          bytes,
+          fileOptions: FileOptions(contentType: contentType, upsert: false),
+        );
+    return _client.storage.from(_bucket).getPublicUrl(path);
+  }
+
   Future<String> uploadTmp({
     required String uid,
     required String filename,

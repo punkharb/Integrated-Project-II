@@ -18,6 +18,7 @@ export 'labeled_text_field.dart';
 export 'menu_sheet.dart';
 export 'numeric_keypad.dart';
 export 'phone_frame.dart';
+export 'photo_viewer.dart';
 export 'pin_dots.dart';
 export 'post_card.dart';
 export 'primary_button.dart';

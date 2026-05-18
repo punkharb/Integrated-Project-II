@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,6 +21,7 @@ import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/reports/presentation/report_sheets.dart';
 import '../../features/jobs/presentation/job_detail_screen.dart';
 import '../../features/jobs/presentation/my_jobs_screen.dart';
+import '../../features/posts/presentation/edit_post_screen.dart';
 import '../../features/posts/presentation/feed_screen.dart';
 import '../../features/posts/presentation/new_post_flow.dart';
 import '../../features/posts/presentation/repair_details_screen.dart';
@@ -30,7 +34,15 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final auth = ref.read(authStateProvider);
       if (auth.isLoading) return null;
-      final loggedIn = auth.asData?.value != null;
+      // Check FirebaseAuth.currentUser synchronously so:
+      //  - a fresh signOut() is honored immediately (currentUser goes null
+      //    before the authStateProvider stream re-emits), and
+      //  - a fresh signIn() is honored immediately (currentUser is non-null
+      //    before the Firestore users-doc snapshot lands in
+      //    authStateProvider). The extra `auth.asData?.value != null` clause
+      //    was over-cautious and caused the post-login spinner hang.
+      final firebaseUser = FirebaseAuth.instance.currentUser;
+      final loggedIn = firebaseUser != null;
       final loc = state.matchedLocation;
       final isUnauthRoute =
           loc == AppRoutes.login ||
@@ -72,6 +84,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.postDetail,
         builder: (_, state) =>
             RepairDetailsScreen(postId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.postEdit,
+        builder: (_, state) =>
+            EditPostScreen(postId: state.pathParameters['id']!),
       ),
       GoRoute(path: AppRoutes.jobs, builder: (_, _) => const MyJobsScreen()),
       GoRoute(
@@ -115,6 +132,19 @@ final routerProvider = Provider<GoRouter>((ref) {
 class GoRouterRefreshStream extends ChangeNotifier {
   GoRouterRefreshStream(this._ref) {
     _ref.listen(authStateProvider, (_, _) => notifyListeners());
+    // Also listen directly to FirebaseAuth so the redirect re-runs the moment
+    // sign-in / sign-out flips currentUser, without waiting for the Firestore
+    // users-doc snapshot the Riverpod stream depends on.
+    _sub = FirebaseAuth.instance.authStateChanges().listen(
+      (_) => notifyListeners(),
+    );
   }
   final Ref _ref;
+  StreamSubscription<User?>? _sub;
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
 }

@@ -24,9 +24,10 @@ class PostFirestoreDatasource {
       q = q.where('city', isEqualTo: filter.city);
     }
     q = q.orderBy('createdAt', descending: true).limit(50);
-    return q.snapshots().map(
-      (s) => s.docs.map((d) => _fromDoc(d.id, d.data())).toList(),
-    );
+    return q
+        .snapshots()
+        .map((s) => s.docs.map((d) => _fromDoc(d.id, d.data())).toList())
+        .handleError((_) {});
   }
 
   Stream<List<Post>> watchMyPosts(String ownerUid) {
@@ -34,14 +35,16 @@ class PostFirestoreDatasource {
         .where('ownerUid', isEqualTo: ownerUid)
         .orderBy('createdAt', descending: true)
         .snapshots()
-        .map((s) => s.docs.map((d) => _fromDoc(d.id, d.data())).toList());
+        .map((s) => s.docs.map((d) => _fromDoc(d.id, d.data())).toList())
+        .handleError((_) {});
   }
 
   Stream<Post?> watchPost(String id) {
     return _col
         .doc(id)
         .snapshots()
-        .map((d) => d.data() == null ? null : _fromDoc(d.id, d.data()!));
+        .map((d) => d.data() == null ? null : _fromDoc(d.id, d.data()!))
+        .handleError((_) {});
   }
 
   Future<Post> create({
@@ -78,6 +81,19 @@ class PostFirestoreDatasource {
   Future<void> attachPhotos(String id, List<String> urls) async {
     await _col.doc(id).update({
       'photos': urls,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> update(String id, NewPostDraft draft) async {
+    await _col.doc(id).update({
+      'title': draft.title,
+      'description': draft.description,
+      'category': draft.category.id,
+      'tagId': draft.tagId,
+      'priceMin': draft.priceMin,
+      'priceMax': draft.priceMax,
+      'city': draft.city,
       'updatedAt': FieldValue.serverTimestamp(),
     });
   }

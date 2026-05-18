@@ -218,7 +218,7 @@ class _NavItem extends StatelessWidget {
         onTap: onTap,
         radius: 28,
         child: SizedBox(
-          width: 68,
+          width: 56,
           height: 56,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,

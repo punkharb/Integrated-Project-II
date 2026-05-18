@@ -14,6 +14,7 @@ class AppRoutes {
 
   static const String postNew = '/post/new';
   static const String postDetail = '/post/:id';
+  static const String postEdit = '/post/:id/edit';
   static const String postQuote = '/post/:id/quote';
 
   static const String jobs = '/jobs';

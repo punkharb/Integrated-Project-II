@@ -38,7 +38,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         _busy = false;
         _error = f.message;
       }),
-      (_) {},
+      (_) => setState(() => _busy = false),
     );
   }
 

@@ -10,21 +10,26 @@ class ProfileFirestoreDatasource {
   final FirebaseFirestore _db;
 
   Stream<Profile?> watchProfile(String uid) {
-    return _db.collection('users').doc(uid).snapshots().map((d) {
-      final data = d.data();
-      if (data == null) return null;
-      return Profile(
-        uid: uid,
-        displayName: data['displayName'] as String? ?? '',
-        email: data['email'] as String? ?? '',
-        avatarId: data['avatarId'] as String? ?? 'food',
-        city: data['city'] as String? ?? '',
-        bio: data['bio'] as String? ?? '',
-        role: UserRole.fromId(data['role'] as String?),
-        avgRating: (data['avgRating'] as num?)?.toDouble() ?? 0,
-        ratingCount: (data['ratingCount'] as num?)?.toInt() ?? 0,
-      );
-    });
+    return _db
+        .collection('users')
+        .doc(uid)
+        .snapshots()
+        .map((d) {
+          final data = d.data();
+          if (data == null) return null;
+          return Profile(
+            uid: uid,
+            displayName: data['displayName'] as String? ?? '',
+            email: data['email'] as String? ?? '',
+            avatarId: data['avatarId'] as String? ?? 'food',
+            city: data['city'] as String? ?? '',
+            bio: data['bio'] as String? ?? '',
+            role: UserRole.fromId(data['role'] as String?),
+            avgRating: (data['avgRating'] as num?)?.toDouble() ?? 0,
+            ratingCount: (data['ratingCount'] as num?)?.toInt() ?? 0,
+          );
+        })
+        .handleError((_) {});
   }
 
   Future<void> update({

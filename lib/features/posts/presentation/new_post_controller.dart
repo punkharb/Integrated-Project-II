@@ -35,12 +35,11 @@ class NewPostFormState {
     this.error,
   });
 
-  bool get hasPhotos => photoBytes.isNotEmpty;
+  bool get hasPhotos => photoBytes.length >= 2;
   bool get detailsValid =>
       title.trim().isNotEmpty && description.trim().isNotEmpty;
   bool get priceValid => priceMax >= priceMin && priceMax > 0;
-  bool get readyToSubmit =>
-      hasPhotos && detailsValid && priceValid && city.trim().isNotEmpty;
+  bool get readyToSubmit => hasPhotos && detailsValid && priceValid;
 
   NewPostFormState copyWith({
     List<Uint8List>? photoBytes,

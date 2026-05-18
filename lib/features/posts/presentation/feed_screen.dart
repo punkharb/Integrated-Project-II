@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -23,28 +25,28 @@ enum _FeedFilter { all, repair, sell }
 
 const _categories = <CategoryChip>[
   CategoryChip(id: 'all', label: 'All categories'),
-  CategoryChip(id: 'electronics', label: '📱 Electronics'),
-  CategoryChip(id: 'vehicles', label: '🚗 Vehicles'),
-  CategoryChip(id: 'home', label: '🏠 Home'),
-  CategoryChip(id: 'wearables', label: '👜 Wearables'),
-  CategoryChip(id: 'trades', label: '🔧 Trades'),
+  CategoryChip(id: 'phone', label: 'Phone'),
+  CategoryChip(id: 'tablet', label: 'Tablet'),
+  CategoryChip(id: 'laptop', label: 'Laptop'),
+  CategoryChip(id: 'computer', label: 'Computer'),
+  CategoryChip(id: 'audio', label: 'Audio'),
+  CategoryChip(id: 'gaming', label: 'Gaming'),
+  CategoryChip(id: 'bicycle', label: 'Bicycle'),
+  CategoryChip(id: 'scooter', label: 'Scooter'),
+  CategoryChip(id: 'motorcycle', label: 'Motorcycle'),
+  CategoryChip(id: 'car', label: 'Car'),
+  CategoryChip(id: 'truck', label: 'Truck'),
+  CategoryChip(id: 'kitchen_major', label: 'Major Kitchen'),
+  CategoryChip(id: 'kitchen_small', label: 'Small Kitchen'),
+  CategoryChip(id: 'laundry', label: 'Laundry'),
+  CategoryChip(id: 'plumbing', label: 'Plumbing'),
+  CategoryChip(id: 'electrical', label: 'Electrical'),
+  CategoryChip(id: 'hvac', label: 'HVAC'),
+  CategoryChip(id: 'roofing', label: 'Roofing'),
+  CategoryChip(id: 'alterations', label: 'Alterations'),
+  CategoryChip(id: 'bag', label: 'Bag'),
+  CategoryChip(id: 'shoe', label: 'Shoe'),
 ];
-
-const Map<String, List<String>> _chipToTags = {
-  'electronics': ['phone', 'tablet', 'laptop', 'computer', 'audio', 'gaming'],
-  'vehicles': ['bicycle', 'scooter', 'motorcycle', 'car', 'truck'],
-  'home': [
-    'kitchen_major',
-    'kitchen_small',
-    'laundry',
-    'plumbing',
-    'electrical',
-    'hvac',
-    'roofing',
-  ],
-  'wearables': ['bag', 'shoe', 'alterations'],
-  'trades': ['plumbing', 'electrical', 'hvac', 'roofing', 'alterations'],
-};
 
 final _feedTabProvider = StateProvider<_FeedFilter>((_) => _FeedFilter.all);
 final _feedCategoryProvider = StateProvider<String>((_) => 'all');
@@ -64,24 +66,46 @@ class FeedScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const AppBrandHeader(),
+      appBar: AppBrandHeader(
+        actions: [
+          if (kDebugMode)
+            IconButton(
+              tooltip: 'Seed 2 demo posts',
+              icon: const Icon(
+                Icons.bug_report_outlined,
+                color: AppColors.textPrimary,
+              ),
+              onPressed: auth == null
+                  ? null
+                  : () => _seedDemoPosts(context, auth.uid),
+            ),
+        ],
+      ),
       body: SafeArea(
         top: false,
         child: feed.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                'Could not load feed.\n$e',
-                style: AppTypography.bodyM.copyWith(color: AppColors.error),
-                textAlign: TextAlign.center,
+          error: (e, _) {
+            // During sign-out the auth listener drops `currentUser` to null a
+            // tick before in-flight Firestore listeners are cancelled, so the
+            // rules reject the read with permission-denied. Render an empty
+            // shell instead of the red error state while the router redirects.
+            if (e is FirebaseException && e.code == 'permission-denied') {
+              return const SizedBox.shrink();
+            }
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  'Could not load feed.\n$e',
+                  style: AppTypography.bodyM.copyWith(color: AppColors.error),
+                  textAlign: TextAlign.center,
+                ),
               ),
-            ),
-          ),
+            );
+          },
           data: (all) {
             final q = query.trim().toLowerCase();
-            final allowedTags = _chipToTags[category];
             final filtered = all.where((p) {
               if (tab == _FeedFilter.repair &&
                   p.category != PostCategory.repair) {
@@ -90,11 +114,8 @@ class FeedScreen extends ConsumerWidget {
               if (tab == _FeedFilter.sell && p.category != PostCategory.sell) {
                 return false;
               }
-              if (allowedTags != null) {
-                final hit = allowedTags.any(
-                  (t) => t == p.tagId || p.tagId.startsWith(t),
-                );
-                if (!hit) return false;
+              if (category != 'all' && p.tagId != category) {
+                return false;
               }
               if (q.isNotEmpty) {
                 final hay = '${p.title} ${p.description} ${p.city}'
@@ -205,6 +226,59 @@ class FeedScreen extends ConsumerWidget {
         },
       ),
     );
+  }
+}
+
+Future<void> _seedDemoPosts(BuildContext context, String ownerUid) async {
+  final db = FirebaseFirestore.instance;
+  final ts = FieldValue.serverTimestamp();
+  final demos = [
+    {
+      'ownerUid': ownerUid,
+      'title': 'iPhone 12 — cracked screen, touch works',
+      'description':
+          'Dropped on tile. Top-left starburst crack + dead pixel cluster. '
+          'Touch + FaceID still work. Need screen replacement.',
+      'category': 'repair',
+      'tagId': 'phone',
+      'photos': <String>[],
+      'priceMin': 40,
+      'priceMax': 80,
+      'city': 'Bangkok',
+      'status': 'open',
+      'createdAt': ts,
+      'updatedAt': ts,
+    },
+    {
+      'ownerUid': ownerUid,
+      'title': 'Vintage city bike (frame needs love)',
+      'description':
+          'Old steel frame, rust on chainstay. Wheels true, brakes fine. '
+          'Selling cheap if you can refurbish.',
+      'category': 'sell',
+      'tagId': 'bicycle',
+      'photos': <String>[],
+      'priceMin': 65,
+      'priceMax': 65,
+      'city': 'Bangkok',
+      'status': 'open',
+      'createdAt': ts,
+      'updatedAt': ts,
+    },
+  ];
+  try {
+    for (final d in demos) {
+      await db.collection('posts').add(d);
+    }
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Seeded 2 demo posts.')));
+  } catch (e) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Seed failed: $e')));
   }
 }
 

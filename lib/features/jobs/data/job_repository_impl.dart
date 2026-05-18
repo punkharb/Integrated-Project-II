@@ -82,4 +82,30 @@ class JobRepositoryImpl implements JobRepository {
       return Left(Failure(e.toString()));
     }
   }
+
+  @override
+  Future<Either<Failure, String?>> latestActiveJobBetween(
+    String uidA,
+    String uidB,
+  ) async {
+    try {
+      final id = await _ds.latestActiveJobBetween(uidA, uidB);
+      return Right(id);
+    } catch (e) {
+      return Left(Failure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<Job>>> activeJobsBetween(
+    String uidA,
+    String uidB,
+  ) async {
+    try {
+      final jobs = await _ds.activeJobsBetween(uidA, uidB);
+      return Right(jobs);
+    } catch (e) {
+      return Left(Failure(e.toString()));
+    }
+  }
 }

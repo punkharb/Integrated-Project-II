@@ -111,9 +111,7 @@ class _NewPostFlowState extends ConsumerState<NewPostFlow> {
         body = _DetailsStep();
         footer = StepFooter(
           primaryLabel: 'Continue',
-          onPrimary: s.detailsValid && s.city.trim().isNotEmpty
-              ? () => _go(3)
-              : null,
+          onPrimary: s.detailsValid ? () => _go(3) : null,
           onBack: () => _go(1),
         );
       case 3:
@@ -395,7 +393,6 @@ class _DetailsStep extends ConsumerStatefulWidget {
 class _DetailsStepState extends ConsumerState<_DetailsStep> {
   late final TextEditingController _title;
   late final TextEditingController _desc;
-  late final TextEditingController _city;
 
   @override
   void initState() {
@@ -403,14 +400,12 @@ class _DetailsStepState extends ConsumerState<_DetailsStep> {
     final s = ref.read(newPostControllerProvider);
     _title = TextEditingController(text: s.title);
     _desc = TextEditingController(text: s.description);
-    _city = TextEditingController(text: s.city);
   }
 
   @override
   void dispose() {
     _title.dispose();
     _desc.dispose();
-    _city.dispose();
     super.dispose();
   }
 
@@ -508,10 +503,6 @@ class _DetailsStepState extends ConsumerState<_DetailsStep> {
               ),
             ),
           ),
-          const SizedBox(height: 32),
-          const SectionLabel('City'),
-          const SizedBox(height: 8),
-          _BigInput(controller: _city, hint: 'London', onChanged: ctrl.setCity),
         ],
       ),
     );
@@ -1071,26 +1062,6 @@ class _ReviewStep extends ConsumerWidget {
                             color: const Color(0xFF1C1C15),
                           ),
                         ),
-                        if (s.city.isNotEmpty) ...[
-                          const SizedBox(height: 12),
-                          Text(
-                            'CITY',
-                            style: jakarta(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.6,
-                              color: const Color(0xFF424843),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            s.city,
-                            style: GoogleFonts.inter(
-                              fontSize: 16,
-                              color: const Color(0xFF1C1C15),
-                            ),
-                          ),
-                        ],
                       ],
                     ),
                   ),
