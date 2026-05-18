@@ -1,0 +1,128 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../domain/post.dart';
+import '../domain/post_repository.dart';
+import '../domain/post_status.dart';
+
+class PostFirestoreDatasource {
+  PostFirestoreDatasource({FirebaseFirestore? db})
+    : _db = db ?? FirebaseFirestore.instance;
+
+  final FirebaseFirestore _db;
+
+  CollectionReference<Map<String, dynamic>> get _col => _db.collection('posts');
+
+  Stream<List<Post>> watchFeed(FeedFilter filter) {
+    Query<Map<String, dynamic>> q = _col;
+    if (filter.status != null) {
+      q = q.where('status', isEqualTo: filter.status!.id);
+    }
+    if (filter.category != null) {
+      q = q.where('category', isEqualTo: filter.category!.id);
+    }
+    if (filter.city != null && filter.city!.isNotEmpty) {
+      q = q.where('city', isEqualTo: filter.city);
+    }
+    q = q.orderBy('createdAt', descending: true).limit(50);
+    return q
+        .snapshots()
+        .map((s) => s.docs.map((d) => _fromDoc(d.id, d.data())).toList())
+        .handleError((_) {});
+  }
+
+  Stream<List<Post>> watchMyPosts(String ownerUid) {
+    return _col
+        .where('ownerUid', isEqualTo: ownerUid)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((s) => s.docs.map((d) => _fromDoc(d.id, d.data())).toList())
+        .handleError((_) {});
+  }
+
+  Stream<Post?> watchPost(String id) {
+    return _col
+        .doc(id)
+        .snapshots()
+        .map((d) => d.data() == null ? null : _fromDoc(d.id, d.data()!))
+        .handleError((_) {});
+  }
+
+  Future<Post> create({
+    required String ownerUid,
+    required NewPostDraft draft,
+  }) async {
+    final ref = _col.doc();
+    final data = {
+      'ownerUid': ownerUid,
+      'title': draft.title,
+      'description': draft.description,
+      'category': draft.category.id,
+      'tagId': draft.tagId,
+      'photos': draft.photos,
+      'priceMin': draft.priceMin,
+      'priceMax': draft.priceMax,
+      'city': draft.city,
+      'status': PostStatus.open.id,
+      'createdAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+    await ref.set(data);
+    final fetched = await ref.get();
+    return _fromDoc(fetched.id, fetched.data()!);
+  }
+
+  Future<void> updateStatus(String id, PostStatus next) async {
+    await _col.doc(id).update({
+      'status': next.id,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> attachPhotos(String id, List<String> urls) async {
+    await _col.doc(id).update({
+      'photos': urls,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> update(String id, NewPostDraft draft) async {
+    await _col.doc(id).update({
+      'title': draft.title,
+      'description': draft.description,
+      'category': draft.category.id,
+      'tagId': draft.tagId,
+      'priceMin': draft.priceMin,
+      'priceMax': draft.priceMax,
+      'city': draft.city,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> acceptByMechanic(String postId, String mechanicUid) async {
+    await _col.doc(postId).update({
+      'matchedMechanicUid': mechanicUid,
+      'status': PostStatus.matched.id,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Post _fromDoc(String id, Map<String, dynamic> d) {
+    DateTime ts(dynamic v) => v is Timestamp ? v.toDate() : DateTime.now();
+    return Post(
+      id: id,
+      ownerUid: d['ownerUid'] as String? ?? '',
+      title: d['title'] as String? ?? '',
+      description: d['description'] as String? ?? '',
+      category: PostCategory.fromId(d['category'] as String?),
+      tagId: d['tagId'] as String? ?? '',
+      photos: (d['photos'] as List?)?.cast<String>() ?? const [],
+      priceMin: (d['priceMin'] as num?)?.toDouble() ?? 0,
+      priceMax: (d['priceMax'] as num?)?.toDouble() ?? 0,
+      city: d['city'] as String? ?? '',
+      status: PostStatus.fromId(d['status'] as String?),
+      matchedMechanicUid: d['matchedMechanicUid'] as String?,
+      createdAt: ts(d['createdAt']),
+      updatedAt: ts(d['updatedAt']),
+    );
+  }
+}

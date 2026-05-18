@@ -1,8 +1,10 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -10,7 +12,9 @@ import 'core/config/feature_flags.dart';
 import 'core/config/supabase_config.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_colors.dart';
+import 'core/theme/app_typography.dart';
 import 'firebase_options.dart';
+import 'shared/widgets/phone_frame.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,6 +23,9 @@ Future<void> main() async {
   await Hive.openBox('app_prefs');
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  if (kIsWeb) {
+    await FirebaseAuth.instance.setPersistence(Persistence.LOCAL);
+  }
 
   await Supabase.initialize(
     url: SupabaseConfig.url,
@@ -50,17 +57,34 @@ class RepairApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
     return MaterialApp.router(
-      title: 'Integrated Project II',
+      title: 'Refix',
       theme: ThemeData(
         useMaterial3: true,
+        scaffoldBackgroundColor: AppColors.background,
         colorScheme: ColorScheme.fromSeed(
           seedColor: AppColors.primary,
           primary: AppColors.primary,
-          secondary: AppColors.secondary,
+          onPrimary: AppColors.primaryOn,
+          secondary: AppColors.accent,
+          onSecondary: AppColors.accentOn,
+          surface: AppColors.surface,
+          onSurface: AppColors.textPrimary,
           error: AppColors.error,
+        ),
+        textTheme: GoogleFonts.interTextTheme().copyWith(
+          displayLarge: AppTypography.displayL,
+          displayMedium: AppTypography.displayM,
+          titleLarge: AppTypography.headingL,
+          titleMedium: AppTypography.headingM,
+          bodyLarge: AppTypography.bodyL,
+          bodyMedium: AppTypography.bodyM,
+          bodySmall: AppTypography.bodyS,
+          labelLarge: AppTypography.button,
+          labelMedium: AppTypography.label,
         ),
       ),
       routerConfig: router,
+      builder: (context, child) => PhoneFrame(child: child ?? const SizedBox()),
     );
   }
 }

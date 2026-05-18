@@ -41,6 +41,13 @@ dependencies:
   # I18n
   intl: ^0.19.0
 
+  # Fonts (Inter, DM Serif Display, Instrument Serif — via google_fonts)
+  google_fonts: ^6.2.1
+
+  # Local secure storage (PIN)
+  flutter_secure_storage: ^9.2.2
+  crypto: ^3.0.5
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

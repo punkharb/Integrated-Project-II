@@ -1,29 +1,129 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dartz/dartz.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
 import '../domain/auth_repository.dart';
+import '../domain/user_role.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
+  AuthRepositoryImpl({FirebaseAuth? auth, FirebaseFirestore? firestore})
+    : _auth = auth ?? FirebaseAuth.instance,
+      _db = firestore ?? FirebaseFirestore.instance;
+
+  final FirebaseAuth _auth;
+  final FirebaseFirestore _db;
+
   @override
-  Stream<AppUser?> authStateChanges() => const Stream.empty();
+  Stream<AppUser?> authStateChanges() {
+    return _auth.authStateChanges().asyncExpand((u) {
+      if (u == null) return Stream<AppUser?>.value(null);
+      final fallback = AppUser(
+        uid: u.uid,
+        email: u.email ?? '',
+        role: UserRole.customer,
+      );
+      return _db
+          .collection('users')
+          .doc(u.uid)
+          .snapshots()
+          .map<AppUser?>((doc) {
+            final data = doc.data();
+            if (data == null) return fallback;
+            return AppUser(
+              uid: u.uid,
+              email: u.email ?? data['email'] as String? ?? '',
+              role: UserRole.fromId(data['role'] as String?),
+              displayName: data['displayName'] as String? ?? '',
+              avatarId: data['avatarId'] as String? ?? 'food',
+              city: data['city'] as String? ?? '',
+              bio: data['bio'] as String? ?? '',
+            );
+          })
+          .transform(
+            StreamTransformer<AppUser?, AppUser?>.fromHandlers(
+              handleError: (_, _, sink) => sink.add(fallback),
+            ),
+          );
+    });
+  }
 
   @override
   Future<Either<Failure, AppUser>> signInWithEmail(
     String email,
     String password,
   ) async {
-    return const Left(Failure('not implemented'));
+    try {
+      final cred = await _auth.signInWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
+      final uid = cred.user!.uid;
+      final doc = await _db.collection('users').doc(uid).get();
+      final data = doc.data() ?? {};
+      return Right(
+        AppUser(
+          uid: uid,
+          email: email,
+          role: UserRole.fromId(data['role'] as String?),
+          displayName: data['displayName'] as String? ?? '',
+          avatarId: data['avatarId'] as String? ?? 'food',
+          city: data['city'] as String? ?? '',
+          bio: data['bio'] as String? ?? '',
+        ),
+      );
+    } on FirebaseAuthException catch (e) {
+      return Left(Failure(e.message ?? 'Sign-in failed'));
+    } catch (e) {
+      return Left(Failure(e.toString()));
+    }
   }
 
   @override
-  Future<Either<Failure, AppUser>> signUpWithEmail({
-    required String email,
-    required String password,
-    required String role,
-  }) async {
-    return const Left(Failure('not implemented'));
+  Future<Either<Failure, AppUser>> signUpWithProfile(SignupRequest req) async {
+    try {
+      final cred = await _auth.createUserWithEmailAndPassword(
+        email: req.email.trim(),
+        password: req.password,
+      );
+      final uid = cred.user!.uid;
+      await cred.user!.updateDisplayName(req.displayName);
+      await _db.collection('users').doc(uid).set({
+        'email': req.email.trim(),
+        'displayName': req.displayName,
+        'avatarId': req.avatarId,
+        'city': req.city,
+        'bio': req.bio,
+        'role': req.role.id,
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      return Right(
+        AppUser(
+          uid: uid,
+          email: req.email,
+          role: req.role,
+          displayName: req.displayName,
+          avatarId: req.avatarId,
+          city: req.city,
+          bio: req.bio,
+        ),
+      );
+    } on FirebaseAuthException catch (e) {
+      return Left(Failure(e.message ?? 'Sign-up failed'));
+    } catch (e) {
+      return Left(Failure(e.toString()));
+    }
   }
 
   @override
   Future<Either<Failure, Unit>> signOut() async {
-    return const Right(unit);
+    try {
+      await _auth.signOut();
+      return const Right(unit);
+    } catch (e) {
+      return Left(Failure(e.toString()));
+    }
   }
 }

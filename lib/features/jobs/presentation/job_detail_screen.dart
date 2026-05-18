@@ -1,0 +1,121 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_typography.dart';
+import '../../../shared/widgets/widgets.dart';
+import '../../auth/presentation/auth_providers.dart';
+import '../../posts/presentation/post_providers.dart';
+import '../domain/job.dart';
+import '../domain/job_status.dart';
+import 'job_providers.dart';
+
+class JobDetailScreen extends ConsumerWidget {
+  const JobDetailScreen({super.key, required this.jobId});
+  final String jobId;
+
+  Future<void> _start(BuildContext context, WidgetRef ref, Job j) async {
+    final biometric = ref.read(biometricServiceProvider);
+    final available = await biometric.isAvailable();
+    if (available) {
+      final res = await biometric.confirm(reason: 'Confirm to start work');
+      if (!res.ok) return;
+    }
+    await ref.read(jobRepositoryProvider).startWork(j.id);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final stream = ref.watch(jobByIdProvider(jobId));
+    final me = ref.watch(authStateProvider).asData?.value;
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: const AppTopBar(title: 'Job'),
+      body: stream.when(
+        data: (j) {
+          if (j == null) return const Center(child: Text('Not found'));
+          final isMechanic = me?.uid == j.mechanicUid;
+          final isCustomer = me?.uid == j.customerUid;
+          return ListView(
+            padding: const EdgeInsets.all(AppSpacing.l),
+            children: [
+              Text(j.title, style: AppTypography.displayM),
+              const SizedBox(height: 8),
+              Text(j.status.label, style: AppTypography.bodyM),
+              const SizedBox(height: AppSpacing.l),
+              Text(
+                '\$${j.agreedPrice.toStringAsFixed(0)}',
+                style: AppTypography.headingL.copyWith(
+                  color: AppColors.primary,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xxl),
+              Row(
+                children: [
+                  Expanded(
+                    child: _confirmBadge('Customer', j.customerConfirmedDone),
+                  ),
+                  const SizedBox(width: AppSpacing.m),
+                  Expanded(
+                    child: _confirmBadge('Mechanic', j.mechanicConfirmedDone),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xxl),
+              if (isMechanic && j.status == JobStatus.matched)
+                PrimaryButton(
+                  label: 'Start work',
+                  onPressed: () => _start(context, ref, j),
+                ),
+              if (j.status == JobStatus.inProgress)
+                PrimaryButton(
+                  label: 'Confirm done',
+                  onPressed:
+                      (isCustomer && !j.customerConfirmedDone) ||
+                          (isMechanic && !j.mechanicConfirmedDone)
+                      ? () => context.push('/job/${j.id}/confirm')
+                      : null,
+                ),
+              const SizedBox(height: AppSpacing.l),
+              SecondaryButton(
+                label: 'Open chat',
+                onPressed: () => context.push('/chat/${j.postId}'),
+              ),
+            ],
+          );
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text('$e')),
+      ),
+    );
+  }
+
+  Widget _confirmBadge(String label, bool done) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.m,
+        vertical: AppSpacing.s,
+      ),
+      decoration: BoxDecoration(
+        color: done ? AppColors.surfaceAlt : AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.m),
+        border: Border.all(color: done ? AppColors.primary : AppColors.border),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            done ? Icons.check_circle : Icons.radio_button_unchecked,
+            color: done ? AppColors.primary : AppColors.textMuted,
+            size: 18,
+          ),
+          const SizedBox(width: 6),
+          Text(label, style: AppTypography.bodyM),
+        ],
+      ),
+    );
+  }
+}
