@@ -27,6 +27,8 @@ class ProfileFirestoreDatasource {
             role: UserRole.fromId(data['role'] as String?),
             avgRating: (data['avgRating'] as num?)?.toDouble() ?? 0,
             ratingCount: (data['ratingCount'] as num?)?.toInt() ?? 0,
+            specialities:
+                (data['specialities'] as List?)?.cast<String>() ?? const [],
           );
         })
         .handleError((_) {});
@@ -38,12 +40,14 @@ class ProfileFirestoreDatasource {
     String? avatarId,
     String? city,
     String? bio,
+    List<String>? specialities,
   }) async {
     final patch = <String, dynamic>{'updatedAt': FieldValue.serverTimestamp()};
     if (displayName != null) patch['displayName'] = displayName;
     if (avatarId != null) patch['avatarId'] = avatarId;
     if (city != null) patch['city'] = city;
     if (bio != null) patch['bio'] = bio;
+    if (specialities != null) patch['specialities'] = specialities;
     await _db.collection('users').doc(uid).set(patch, SetOptions(merge: true));
   }
 }

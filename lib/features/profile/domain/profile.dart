@@ -10,6 +10,7 @@ class Profile {
   final UserRole role;
   final double avgRating;
   final int ratingCount;
+  final List<String> specialities;
   const Profile({
     required this.uid,
     required this.displayName,
@@ -20,5 +21,6 @@ class Profile {
     required this.role,
     this.avgRating = 0,
     this.ratingCount = 0,
+    this.specialities = const [],
   });
 }

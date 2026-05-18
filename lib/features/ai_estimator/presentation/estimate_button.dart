@@ -7,22 +7,29 @@ import '../../../core/config/feature_flags.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../auth/presentation/auth_providers.dart';
 import '../data/estimator_client.dart';
 import '../domain/estimate.dart';
 
-final estimatorClientProvider = Provider<EstimatorClient>(
-  (_) => StubEstimatorClient(),
-);
+final estimatorClientProvider = Provider<EstimatorClient>((ref) {
+  return SupabaseEstimatorClient(
+    uidProvider: () => ref.read(authStateProvider).asData?.value?.uid ?? '',
+  );
+});
 
 class EstimateButton extends ConsumerStatefulWidget {
   const EstimateButton({
     super.key,
     required this.firstPhoto,
     required this.onEstimate,
+    this.category,
+    this.title,
   });
 
   final Uint8List? firstPhoto;
   final void Function(double min, double max) onEstimate;
+  final String? category;
+  final String? title;
 
   @override
   ConsumerState<EstimateButton> createState() => _EstimateButtonState();
@@ -31,20 +38,36 @@ class EstimateButton extends ConsumerStatefulWidget {
 class _EstimateButtonState extends ConsumerState<EstimateButton> {
   bool _busy = false;
   Estimate? _result;
+  String? _error;
 
   Future<void> _run() async {
     final bytes = widget.firstPhoto;
     if (bytes == null) return;
-    setState(() => _busy = true);
-    final est = await ref
-        .read(estimatorClientProvider)
-        .estimateFromPhoto(bytes);
-    if (!mounted) return;
     setState(() {
-      _result = est;
-      _busy = false;
+      _busy = true;
+      _error = null;
     });
-    widget.onEstimate(est.min, est.max);
+    try {
+      final est = await ref
+          .read(estimatorClientProvider)
+          .estimateFromPhoto(
+            bytes,
+            category: widget.category,
+            title: widget.title,
+          );
+      if (!mounted) return;
+      setState(() {
+        _result = est;
+        _busy = false;
+      });
+      widget.onEstimate(est.min, est.max);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = 'Estimate failed: $e';
+      });
+    }
   }
 
   @override
@@ -86,6 +109,13 @@ class _EstimateButtonState extends ConsumerState<EstimateButton> {
                 color: AppColors.primary,
                 fontWeight: FontWeight.w600,
               ),
+            ),
+          ],
+          if (_error != null) ...[
+            const SizedBox(height: AppSpacing.s),
+            Text(
+              _error!,
+              style: AppTypography.bodyS.copyWith(color: AppColors.error),
             ),
           ],
           const SizedBox(height: AppSpacing.s),

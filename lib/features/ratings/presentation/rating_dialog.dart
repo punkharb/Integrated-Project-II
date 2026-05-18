@@ -11,17 +11,21 @@ final ratingDatasourceProvider = Provider<RatingFirestoreDatasource>(
   (_) => RatingFirestoreDatasource(),
 );
 
-Future<void> showRatingSheet({
+/// Returns `true` if the user submitted a rating, `false` if they dismissed
+/// the sheet without submitting. Callers (e.g. chat detail) use the bool to
+/// decide whether to delete the pair chat.
+Future<bool> showRatingSheet({
   required BuildContext context,
   required String jobId,
   required String fromUid,
   required String toUid,
-}) {
-  return showAppBottomSheet(
+}) async {
+  final submitted = await showAppBottomSheet<bool>(
     context: context,
     title: 'How was it?',
     child: _RatingForm(jobId: jobId, fromUid: fromUid, toUid: toUid),
   );
+  return submitted == true;
 }
 
 class _RatingForm extends ConsumerStatefulWidget {
@@ -61,7 +65,7 @@ class _RatingFormState extends ConsumerState<_RatingForm> {
           comment: _comment.text,
         );
     if (!mounted) return;
-    Navigator.of(context).pop();
+    Navigator.of(context).pop(true);
   }
 
   @override

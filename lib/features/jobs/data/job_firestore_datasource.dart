@@ -192,18 +192,32 @@ class JobFirestoreDatasource {
         ? 'customerConfirmedDone'
         : 'mechanicConfirmedDone';
     await _db.runTransaction((tx) async {
-      final ref = _col.doc(id);
-      final snap = await tx.get(ref);
+      final jobRef = _col.doc(id);
+      final snap = await tx.get(jobRef);
       final d = snap.data() ?? {};
       final other = isCustomer
           ? 'mechanicConfirmedDone'
           : 'customerConfirmedDone';
       final shouldFinish = (d[other] as bool? ?? false);
-      tx.update(ref, {
+      final postId = d['postId'] as String?;
+
+      tx.update(jobRef, {
         field: true,
         if (shouldFinish) 'status': JobStatus.done.id,
         'updatedAt': FieldValue.serverTimestamp(),
       });
+
+      // Cascade: when both sides confirmed, also flip the parent post to
+      // `done`. Without this, posts stay frozen in `matched`/`in_progress`
+      // forever and every `posts.status == 'done'` query (leaderboard,
+      // eco counter, market insight) returns empty.
+      if (shouldFinish && postId != null && postId.isNotEmpty) {
+        final postRef = _db.collection('posts').doc(postId);
+        tx.update(postRef, {
+          'status': 'done',
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      }
     });
   }
 

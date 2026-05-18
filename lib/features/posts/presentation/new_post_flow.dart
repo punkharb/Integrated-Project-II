@@ -742,6 +742,8 @@ class _PriceStepState extends ConsumerState<_PriceStep> {
           const SizedBox(height: 32),
           EstimateButton(
             firstPhoto: s.photoBytes.isEmpty ? null : s.photoBytes.first,
+            category: s.category.id,
+            title: s.title,
             onEstimate: (min, max) {
               ctrl.setPriceMin(min);
               ctrl.setPriceMax(max);

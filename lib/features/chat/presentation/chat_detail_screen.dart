@@ -10,13 +10,19 @@ import 'package:intl/intl.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../shared/widgets/app_snack_bar.dart';
 import '../../../shared/widgets/avatar_icon_picker.dart';
+import '../../../shared/widgets/numeric_keypad.dart';
 import '../../../shared/widgets/photo_viewer.dart';
+import '../../../shared/widgets/pin_dots.dart';
 import '../../auth/presentation/auth_providers.dart';
+import '../../auth/presentation/onboarding_controller.dart';
 import '../../jobs/domain/job.dart';
 import '../../jobs/presentation/job_providers.dart';
+import '../../posts/domain/post_status.dart';
 import '../../posts/presentation/post_providers.dart';
 import '../../profile/presentation/profile_providers.dart';
+import '../../ratings/presentation/rating_dialog.dart';
 import '../domain/message.dart';
 import 'chat_providers.dart';
 
@@ -34,6 +40,14 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
   final _scroll = ScrollController();
   bool _uploading = false;
   bool _searchOpen = false;
+
+  /// True once we've seen a non-null Chat for this id. Prevents the
+  /// "chat deleted → bounce" guard from firing on the brief window between
+  /// the screen mounting and Firestore's first snapshot landing (or when
+  /// the doc was just written by openOrCreate and the listener hasn't
+  /// caught up yet). Without this flag, navigating straight from accept →
+  /// chat detail can land you back on the chat list.
+  bool _everSawChat = false;
 
   /// Message currently being replied to (null = no reply banner shown).
   Message? _replyingTo;
@@ -99,6 +113,28 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     }
   }
 
+  Future<void> _openRatingSheet({
+    required String jobId,
+    required String fromUid,
+    required String toUid,
+  }) async {
+    final submitted = await showRatingSheet(
+      context: context,
+      jobId: jobId,
+      fromUid: fromUid,
+      toUid: toUid,
+    );
+    if (!mounted || !submitted) return;
+    // Rating saved → close out the pair chat so the next match between
+    // these two starts fresh. openOrCreate is deterministic on the pair
+    // id, so a future job recreates the same doc with empty history.
+    try {
+      await ref.read(chatRepositoryProvider).deleteChat(widget.chatId);
+    } catch (e) {
+      debugPrint('chat deleteChat swallowed: $e');
+    }
+  }
+
   /// Append the current uid to readBy on every visible message that isn't
   /// already read by me and isn't mine. Idempotent + cached per-session.
   void _maybeMarkRead(List<Message> items, String myUid) {
@@ -149,8 +185,10 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
           );
       res.fold((failure) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Edit failed: ${failure.message}')),
+        showAppSnackBar(
+          context,
+          message: 'Edit failed: ${failure.message}',
+          kind: AppSnackKind.error,
         );
       }, (_) {});
       return;
@@ -206,15 +244,19 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
           );
       res.fold((failure) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Send failed: ${failure.message}')),
+        showAppSnackBar(
+          context,
+          message: 'Send failed: ${failure.message}',
+          kind: AppSnackKind.error,
         );
       }, (_) {});
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
+      showAppSnackBar(
         context,
-      ).showSnackBar(SnackBar(content: Text('Upload failed: $e')));
+        message: 'Upload failed: $e',
+        kind: AppSnackKind.error,
+      );
     } finally {
       if (mounted) setState(() => _uploading = false);
     }
@@ -333,8 +375,10 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
           set.add(widget.chatId);
         }
         ref.read(mutedChatsProvider.notifier).state = set;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(muted ? 'Chat unmuted' : 'Chat muted')),
+        showAppSnackBar(
+          context,
+          message: muted ? 'Chat unmuted' : 'Chat muted',
+          kind: AppSnackKind.info,
         );
       case 'profile':
         if (otherUid != null) context.push('/profile/$otherUid');
@@ -349,9 +393,10 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     }
   }
 
-  /// Loads ALL active jobs between the two chat participants (status
-  /// `matched` or `in_progress`, either orientation) and presents a picker
-  /// sheet. Tapping a row routes to the biometric/dual-confirm gate.
+  /// Tap "Mark done" → confirm dialog → PIN gate → flip THIS side's
+  /// `confirmedDone` flag on EVERY active job between the pair. No
+  /// picker. The other party still needs to confirm on their side; the
+  /// post.status cascade fires only when both sides have flipped.
   Future<void> _finishJob(String otherUid) async {
     final me = ref.read(authStateProvider).asData?.value;
     if (me == null) return;
@@ -359,134 +404,146 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
         .read(jobRepositoryProvider)
         .activeJobsBetween(me.uid, otherUid);
     if (!mounted) return;
-    res.fold(
-      (failure) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not load jobs: ${failure.message}')),
-        );
-      },
-      (jobs) async {
-        await _showFinishJobPicker(jobs);
-      },
-    );
-  }
 
-  /// Bottom-sheet picker for `_finishJob`. Always shown — even for a single
-  /// match — so the user explicitly chooses which job to finish.
-  Future<void> _showFinishJobPicker(List<Job> jobs) async {
-    final picked = await showModalBottomSheet<Job>(
+    final failure = res.fold<String?>((f) => f.message, (_) => null);
+    if (failure != null) {
+      showAppSnackBar(
+        context,
+        message: 'Could not load jobs: $failure',
+        kind: AppSnackKind.error,
+      );
+      return;
+    }
+    final jobs = res.getOrElse(() => const <Job>[]);
+    if (jobs.isEmpty) {
+      showAppSnackBar(
+        context,
+        message: 'No active jobs to finish.',
+        kind: AppSnackKind.info,
+      );
+      return;
+    }
+
+    final ok = await showDialog<bool>(
       context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetCtx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 8),
-            Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.border,
-                borderRadius: BorderRadius.circular(2),
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.background,
+        title: Text(
+          jobs.length == 1
+              ? 'Mark this job as done?'
+              : 'Mark all ${jobs.length} jobs as done?',
+        ),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Both parties must confirm before payment is exchanged in cash.',
+                style: AppTypography.bodyM,
               ),
-            ),
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Pick a job to finish',
-                  style: AppTypography.headingM,
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Both parties must confirm before payment.',
-                  style: AppTypography.bodyS.copyWith(
-                    color: AppColors.textMuted,
-                  ),
-                ),
-              ),
-            ),
-            if (jobs.isEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
-                child: Center(
-                  child: Text(
-                    'No active jobs to finish',
-                    style: AppTypography.bodyM.copyWith(
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                ),
-              )
-            else
-              Flexible(
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: jobs.length,
-                  itemBuilder: (_, i) {
-                    final j = jobs[i];
-                    final price = j.agreedPrice.toStringAsFixed(
-                      j.agreedPrice.truncateToDouble() == j.agreedPrice ? 0 : 2,
-                    );
-                    return Semantics(
-                      button: true,
-                      label: 'Finish job ${j.title}',
-                      child: ListTile(
-                        leading: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: const BoxDecoration(
-                            color: AppColors.ecoGreen,
-                            shape: BoxShape.circle,
-                          ),
-                          alignment: Alignment.center,
-                          child: const Icon(
-                            Icons.task_outlined,
-                            color: AppColors.primary,
-                            size: 20,
-                          ),
-                        ),
-                        title: Text(
+              const SizedBox(height: 12),
+              ...jobs.map(
+                (j) => Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.task_alt,
+                        size: 16,
+                        color: AppColors.primary,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
                           j.title,
+                          style: AppTypography.bodyM,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTypography.bodyL.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
                         ),
-                        subtitle: Text(
-                          '\$$price • ${j.status.label}',
-                          style: AppTypography.bodyS.copyWith(
-                            color: AppColors.textMuted,
-                          ),
-                        ),
-                        trailing: const Icon(
-                          Icons.chevron_right,
-                          color: AppColors.textMuted,
-                        ),
-                        onTap: () => Navigator.pop(sheetCtx, j),
                       ),
-                    );
-                  },
+                    ],
+                  ),
                 ),
               ),
-            const SizedBox(height: 8),
-          ],
+            ],
+          ),
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Confirm'),
+          ),
+        ],
       ),
     );
-    if (!mounted || picked == null) return;
-    context.push('/job/${picked.id}/confirm');
+    if (!mounted || ok != true) return;
+
+    // PIN gate (one prompt for all jobs).
+    final pinSvc = ref.read(pinServiceProvider);
+    final hasPin = await pinSvc.hasPin();
+    if (!mounted) return;
+    final pinOk = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _FinishJobPinDialog(create: !hasPin),
+    );
+    if (pinOk != true || !mounted) return;
+
+    final repo = ref.read(jobRepositoryProvider);
+    final errors = <String>[];
+    var fullyDoneCount = 0;
+    for (final j in jobs) {
+      final amCustomer = j.customerUid == me.uid;
+      // If the OTHER party already confirmed before this call, the cascade
+      // inside confirmDone will flip job + post to `done`. Count those.
+      final otherAlready = amCustomer
+          ? j.mechanicConfirmedDone
+          : j.customerConfirmedDone;
+      final r = await repo.confirmDone(id: j.id, isCustomer: amCustomer);
+      r.fold((f) => errors.add('${j.title}: ${f.message}'), (_) {
+        if (otherAlready) fullyDoneCount++;
+      });
+    }
+    if (!mounted) return;
+
+    if (errors.isNotEmpty) {
+      showAppSnackBar(
+        context,
+        message: 'Some jobs failed:\n${errors.join('\n')}',
+        kind: AppSnackKind.error,
+      );
+      return;
+    }
+
+    if (fullyDoneCount == jobs.length) {
+      // Every job we just confirmed had the other side already done — the
+      // cascade flipped them to `done`. Keep the chat alive so the rater
+      // can submit a review: the existing _RatingBanner appears once the
+      // post.status snapshot updates. Chat deletion happens inside
+      // _openRatingSheet after the rating is submitted.
+      showAppSnackBar(
+        context,
+        message: jobs.length == 1
+            ? 'Job done — leave a rating below.'
+            : 'All ${jobs.length} jobs done — leave a rating below.',
+        kind: AppSnackKind.success,
+      );
+      return;
+    }
+
+    showAppSnackBar(
+      context,
+      message: jobs.length == 1
+          ? 'Confirmed on your side. Waiting for the other party.'
+          : 'Confirmed ${jobs.length} jobs on your side. Waiting for the other party.',
+      kind: AppSnackKind.success,
+    );
   }
 
   Future<void> _confirmClearChat() async {
@@ -516,12 +573,16 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
         .clearMessages(widget.chatId);
     if (!mounted) return;
     res.fold(
-      (failure) => ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to clear: ${failure.message}')),
-      ),
-      (_) => ScaffoldMessenger.of(
+      (failure) => showAppSnackBar(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Chat cleared'))),
+        message: 'Failed to clear: ${failure.message}',
+        kind: AppSnackKind.error,
+      ),
+      (_) => showAppSnackBar(
+        context,
+        message: 'Chat cleared',
+        kind: AppSnackKind.success,
+      ),
     );
   }
 
@@ -559,10 +620,10 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
       set.add(otherUid);
     }
     ref.read(blockedUsersProvider.notifier).state = set;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(currentlyBlocked ? 'User unblocked' : 'User blocked'),
-      ),
+    showAppSnackBar(
+      context,
+      message: currentlyBlocked ? 'User unblocked' : 'User blocked',
+      kind: AppSnackKind.info,
     );
   }
 
@@ -659,9 +720,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
       case 'copy':
         await Clipboard.setData(ClipboardData(text: msg.text));
         if (!mounted) return;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Copied')));
+        showAppSnackBar(context, message: 'Copied');
       case 'edit':
         setState(() {
           _editing = msg;
@@ -711,9 +770,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     if (choice == 'copy') {
       await Clipboard.setData(ClipboardData(text: msg.text));
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Copied')));
+      showAppSnackBar(context, message: 'Copied');
     }
   }
 
@@ -744,8 +801,10 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
         .deleteMessage(chatId: widget.chatId, messageId: msg.id);
     if (!mounted) return;
     res.fold(
-      (failure) => ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Delete failed: ${failure.message}')),
+      (failure) => showAppSnackBar(
+        context,
+        message: 'Delete failed: ${failure.message}',
+        kind: AppSnackKind.error,
       ),
       (_) {},
     );
@@ -781,6 +840,50 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
       });
     }
 
+    // Chat doc got deleted (typical cause: other party finished a job and
+    // submitted a rating, which clears the pair chat). Bounce back to the
+    // chat list — but only if we previously saw the chat exist. A first-
+    // frame null happens when navigating in right after openOrCreate; the
+    // snapshot listener may take a tick to emit, and we don't want that
+    // transient null to kick the user out of the screen they just arrived
+    // on.
+    if (chat != null) {
+      _everSawChat = true;
+    }
+    if (_everSawChat && chatAsync.hasValue && chatAsync.value == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(AppRoutes.chats);
+        }
+      });
+    }
+
+    // Compute "this user should rate now" from the underlying post.
+    // - repair post → rater = post.ownerUid (the customer)
+    // - sell post   → rater = post.matchedMechanicUid (the buyer)
+    // Banner only renders when post.status == done AND me == rater.
+    final postAsync = chat?.postId != null
+        ? ref.watch(postByIdProvider(chat!.postId!))
+        : null;
+    final post = postAsync?.asData?.value;
+    String? rateeUid;
+    String? jobIdForRating;
+    final showRatingBanner =
+        me != null &&
+        post != null &&
+        post.status == PostStatus.done &&
+        post.matchedMechanicUid != null &&
+        () {
+          final isSell = post.category == PostCategory.sell;
+          final raterUid = isSell ? post.matchedMechanicUid! : post.ownerUid;
+          rateeUid = isSell ? post.ownerUid : post.matchedMechanicUid!;
+          jobIdForRating = post.id;
+          return raterUid == me.uid;
+        }();
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: _ChatHeader(
@@ -790,6 +893,14 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
       ),
       body: Column(
         children: [
+          if (showRatingBanner)
+            _RatingBanner(
+              onTap: () => _openRatingSheet(
+                jobId: jobIdForRating!,
+                fromUid: me.uid,
+                toUid: rateeUid!,
+              ),
+            ),
           if (_searchOpen)
             _SearchBar(
               controller: _search,
@@ -1520,6 +1631,139 @@ class _UploadingBubble extends StatelessWidget {
                 color: AppColors.primaryOn,
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RatingBanner extends StatelessWidget {
+  const _RatingBanner({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.accent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.star_rounded,
+                color: AppColors.accentOn,
+                size: 22,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Job complete — leave a rating',
+                  style: GoogleFonts.inter(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.accentOn,
+                  ),
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.accentOn,
+                size: 22,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FinishJobPinDialog extends ConsumerStatefulWidget {
+  const _FinishJobPinDialog({required this.create});
+  final bool create;
+
+  @override
+  ConsumerState<_FinishJobPinDialog> createState() =>
+      _FinishJobPinDialogState();
+}
+
+class _FinishJobPinDialogState extends ConsumerState<_FinishJobPinDialog> {
+  String _entry = '';
+  String? _error;
+
+  Future<void> _onDigit(int d) async {
+    if (_entry.length >= 6) return;
+    setState(() {
+      _entry = '$_entry$d';
+      _error = null;
+    });
+    if (_entry.length != 6) return;
+    final pinSvc = ref.read(pinServiceProvider);
+    if (widget.create) {
+      await pinSvc.setPin(_entry);
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } else {
+      final ok = await pinSvc.verifyPin(_entry);
+      if (!mounted) return;
+      if (ok) {
+        Navigator.of(context).pop(true);
+      } else {
+        setState(() {
+          _entry = '';
+          _error = 'Wrong PIN — try again';
+        });
+      }
+    }
+  }
+
+  void _onBack() {
+    if (_entry.isEmpty) return;
+    setState(() => _entry = _entry.substring(0, _entry.length - 1));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final title = widget.create ? 'Create your PIN' : 'Enter your PIN';
+    final subtitle = widget.create
+        ? 'Choose a 6-digit PIN to confirm sensitive actions.'
+        : 'Confirm with your 6-digit PIN.';
+    return Dialog(
+      backgroundColor: AppColors.background,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text(title, style: AppTypography.headingM)),
+                IconButton(
+                  icon: const Icon(Icons.close, color: AppColors.textPrimary),
+                  onPressed: () => Navigator.of(context).pop(false),
+                ),
+              ],
+            ),
+            Text(
+              subtitle,
+              style: AppTypography.bodyM,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            PinDots(length: 6, filled: _entry.length),
+            if (_error != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _error!,
+                style: AppTypography.bodyM.copyWith(color: AppColors.error),
+              ),
+            ],
+            const SizedBox(height: 12),
+            NumericKeypad(onDigit: _onDigit, onBackspace: _onBack),
           ],
         ),
       ),

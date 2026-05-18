@@ -49,29 +49,35 @@ class EcoSummaryCard extends ConsumerWidget {
             children: [
               Expanded(
                 child: _Metric(
-                  value: '${summary.itemsSavedCount}',
-                  label: 'items saved',
+                  value: _fmtKg(summary.co2SavedKg),
+                  label: 'kg CO₂ saved',
+                  accent: true,
                 ),
               ),
               Container(width: 1, height: 36, color: AppColors.divider),
               Expanded(
                 child: _Metric(
-                  value: summary.co2SavedKg.toStringAsFixed(1),
-                  label: 'kg CO₂',
-                  accent: true,
+                  value: _fmtKg(summary.itemsWeightKg),
+                  label: 'kg of stuff',
                 ),
               ),
             ],
           ),
           const SizedBox(height: 8),
           Text(
-            'Live counter, derived from completed posts + jobs.',
+            '${summary.itemsSavedCount} items kept out of landfill so far.',
             style: AppTypography.bodyS,
           ),
         ],
       ),
     );
   }
+}
+
+String _fmtKg(double v) {
+  if (v >= 100) return v.toStringAsFixed(0);
+  if (v >= 10) return v.toStringAsFixed(1);
+  return v.toStringAsFixed(2);
 }
 
 class _Metric extends StatelessWidget {

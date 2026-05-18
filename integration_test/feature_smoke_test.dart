@@ -25,6 +25,11 @@ class _FakeAuthRepo implements AuthRepository {
       const Left(Failure('test'));
   @override
   Future<Either<Failure, Unit>> signOut() async => const Right(unit);
+  @override
+  Future<Either<Failure, Unit>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async => const Right(unit);
 }
 
 void main() {

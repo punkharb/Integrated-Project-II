@@ -96,6 +96,7 @@ class AuthRepositoryImpl implements AuthRepository {
         'city': req.city,
         'bio': req.bio,
         'role': req.role.id,
+        if (req.role == UserRole.mechanic) 'specialities': req.specialities,
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
@@ -122,6 +123,34 @@ class AuthRepositoryImpl implements AuthRepository {
     try {
       await _auth.signOut();
       return const Right(unit);
+    } catch (e) {
+      return Left(Failure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Unit>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    try {
+      final user = _auth.currentUser;
+      final email = user?.email;
+      if (user == null || email == null || email.isEmpty) {
+        return const Left(Failure('Not signed in'));
+      }
+      // Re-auth always — Firebase requires a recent credential for
+      // password updates, and the user just typed the current one, so it
+      // costs us nothing to send it and keeps the flow predictable.
+      final cred = EmailAuthProvider.credential(
+        email: email,
+        password: currentPassword,
+      );
+      await user.reauthenticateWithCredential(cred);
+      await user.updatePassword(newPassword);
+      return const Right(unit);
+    } on FirebaseAuthException catch (e) {
+      return Left(Failure(e.message ?? 'Password update failed'));
     } catch (e) {
       return Left(Failure(e.toString()));
     }

@@ -15,6 +15,7 @@ class OnboardingDraft {
   final String avatarId;
   final UserRole? role;
   final String pin;
+  final Set<String> specialities;
 
   const OnboardingDraft({
     this.displayName = '',
@@ -26,6 +27,7 @@ class OnboardingDraft {
     this.avatarId = 'food',
     this.role,
     this.pin = '',
+    this.specialities = const {},
   });
 
   bool get profileComplete =>
@@ -47,6 +49,7 @@ class OnboardingDraft {
     String? avatarId,
     UserRole? role,
     String? pin,
+    Set<String>? specialities,
   }) => OnboardingDraft(
     displayName: displayName ?? this.displayName,
     email: email ?? this.email,
@@ -57,6 +60,7 @@ class OnboardingDraft {
     avatarId: avatarId ?? this.avatarId,
     role: role ?? this.role,
     pin: pin ?? this.pin,
+    specialities: specialities ?? this.specialities,
   );
 }
 
@@ -91,6 +95,12 @@ class OnboardingController extends StateNotifier<OnboardingDraft> {
 
   void setPin(String pin) => state = state.copyWith(pin: pin);
 
+  void toggleSpeciality(String id) {
+    final next = {...state.specialities};
+    if (!next.add(id)) next.remove(id);
+    state = state.copyWith(specialities: next);
+  }
+
   Future<String?> commit() async {
     if (!state.profileComplete) return 'Profile incomplete';
     if (!state.roleComplete) return 'Role not selected';
@@ -106,6 +116,7 @@ class OnboardingController extends StateNotifier<OnboardingDraft> {
         city: state.city,
         bio: state.bio,
         role: state.role!,
+        specialities: state.specialities.toList(),
       ),
     );
     return result.fold((f) => f.message, (_) async {
