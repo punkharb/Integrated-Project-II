@@ -67,3 +67,6 @@ key.properties
 
 # Note: firebase_options.dart, google-services.json, GoogleService-Info.plist
 # are CLIENT config (no secrets) and are committed.
+
+# Golden test failure artifacts
+test/**/failures/
