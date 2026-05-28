@@ -29,12 +29,12 @@ class AppBrandHeader extends StatelessWidget implements PreferredSizeWidget {
                     height: 32,
                     decoration: BoxDecoration(
                       border: Border.all(color: AppColors.textPrimary),
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(9999),
                     ),
                     alignment: Alignment.center,
                     child: Text(
                       'R',
-                      style: AppTypography.bodyS.copyWith(
+                      style: AppTypography.caption.copyWith(
                         color: AppColors.textPrimary,
                       ),
                     ),

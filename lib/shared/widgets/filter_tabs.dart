@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 
 class FilterTabItem<T> {
@@ -60,49 +61,53 @@ class _Tab<T> extends StatelessWidget {
       label: item.label,
       child: InkWell(
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 4),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    item.label,
-                    style: AppTypography.tab.copyWith(
-                      color: active ? AppColors.primary : AppColors.textMuted,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  item.label,
+                  style: AppTypography.tab.copyWith(
+                    color: active ? AppColors.primary : AppColors.textMuted,
+                  ),
+                ),
+                if (item.count != null) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceAlt,
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
+                    child: Text(
+                      '${item.count}',
+                      style: AppTypography.caption.copyWith(
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
-                  if (item.count != null) ...[
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceAlt,
-                        borderRadius: BorderRadius.circular(9999),
-                      ),
-                      child: Text(
-                        '${item.count}',
-                        style: AppTypography.caption.copyWith(
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ],
                 ],
+              ],
+            ),
+            if (active)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: -10,
+                child: Container(
+                  height: 2,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                ),
               ),
-              const SizedBox(height: 4),
-              Container(
-                height: 2,
-                width: 24,
-                color: active ? AppColors.primary : Colors.transparent,
-              ),
-            ],
-          ),
+          ],
         ),
       ),
     );

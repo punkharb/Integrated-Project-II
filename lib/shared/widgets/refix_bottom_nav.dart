@@ -38,93 +38,89 @@ class _CustomerNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Figma spec: container white, px-32 py-13, FAB outer ring 75 (bg
+    // canvas background), inner FAB 50 (accent), positioned -18 above the
+    // bar top. Two tab groups split by ~100px gap straddling the FAB.
     return SafeArea(
       top: false,
       child: SizedBox(
-        height: 80,
+        height: 75,
         child: Stack(
           alignment: Alignment.topCenter,
           clipBehavior: Clip.none,
           children: [
             Positioned.fill(
               child: DecoratedBox(
-                decoration: const BoxDecoration(
-                  color: AppColors.surface,
-                  border: Border(top: BorderSide(color: AppColors.border)),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          _NavItem(
-                            icon: Icons.search,
-                            label: 'Feed',
-                            active: current == RefixTab.feed,
-                            onTap: () => onTap(RefixTab.feed),
-                          ),
-                          _NavItem(
-                            icon: Icons.chat_bubble_outline,
-                            label: 'Chats',
-                            active: current == RefixTab.chats,
-                            onTap: () => onTap(RefixTab.chats),
-                          ),
-                        ],
+                decoration: const BoxDecoration(color: AppColors.surface),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 32,
+                    vertical: 13,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _NavItem(
+                        icon: Icons.search,
+                        label: 'Feed',
+                        active: current == RefixTab.feed,
+                        onTap: () => onTap(RefixTab.feed),
                       ),
-                    ),
-                    const SizedBox(width: 80),
-                    Expanded(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          _NavItem(
-                            icon: Icons.leaderboard_outlined,
-                            label: 'Leaderboard',
-                            active: current == RefixTab.leaderboard,
-                            onTap: () => onTap(RefixTab.leaderboard),
-                          ),
-                          _NavItem(
-                            icon: Icons.person_outline,
-                            label: 'Profile',
-                            active: current == RefixTab.profile,
-                            onTap: () => onTap(RefixTab.profile),
-                          ),
-                        ],
+                      const SizedBox(width: 24),
+                      _NavItem(
+                        icon: Icons.chat_bubble_outline,
+                        label: 'Chats',
+                        active: current == RefixTab.chats,
+                        onTap: () => onTap(RefixTab.chats),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 100),
+                      _NavItem(
+                        icon: Icons.leaderboard_outlined,
+                        label: 'Leaderboard',
+                        active: current == RefixTab.leaderboard,
+                        onTap: () => onTap(RefixTab.leaderboard),
+                      ),
+                      const SizedBox(width: 24),
+                      _NavItem(
+                        icon: Icons.person_outline,
+                        label: 'Profile',
+                        active: current == RefixTab.profile,
+                        onTap: () => onTap(RefixTab.profile),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
             Positioned(
-              top: -20,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: Container(
-                  width: 72,
-                  height: 72,
+              top: -18,
+              child: Container(
+                width: 75,
+                height: 75,
+                decoration: const BoxDecoration(
+                  color: AppColors.background,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: DecoratedBox(
                   decoration: const BoxDecoration(
-                    color: AppColors.background,
-                    shape: BoxShape.circle,
-                  ),
-                  padding: const EdgeInsets.all(8),
-                  child: Material(
                     color: AppColors.accent,
-                    shape: const CircleBorder(),
-                    elevation: 4,
-                    shadowColor: const Color(0x33000000),
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: onPost,
-                      child: const SizedBox(
-                        width: 56,
-                        height: 56,
-                        child: Icon(
+                    shape: BoxShape.circle,
+                    boxShadow: AppColors.fabShadow,
+                  ),
+                  child: SizedBox(
+                    width: 50,
+                    height: 50,
+                    child: Material(
+                      color: Colors.transparent,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: onPost,
+                        child: const Icon(
                           Icons.add,
                           color: AppColors.accentOn,
-                          size: 28,
+                          size: 25,
                         ),
                       ),
                     ),
@@ -209,6 +205,8 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Figma spec: tab item w-50 col gap-4, icon 24, label Inter 10/15
+    // active w700 #1a3a2a / inactive w500 #6b7280.
     final color = active ? AppColors.primary : AppColors.textMuted;
     return Semantics(
       button: true,
@@ -218,13 +216,12 @@ class _NavItem extends StatelessWidget {
         onTap: onTap,
         radius: 28,
         child: SizedBox(
-          width: 56,
-          height: 56,
+          width: 50,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: color, size: 22),
-              const SizedBox(height: 2),
+              Icon(icon, color: color, size: 24),
+              const SizedBox(height: 4),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(

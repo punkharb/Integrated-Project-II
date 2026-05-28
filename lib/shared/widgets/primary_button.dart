@@ -39,7 +39,7 @@ class PrimaryButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.l),
             onTap: loading ? null : onPressed,
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20),
+              padding: const EdgeInsets.symmetric(vertical: 16),
               child: Center(
                 child: loading
                     ? const SizedBox(
