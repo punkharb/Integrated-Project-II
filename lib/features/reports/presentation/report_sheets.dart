@@ -128,17 +128,22 @@ class _ReportFlowState extends ConsumerState<ReportFlow> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'What happened?',
-                style: GoogleFonts.instrumentSerif(
-                  fontSize: 36,
-                  height: 38 / 36,
-                  color: Colors.black,
+                'Report a problem',
+                style: GoogleFonts.inter(
+                  fontSize: 24,
+                  height: 32 / 24,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF032416),
                 ),
               ),
               const SizedBox(height: 8),
               Text(
-                'Pick a reason. You can add details next.',
-                style: AppTypography.bodyM,
+                "Reports are reviewed by humans within 24 hours. The other party isn't notified.",
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 16,
+                  height: 26 / 16,
+                  color: const Color(0xFF424843),
+                ),
               ),
               const SizedBox(height: 24),
               for (final r in ReportReason.values) ...[

@@ -182,6 +182,11 @@ class _ChatCard extends ConsumerWidget {
         : ref.watch(postByIdProvider(chat.postId!)).asData?.value;
     final postTitle = post?.title;
 
+    final myUid = ref.watch(authStateProvider).asData?.value?.uid;
+    final unread = myUid == null
+        ? 0
+        : ref.watch(unreadCountProvider((chatId: chat.id, uid: myUid)));
+
     return Dismissible(
       key: ValueKey(chat.id),
       direction: DismissDirection.endToStart,
@@ -285,6 +290,27 @@ class _ChatCard extends ConsumerWidget {
                                 color: ChatColors.label,
                               ),
                             ),
+                            if (unread > 0) ...[
+                              const SizedBox(width: 8),
+                              Container(
+                                width: 20,
+                                height: 20,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFC36640),
+                                  shape: BoxShape.circle,
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  unread > 9 ? '9+' : '$unread',
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 10,
+                                    height: 15 / 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                         if (postTitle != null && postTitle.trim().isNotEmpty) ...[

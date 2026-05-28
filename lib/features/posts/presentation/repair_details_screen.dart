@@ -426,153 +426,121 @@ class _OwnerCard extends ConsumerWidget {
       orElse: () => kAvatarIcons.first,
     );
     final rating = (p?.ratingCount ?? 0) > 0 ? p!.avgRating : null;
-    return Container(
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.all(color: AppColors.border),
+        color: Colors.white,
+        border: Border.all(color: const Color(0xFFF3F4F6)),
         borderRadius: BorderRadius.circular(16),
-      ),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: AppColors.ecoGreen,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.primary, width: 1.5),
-                ),
-                alignment: Alignment.center,
-                child: Icon(avatar.icon, color: AppColors.primary, size: 24),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      (p?.displayName.isNotEmpty ?? false)
-                          ? p!.displayName
-                          : 'Anonymous',
-                      style: GoogleFonts.inter(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Row(
-                      children: [
-                        Text(
-                          p?.role.id.toUpperCase() ?? '—',
-                          style: AppTypography.caption.copyWith(
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.4,
-                          ),
-                        ),
-                        if (p?.city.isNotEmpty ?? false) ...[
-                          const SizedBox(width: 6),
-                          Text('· ${p!.city}', style: AppTypography.caption),
-                        ],
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(
-                height: 36,
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.primary,
-                    side: const BorderSide(color: AppColors.primary),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(9999),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                  ),
-                  onPressed: () => context.push('/profile/$uid'),
-                  child: Text(
-                    'View',
-                    style: GoogleFonts.inter(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Container(height: 1, color: AppColors.border),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _StatBlock(
-                  icon: Icons.star,
-                  label: 'Rating',
-                  value: rating == null ? '—' : rating.toStringAsFixed(1),
-                ),
-              ),
-              Container(width: 1, height: 28, color: AppColors.border),
-              Expanded(
-                child: _StatBlock(
-                  icon: Icons.task_alt,
-                  label: 'Done',
-                  value: '$transactions',
-                ),
-              ),
-              Container(width: 1, height: 28, color: AppColors.border),
-              Expanded(
-                child: _StatBlock(
-                  icon: Icons.eco,
-                  label: 'Reviews',
-                  value: '${p?.ratingCount ?? 0}',
-                ),
-              ),
-            ],
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0D000000),
+            offset: Offset(0, 1),
+            blurRadius: 1,
           ),
         ],
       ),
-    );
-  }
-}
-
-class _StatBlock extends StatelessWidget {
-  const _StatBlock({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-  final IconData icon;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(17, 17, 17, 17),
+        child: Row(
           children: [
-            Icon(icon, size: 14, color: AppColors.primary),
-            const SizedBox(width: 4),
-            Text(
-              value,
-              style: GoogleFonts.inter(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: AppColors.primary,
+            Container(
+              width: 48,
+              height: 48,
+              decoration: const BoxDecoration(
+                color: Color(0xFFE1EDE4),
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Icon(avatar.icon, color: AppColors.primary, size: 22),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    (p?.displayName.isNotEmpty ?? false)
+                        ? p!.displayName
+                        : 'Anonymous',
+                    style: GoogleFonts.libreCaslonText(
+                      fontSize: 16,
+                      height: 24 / 16,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF111827),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      if (rating != null) ...[
+                        const Icon(
+                          Icons.star,
+                          size: 12,
+                          color: Color(0xFFC4A000),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          rating.toStringAsFixed(1),
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            height: 16 / 12,
+                            color: const Color(0xFF6B7280),
+                          ),
+                        ),
+                        Text(
+                          ' · $transactions transactions',
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            height: 16 / 12,
+                            color: const Color(0xFF6B7280),
+                          ),
+                        ),
+                      ] else
+                        Text(
+                          p?.city.isNotEmpty ?? false ? p!.city : '—',
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            height: 16 / 12,
+                            color: const Color(0xFF6B7280),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border.all(color: const Color(0xFFE5E7EB)),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(8),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => context.push('/profile/$uid'),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 17,
+                      vertical: 7,
+                    ),
+                    child: Text(
+                      'View',
+                      style: GoogleFonts.inter(
+                        fontSize: 14,
+                        height: 20 / 14,
+                        color: const Color(0xFF374151),
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 2),
-        Text(label, style: AppTypography.caption),
-      ],
+      ),
     );
   }
 }
@@ -585,64 +553,73 @@ class _EcoImpactCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final co2 = ecoCo2For(tagId);
     final jakarta = GoogleFonts.plusJakartaSans;
-    final caslon = GoogleFonts.libreCaslonText;
-    return Container(
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        // Figma 35:3035 — soft green tint, no border.
+        color: const Color(0x80E1EDE4),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFC1C8C2)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0D032416),
-            offset: Offset(0, 4),
-            blurRadius: 20,
-          ),
-        ],
       ),
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.eco, color: Color(0xFF244535), size: 28),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Eco-Impact',
-                  style: caslon(
-                    fontSize: 22,
-                    height: 28 / 22,
-                    color: const Color(0xFF032416),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x0D000000),
+                    offset: Offset(0, 1),
+                    blurRadius: 1,
                   ),
-                ),
-                const SizedBox(height: 4),
-                RichText(
-                  text: TextSpan(
-                    style: jakarta(
-                      fontSize: 14,
-                      height: 22 / 14,
-                      color: const Color(0xFF424843),
-                    ),
-                    children: [
-                      const TextSpan(text: 'Saves about '),
-                      TextSpan(
-                        text: '≈ ${co2.toStringAsFixed(0)} kg CO₂e',
-                        style: GoogleFonts.inter(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF984627),
-                        ),
-                      ),
-                      const TextSpan(text: ' if completed.'),
-                    ],
-                  ),
-                ),
-              ],
+                ],
+              ),
+              alignment: Alignment.center,
+              child: const Icon(Icons.eco, color: Color(0xFF244535), size: 22),
             ),
-          ),
-        ],
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'ECO IMPACT',
+                    style: jakarta(
+                      fontSize: 10,
+                      height: 15 / 10,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
+                      color: const Color(0xB31A3A2A),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '≈ ${co2.toStringAsFixed(0)} kg CO₂e saved',
+                    style: jakarta(
+                      fontSize: 20,
+                      height: 28 / 20,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF1A3A2A),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'vs. buying a new equivalent. Repairing extends life by ~3 years on average.',
+                    style: jakarta(
+                      fontSize: 12,
+                      height: 19.5 / 12,
+                      color: const Color(0xCC1A3A2A),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

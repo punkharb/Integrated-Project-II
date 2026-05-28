@@ -71,7 +71,7 @@ class RolePickerScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                'Pick the role that matches you best.',
+                'You can switch roles any time from your profile.',
                 style: AppTypography.bodyM,
               ),
               const SizedBox(height: 32),
@@ -273,16 +273,11 @@ class _FeatureItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(
-          width: 6,
-          height: 6,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: Colors.black,
-              shape: BoxShape.circle,
-            ),
-          ),
+        const Padding(
+          padding: EdgeInsets.only(top: 2),
+          child: Icon(Icons.check, size: 12, color: Colors.black),
         ),
         const SizedBox(width: 8),
         Expanded(

@@ -307,7 +307,7 @@ class _PhotoSlot extends StatelessWidget {
                     ),
                     alignment: Alignment.center,
                     child: const Icon(
-                      Icons.add,
+                      Icons.camera_alt_outlined,
                       color: AppColors.primaryOn,
                       size: 22,
                     ),
@@ -430,7 +430,7 @@ class _DetailsStepState extends ConsumerState<_DetailsStep> {
           const SizedBox(height: 8),
           Text(
             'Tell the community and experts about your item to get accurate quotes.',
-            style: jakarta(
+            style: GoogleFonts.inter(
               fontSize: 14,
               height: 24 / 14,
               color: const Color(0xFF424843),

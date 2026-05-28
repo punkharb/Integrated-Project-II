@@ -904,6 +904,11 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                 toUid: rateeUid!,
               ),
             ),
+          if (post != null)
+            _LinkedItemCard(
+              post: post,
+              onView: () => context.push('/post/${post.id}'),
+            ),
           if (_searchOpen)
             _SearchBar(
               controller: _search,
@@ -1668,6 +1673,109 @@ class _UploadingBubble extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LinkedItemCard extends StatelessWidget {
+  const _LinkedItemCard({required this.post, required this.onView});
+  final dynamic post;
+  final VoidCallback onView;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = post.title as String;
+    final priceMin = (post.priceMin as num).toDouble();
+    final priceMax = (post.priceMax as num).toDouble();
+    final priceLabel = priceMin == priceMax
+        ? '\$${priceMin.toStringAsFixed(0)}'
+        : '\$${priceMin.toStringAsFixed(0)}–${priceMax.toStringAsFixed(0)}';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFC1C8C2)),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0D032416),
+              offset: Offset(0, 4),
+              blurRadius: 10,
+            ),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(17),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1EEE3),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                alignment: Alignment.center,
+                child: const Icon(
+                  Icons.smartphone_outlined,
+                  color: Color(0xFF244535),
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 14,
+                        height: 20 / 14,
+                        letterSpacing: 0.14,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF1C1C15),
+                      ),
+                    ),
+                    Text(
+                      priceLabel,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12,
+                        height: 16 / 12,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF424843),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              InkWell(
+                onTap: onView,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 6,
+                  ),
+                  child: Text(
+                    'View',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 14,
+                      height: 20 / 14,
+                      letterSpacing: 0.14,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF032416),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
