@@ -52,7 +52,7 @@ class _PinConfirmScreenState extends ConsumerState<PinConfirmScreen> {
   Widget build(BuildContext context) {
     return PinScaffold(
       title: 'Confirm your PIN',
-      subtitle: 'Enter the same 6 digits to confirm.',
+      subtitle: 'Type the same six digits again.',
       stepActive: 1,
       stepCount: 2,
       body: Column(
