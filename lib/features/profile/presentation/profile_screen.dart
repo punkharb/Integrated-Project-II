@@ -241,12 +241,27 @@ class _HeroSection extends StatelessWidget {
           ),
           if (profile.bio.isNotEmpty) ...[
             const SizedBox(height: 16),
+            // Figma 35:2509-2510 — "Bio" label line + content, both Inter 14
+            // white tracking -0.8. Figma uses leading-40 for both lines but
+            // that wastes vertical space on long bios — use 20/22 leading.
+            Text(
+              'Bio',
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                height: 20 / 14,
+                letterSpacing: -0.8,
+                color: Colors.white,
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+            const SizedBox(height: 2),
             Text(
               profile.bio,
               style: GoogleFonts.inter(
                 fontSize: 14,
                 height: 22 / 14,
-                color: Colors.white.withValues(alpha: 0.9),
+                letterSpacing: -0.8,
+                color: Colors.white,
               ),
               maxLines: 3,
               overflow: TextOverflow.ellipsis,

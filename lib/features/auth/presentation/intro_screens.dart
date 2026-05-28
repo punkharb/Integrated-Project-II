@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -251,12 +252,71 @@ class _Footer extends StatelessWidget {
             ),
             const SizedBox(height: 12),
           ],
-          _OnboardingCta(
-            label: isLast ? 'Get started' : 'Continue',
-            loading: submitting,
-            onPressed: onContinue,
-          ),
+          if (isLast) ...[
+            _OnboardingCta(
+              label: 'Create an account',
+              loading: submitting,
+              onPressed: onContinue,
+              fontSize: 16,
+            ),
+            const SizedBox(height: 12),
+            _OnboardingSecondaryCta(
+              label: 'I have an account · Sign in',
+              onPressed: submitting
+                  ? null
+                  : () => context.go(AppRoutes.login),
+            ),
+          ] else
+            _OnboardingCta(
+              label: 'Continue',
+              loading: submitting,
+              onPressed: onContinue,
+            ),
         ],
+      ),
+    );
+  }
+}
+
+class _OnboardingSecondaryCta extends StatelessWidget {
+  const _OnboardingSecondaryCta({required this.label, required this.onPressed});
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      enabled: onPressed != null,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onPressed,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 58, maxWidth: 340),
+            width: double.infinity,
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(vertical: 17),
+            decoration: BoxDecoration(
+              border: Border.all(
+                color: OnboardingColors.secondaryBorderOnDark,
+              ),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Text(
+              label,
+              style: GoogleFonts.inter(
+                fontSize: 16,
+                height: 24 / 16,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -267,11 +327,13 @@ class _OnboardingCta extends StatelessWidget {
     required this.label,
     required this.loading,
     required this.onPressed,
+    this.fontSize = 18,
   });
 
   final String label;
   final bool loading;
   final VoidCallback? onPressed;
+  final double fontSize;
 
   @override
   Widget build(BuildContext context) {
@@ -299,7 +361,13 @@ class _OnboardingCta extends StatelessWidget {
                       color: Colors.white,
                     ),
                   )
-                : Text(label, style: OnboardingTypography.continueButton),
+                : Text(
+                    label,
+                    style: OnboardingTypography.continueButton.copyWith(
+                      fontSize: fontSize,
+                      height: (fontSize == 16 ? 24 : 28) / fontSize,
+                    ),
+                  ),
           ),
         ),
       ),
