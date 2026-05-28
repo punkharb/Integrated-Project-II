@@ -35,157 +35,173 @@ class ProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isRepair = kind == ProductKind.repair;
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(24),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              height: 192,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (thumbnailUrl != null)
-                    CachedNetworkImage(
-                      imageUrl: thumbnailUrl!,
-                      fit: BoxFit.cover,
-                      placeholder: (_, _) => const DecoratedBox(
-                        decoration: BoxDecoration(gradient: AppColors.cardHero),
-                      ),
-                      errorWidget: (_, _, _) => const DecoratedBox(
-                        decoration: BoxDecoration(gradient: AppColors.cardHero),
-                      ),
-                    )
-                  else
-                    const DecoratedBox(
-                      decoration: BoxDecoration(gradient: AppColors.cardHero),
-                    ),
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _TagPill(
-                          label: isRepair ? 'FOR REPAIR' : 'FOR SALE',
-                          color: isRepair
-                              ? AppColors.accent
-                              : AppColors.primary,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: AppColors.cardShadow,
+      ),
+      child: Material(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: 192,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (thumbnailUrl != null)
+                      CachedNetworkImage(
+                        imageUrl: thumbnailUrl!,
+                        fit: BoxFit.cover,
+                        placeholder: (_, _) => const DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: AppColors.cardHero,
+                          ),
                         ),
-                        if (thumbnailUrl == null && heroLabel.isNotEmpty)
-                          Expanded(
-                            child: Center(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                ),
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    heroLabel,
-                                    style: AppTypography.cardHero.copyWith(
-                                      color: AppColors.primaryOn.withValues(
-                                        alpha: 0.8,
+                        errorWidget: (_, _, _) => const DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: AppColors.cardHero,
+                          ),
+                        ),
+                      )
+                    else
+                      const DecoratedBox(
+                        decoration: BoxDecoration(gradient: AppColors.cardHero),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _TagPill(
+                            label: isRepair ? 'FOR REPAIR' : 'FOR SALE',
+                            color: isRepair
+                                ? AppColors.accent
+                                : AppColors.primary,
+                          ),
+                          if (thumbnailUrl == null && heroLabel.isNotEmpty)
+                            Expanded(
+                              child: Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                  ),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      heroLabel,
+                                      style: AppTypography.cardHero.copyWith(
+                                        color: AppColors.primaryOn.withValues(
+                                          alpha: 0.8,
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
                               ),
+                            )
+                          else
+                            const Spacer(),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.bodyL.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.primary,
                             ),
-                          )
-                        else
-                          const Spacer(),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          priceLabel,
+                          style: AppTypography.bodyM.copyWith(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
+                        ),
                       ],
                     ),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          title,
-                          style: AppTypography.bodyL.copyWith(
-                            fontWeight: FontWeight.w600,
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Container(
+                          width: 24,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            color: isRepair
+                                ? AppColors.ecoGreen
+                                : AppColors.softPink,
+                            shape: BoxShape.circle,
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(
+                            authorIcon,
+                            size: 14,
                             color: AppColors.primary,
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        priceLabel,
-                        style: AppTypography.bodyM.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Container(
-                        width: 24,
-                        height: 24,
-                        decoration: BoxDecoration(
-                          color: isRepair
-                              ? AppColors.ecoGreen
-                              : AppColors.softPink,
-                          shape: BoxShape.circle,
-                        ),
-                        alignment: Alignment.center,
-                        child: Icon(
-                          authorIcon,
-                          size: 14,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        authorName,
-                        style: AppTypography.bodyS.copyWith(
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.textMuted,
-                        ),
-                      ),
-                      if (authorRating != null) ...[
                         const SizedBox(width: 8),
-                        const Icon(
-                          Icons.star,
-                          size: 10,
-                          color: AppColors.accent,
-                        ),
-                        const SizedBox(width: 2),
-                        Text(
-                          authorRating!.toStringAsFixed(1),
-                          style: AppTypography.caption,
-                        ),
-                      ],
-                      const Spacer(),
-                      if (timeAgo != null)
-                        Text(
-                          timeAgo!.toUpperCase(),
-                          style: AppTypography.caption.copyWith(
-                            fontWeight: FontWeight.w700,
+                        Flexible(
+                          child: Text(
+                            authorName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.bodyS.copyWith(
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.textMuted,
+                            ),
                           ),
                         ),
-                    ],
-                  ),
-                ],
+                        if (authorRating != null) ...[
+                          const SizedBox(width: 8),
+                          const Icon(
+                            Icons.star,
+                            size: 10,
+                            color: AppColors.accent,
+                          ),
+                          const SizedBox(width: 2),
+                          Text(
+                            authorRating!.toStringAsFixed(1),
+                            style: AppTypography.caption,
+                          ),
+                        ],
+                        const Spacer(),
+                        if (timeAgo != null)
+                          Text(
+                            timeAgo!.toUpperCase(),
+                            style: AppTypography.caption.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

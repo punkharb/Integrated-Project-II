@@ -27,11 +27,9 @@ class PrimaryButton extends StatelessWidget {
       child: Container(
         width: expand ? double.infinity : null,
         decoration: BoxDecoration(
-          color: onPressed == null
-              ? AppColors.accent.withValues(alpha: 0.5)
-              : AppColors.accent,
+          color: onPressed == null ? const Color(0xFFC1C8C2) : AppColors.accent,
           borderRadius: BorderRadius.circular(AppRadius.l),
-          boxShadow: AppColors.fabShadow,
+          boxShadow: onPressed == null ? null : AppColors.fabShadow,
         ),
         child: Material(
           color: Colors.transparent,
@@ -39,7 +37,7 @@ class PrimaryButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.l),
             onTap: loading ? null : onPressed,
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20),
+              padding: const EdgeInsets.symmetric(vertical: 16),
               child: Center(
                 child: loading
                     ? const SizedBox(

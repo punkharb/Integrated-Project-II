@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/errors/error_messages.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
@@ -25,27 +26,27 @@ enum _FeedFilter { all, repair, sell }
 
 const _categories = <CategoryChip>[
   CategoryChip(id: 'all', label: 'All categories'),
-  CategoryChip(id: 'phone', label: 'Phone'),
-  CategoryChip(id: 'tablet', label: 'Tablet'),
-  CategoryChip(id: 'laptop', label: 'Laptop'),
-  CategoryChip(id: 'computer', label: 'Computer'),
-  CategoryChip(id: 'audio', label: 'Audio'),
-  CategoryChip(id: 'gaming', label: 'Gaming'),
-  CategoryChip(id: 'bicycle', label: 'Bicycle'),
-  CategoryChip(id: 'scooter', label: 'Scooter'),
-  CategoryChip(id: 'motorcycle', label: 'Motorcycle'),
-  CategoryChip(id: 'car', label: 'Car'),
-  CategoryChip(id: 'truck', label: 'Truck'),
-  CategoryChip(id: 'kitchen_major', label: 'Major Kitchen'),
-  CategoryChip(id: 'kitchen_small', label: 'Small Kitchen'),
-  CategoryChip(id: 'laundry', label: 'Laundry'),
-  CategoryChip(id: 'plumbing', label: 'Plumbing'),
-  CategoryChip(id: 'electrical', label: 'Electrical'),
-  CategoryChip(id: 'hvac', label: 'HVAC'),
-  CategoryChip(id: 'roofing', label: 'Roofing'),
-  CategoryChip(id: 'alterations', label: 'Alterations'),
-  CategoryChip(id: 'bag', label: 'Bag'),
-  CategoryChip(id: 'shoe', label: 'Shoe'),
+  CategoryChip(id: 'phone', label: '📱 Phones'),
+  CategoryChip(id: 'tablet', label: '🖥 Tablets'),
+  CategoryChip(id: 'laptop', label: '💻 Laptops'),
+  CategoryChip(id: 'computer', label: '🖥 Computers'),
+  CategoryChip(id: 'audio', label: '🎧 Audio'),
+  CategoryChip(id: 'gaming', label: '🎮 Gaming'),
+  CategoryChip(id: 'bicycle', label: '🚲 Bicycles'),
+  CategoryChip(id: 'scooter', label: '🛴 Scooters'),
+  CategoryChip(id: 'motorcycle', label: '🏍 Motorcycles'),
+  CategoryChip(id: 'car', label: '🚗 Cars'),
+  CategoryChip(id: 'truck', label: '🚚 Trucks'),
+  CategoryChip(id: 'kitchen_major', label: '🍳 Major Kitchen'),
+  CategoryChip(id: 'kitchen_small', label: '☕ Small Kitchen'),
+  CategoryChip(id: 'laundry', label: '🧺 Laundry'),
+  CategoryChip(id: 'plumbing', label: '🚿 Plumbing'),
+  CategoryChip(id: 'electrical', label: '💡 Electrical'),
+  CategoryChip(id: 'hvac', label: '❄ HVAC'),
+  CategoryChip(id: 'roofing', label: '🏠 Roofing'),
+  CategoryChip(id: 'alterations', label: '✂ Alterations'),
+  CategoryChip(id: 'bag', label: '👜 Bags'),
+  CategoryChip(id: 'shoe', label: '👟 Shoes'),
 ];
 
 final _feedTabProvider = StateProvider<_FeedFilter>((_) => _FeedFilter.all);
@@ -97,7 +98,7 @@ class FeedScreen extends ConsumerWidget {
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
-                  'Could not load feed.\n$e',
+                  friendlyError(e),
                   style: AppTypography.bodyM.copyWith(color: AppColors.error),
                   textAlign: TextAlign.center,
                 ),
@@ -131,74 +132,81 @@ class FeedScreen extends ConsumerWidget {
                 .where((p) => p.category == PostCategory.sell)
                 .length;
 
-            return ListView(
-              padding: EdgeInsets.zero,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      RefixSearchBar(
-                        placeholder: 'Search broken stuff...',
-                        onChanged: (v) =>
-                            ref.read(_feedQueryProvider.notifier).state = v,
-                      ),
-                      const SizedBox(height: 24),
-                      FilterTabs<_FeedFilter>(
-                        selected: tab,
-                        onChanged: (v) =>
-                            ref.read(_feedTabProvider.notifier).state = v,
-                        items: [
-                          const FilterTabItem(
-                            value: _FeedFilter.all,
-                            label: 'All',
-                          ),
-                          FilterTabItem(
-                            value: _FeedFilter.repair,
-                            label: 'For repair',
-                            count: repairCount,
-                          ),
-                          FilterTabItem(
-                            value: _FeedFilter.sell,
-                            label: 'For sale',
-                            count: sellCount,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
-                    ],
+            return CustomScrollView(
+              key: const PageStorageKey('feed_screen'),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        RefixSearchBar(
+                          placeholder: 'Search broken stuff...',
+                          onChanged: (v) =>
+                              ref.read(_feedQueryProvider.notifier).state = v,
+                        ),
+                        const SizedBox(height: 24),
+                        FilterTabs<_FeedFilter>(
+                          selected: tab,
+                          onChanged: (v) =>
+                              ref.read(_feedTabProvider.notifier).state = v,
+                          items: [
+                            const FilterTabItem(
+                              value: _FeedFilter.all,
+                              label: 'All',
+                            ),
+                            FilterTabItem(
+                              value: _FeedFilter.repair,
+                              label: 'For repair',
+                              count: repairCount,
+                            ),
+                            FilterTabItem(
+                              value: _FeedFilter.sell,
+                              label: 'For sale',
+                              count: sellCount,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
+                      ],
+                    ),
                   ),
                 ),
-                CategoryChipsBar(
-                  chips: _categories,
-                  selectedId: category,
-                  onSelected: (id) =>
-                      ref.read(_feedCategoryProvider.notifier).state = id,
+                SliverToBoxAdapter(
+                  child: CategoryChipsBar(
+                    chips: _categories,
+                    selectedId: category,
+                    onSelected: (id) =>
+                        ref.read(_feedCategoryProvider.notifier).state = id,
+                  ),
                 ),
-                const SizedBox(height: 32),
+                const SliverToBoxAdapter(child: SizedBox(height: 32)),
                 if (filtered.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(32),
-                    child: Center(
-                      child: Text(
-                        isMechanic
-                            ? 'No jobs near you yet'
-                            : 'No posts yet — be the first',
-                        style: AppTypography.headingM.copyWith(
-                          color: AppColors.textMuted,
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: Center(
+                        child: Text(
+                          isMechanic
+                              ? 'No jobs near you yet'
+                              : 'No posts yet — be the first',
+                          style: AppTypography.headingM.copyWith(
+                            color: AppColors.textMuted,
+                          ),
                         ),
                       ),
                     ),
                   )
                 else
-                  ...filtered.map(
-                    (p) => Padding(
+                  SliverList.builder(
+                    itemCount: filtered.length,
+                    itemBuilder: (_, i) => Padding(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                      child: _FeedProductCard(post: p),
+                      child: _FeedProductCard(post: filtered[i]),
                     ),
                   ),
-                const SizedBox(height: 24),
+                const SliverToBoxAdapter(child: SizedBox(height: 24)),
               ],
             );
           },

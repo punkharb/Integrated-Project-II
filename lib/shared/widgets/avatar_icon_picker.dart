@@ -3,6 +3,24 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 
+const _kAvatarSelectedBg = Color(0xFFD9E6D5);
+const _kAvatarSelectedBorder = Color(0xFF244535);
+const _kAvatarUnselectedBorder = Color(0xFFE5E7EB);
+const _kPreviewShadow = [
+  BoxShadow(
+    color: Color(0x1A000000), // rgba(0,0,0,0.1)
+    offset: Offset(0, 10),
+    blurRadius: 15,
+    spreadRadius: -3,
+  ),
+  BoxShadow(
+    color: Color(0x1A000000),
+    offset: Offset(0, 4),
+    blurRadius: 6,
+    spreadRadius: -4,
+  ),
+];
+
 class AvatarIcon {
   const AvatarIcon({required this.id, required this.icon, required this.label});
   final String id;
@@ -54,13 +72,17 @@ class AvatarIconPicker extends StatelessWidget {
             width: 128,
             height: 128,
             decoration: BoxDecoration(
-              color: AppColors.surfaceAlt,
+              color: _kAvatarSelectedBg,
               borderRadius: BorderRadius.circular(AppRadius.pill),
-              border: Border.all(color: AppColors.primary, width: 2),
-              boxShadow: AppColors.cardShadow,
+              border: Border.all(color: _kAvatarSelectedBorder, width: 2),
+              boxShadow: _kPreviewShadow,
             ),
             child: Center(
-              child: Icon(_selected.icon, size: 64, color: AppColors.primary),
+              child: Icon(
+                _selected.icon,
+                size: 64,
+                color: _kAvatarSelectedBorder,
+              ),
             ),
           ),
         ),
@@ -83,17 +105,19 @@ class AvatarIconPicker extends StatelessWidget {
               label: a.label,
               selected: on,
               child: Material(
-                color: on ? AppColors.surfaceAlt : AppColors.surface,
+                color: on ? _kAvatarSelectedBg : AppColors.surface,
                 shape: RoundedRectangleBorder(
                   side: BorderSide(
-                    color: on ? AppColors.primary : AppColors.border,
+                    color: on
+                        ? _kAvatarSelectedBorder
+                        : _kAvatarUnselectedBorder,
                   ),
                   borderRadius: BorderRadius.circular(AppRadius.s),
                 ),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(AppRadius.s),
                   onTap: () => onSelected(a.id),
-                  child: Icon(a.icon, size: 22, color: AppColors.primary),
+                  child: Icon(a.icon, size: 22, color: _kAvatarSelectedBorder),
                 ),
               ),
             );

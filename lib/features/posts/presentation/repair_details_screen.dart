@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../core/errors/error_messages.dart';
+
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
@@ -23,6 +25,15 @@ import '../domain/post_status.dart';
 import 'new_post_controller.dart';
 import 'post_providers.dart';
 
+/// Strips the dash-suffix description from a post title for the giant
+/// faded backdrop in the hero (Figma 35:2992). E.g. "Pixel 7 — won't
+/// charge" -> "Pixel 7". Falls back to the full title if no dash.
+String _heroBackdropText(String title) {
+  final dash = title.indexOf('—');
+  if (dash < 0) return title;
+  return title.substring(0, dash).trim();
+}
+
 class RepairDetailsScreen extends ConsumerWidget {
   const RepairDetailsScreen({super.key, required this.postId});
   final String postId;
@@ -39,7 +50,7 @@ class RepairDetailsScreen extends ConsumerWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('Something went wrong: $e')));
+        ).showSnackBar(SnackBar(content: Text(friendlyError(e))));
       }
     }
   }
@@ -174,7 +185,7 @@ class RepairDetailsScreen extends ConsumerWidget {
     }
 
     debugPrint('rr navigating to /chat/${chat.id}');
-    context.go('/chat/${chat.id}');
+    context.push('/chat/${chat.id}');
   }
 
   Future<void> _showOverflow(
@@ -250,58 +261,113 @@ class RepairDetailsScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            size: 16,
-            color: AppColors.textPrimary,
-          ),
-          onPressed: () => context.pop(),
-        ),
-        actions: [
-          if (stream.asData?.value != null)
-            IconButton(
-              icon: const Icon(Icons.more_vert, color: AppColors.textPrimary),
-              onPressed: () => _showOverflow(
-                context,
-                ref,
-                stream.asData!.value!,
-                auth?.uid == stream.asData!.value!.ownerUid,
-              ),
-            ),
-          const SizedBox(width: 8),
-        ],
-      ),
+      extendBodyBehindAppBar: true,
       body: stream.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('$e')),
+        error: (e, _) => Center(child: Text(friendlyError(e))),
         data: (p) {
           if (p == null) return const Center(child: Text('Post not found'));
           final isRepair = p.category == PostCategory.repair;
           final priceLabel = p.priceMin == p.priceMax
               ? '\$${p.priceMax.toStringAsFixed(0)}'
               : '\$${(((p.priceMin + p.priceMax) / 2).round())}';
-          return ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              AspectRatio(
-                aspectRatio: 1.05,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Container(
-                      color: const Color(0xFFF1EEE3),
-                      child: p.photos.isEmpty
-                          ? const SizedBox.shrink()
-                          : _PhotoGallery(photos: p.photos),
+          return CustomScrollView(
+            key: const PageStorageKey('repair_details_screen'),
+            slivers: [
+              SliverToBoxAdapter(
+                child: AspectRatio(
+                  aspectRatio: 1.05,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      // Figma 35:2989 hero — dark green panel with the
+                      // post title rendered HUGE behind everything else.
+                      DecoratedBox(
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF1A3A2A),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Opacity(
+                              opacity: 0.2,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  _heroBackdropText(p.title),
+                                  maxLines: 2,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 96,
+                                    height: 96 / 96,
+                                    letterSpacing: -2,
+                                    fontWeight: FontWeight.w900,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (p.photos.isNotEmpty) _PhotoGallery(photos: p.photos),
+                      SafeArea(
+                        bottom: false,
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Row(
+                            children: [
+                              _HeroIconButton(
+                                icon: Icons.arrow_back_ios_new,
+                                onTap: () => context.pop(),
+                              ),
+                              const Spacer(),
+                              _HeroIconButton(
+                                icon: Icons.more_horiz,
+                                onTap: () => _showOverflow(
+                                  context,
+                                  ref,
+                                  p,
+                                  auth?.uid == p.ownerUid,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        bottom: 16.2,
+                        left: 0,
+                        right: 0,
+                        child: Center(
+                          child: Container(
+                            width: 48,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.3),
+                              borderRadius: BorderRadius.circular(9999),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Transform.translate(
+                  offset: const Offset(0, -16),
+                  child: DecoratedBox(
+                    decoration: const BoxDecoration(
+                      color: AppColors.background,
+                      borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(32),
+                        topRight: Radius.circular(32),
+                      ),
                     ),
-                    Positioned(
-                      top: 16,
-                      left: 16,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 32, 20, 0),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
@@ -334,59 +400,73 @@ class RepairDetailsScreen extends ConsumerWidget {
                         ),
                       ),
                     ),
-                  ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 24),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      p.title,
-                      style: GoogleFonts.instrumentSerif(
-                        fontSize: 32,
-                        height: 36 / 32,
-                        color: const Color(0xFF1A3A2A),
+              SliverToBoxAdapter(
+                child: Transform.translate(
+                  offset: const Offset(0, -16),
+                  child: DecoratedBox(
+                    decoration: const BoxDecoration(
+                      color: AppColors.background,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            p.title,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.instrumentSerif(
+                              fontSize: 30,
+                              height: 36 / 30,
+                              color: const Color(0xFF111827),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            priceLabel,
+                            style: GoogleFonts.inter(
+                              fontSize: 24,
+                              height: 36 / 24,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF244535),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          _OwnerCard(uid: p.ownerUid),
+                          const SizedBox(height: 24),
+                          Container(height: 1, color: const Color(0x4DC1C8C2)),
+                          const SizedBox(height: 16),
+                          Text(
+                            'DESCRIPTION',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 10,
+                              height: 15 / 10,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1,
+                              color: const Color(0xFF9CA3AF),
+                            ),
+                          ),
+                          const SizedBox(height: 11.25),
+                          Text(
+                            p.description,
+                            style: GoogleFonts.inter(
+                              fontSize: 14,
+                              height: 22.75 / 14,
+                              color: const Color(0xFF374151),
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          if (p.tagId.isNotEmpty)
+                            _EcoImpactCard(tagId: p.tagId),
+                          const SizedBox(height: 24),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    Text(
-                      priceLabel,
-                      style: GoogleFonts.libreCaslonText(
-                        fontSize: 36,
-                        height: 44 / 36,
-                        color: const Color(0xFF032416),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    _OwnerCard(uid: p.ownerUid),
-                    const SizedBox(height: 24),
-                    Container(height: 1, color: const Color(0x4DC1C8C2)),
-                    const SizedBox(height: 16),
-                    Text(
-                      'DESCRIPTION',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.6,
-                        color: const Color(0xFF424843),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      p.description,
-                      style: GoogleFonts.inter(
-                        fontSize: 16,
-                        height: 24 / 16,
-                        color: const Color(0xFF1C1C15),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    if (p.tagId.isNotEmpty) _EcoImpactCard(tagId: p.tagId),
-                    const SizedBox(height: 24),
-                  ],
+                  ),
                 ),
               ),
             ],
@@ -407,6 +487,29 @@ class RepairDetailsScreen extends ConsumerWidget {
   }
 }
 
+class _HeroIconButton extends StatelessWidget {
+  const _HeroIconButton({required this.icon, required this.onTap});
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white.withValues(alpha: 0.2),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: Icon(icon, size: 20, color: Colors.white),
+        ),
+      ),
+    );
+  }
+}
+
 class _OwnerCard extends ConsumerWidget {
   const _OwnerCard({required this.uid});
   final String uid;
@@ -422,153 +525,113 @@ class _OwnerCard extends ConsumerWidget {
       orElse: () => kAvatarIcons.first,
     );
     final rating = (p?.ratingCount ?? 0) > 0 ? p!.avgRating : null;
-    return Container(
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.all(color: AppColors.border),
+        color: Colors.white,
+        border: Border.all(color: const Color(0xFFF3F4F6)),
         borderRadius: BorderRadius.circular(16),
-      ),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: AppColors.ecoGreen,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.primary, width: 1.5),
-                ),
-                alignment: Alignment.center,
-                child: Icon(avatar.icon, color: AppColors.primary, size: 24),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      (p?.displayName.isNotEmpty ?? false)
-                          ? p!.displayName
-                          : 'Anonymous',
-                      style: GoogleFonts.inter(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Row(
-                      children: [
-                        Text(
-                          p?.role.id.toUpperCase() ?? '—',
-                          style: AppTypography.caption.copyWith(
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.4,
-                          ),
-                        ),
-                        if (p?.city.isNotEmpty ?? false) ...[
-                          const SizedBox(width: 6),
-                          Text('· ${p!.city}', style: AppTypography.caption),
-                        ],
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(
-                height: 36,
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.primary,
-                    side: const BorderSide(color: AppColors.primary),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(9999),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                  ),
-                  onPressed: () => context.push('/profile/$uid'),
-                  child: Text(
-                    'View',
-                    style: GoogleFonts.inter(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Container(height: 1, color: AppColors.border),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _StatBlock(
-                  icon: Icons.star,
-                  label: 'Rating',
-                  value: rating == null ? '—' : rating.toStringAsFixed(1),
-                ),
-              ),
-              Container(width: 1, height: 28, color: AppColors.border),
-              Expanded(
-                child: _StatBlock(
-                  icon: Icons.task_alt,
-                  label: 'Done',
-                  value: '$transactions',
-                ),
-              ),
-              Container(width: 1, height: 28, color: AppColors.border),
-              Expanded(
-                child: _StatBlock(
-                  icon: Icons.eco,
-                  label: 'Reviews',
-                  value: '${p?.ratingCount ?? 0}',
-                ),
-              ),
-            ],
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0D000000),
+            offset: Offset(0, 1),
+            blurRadius: 1,
           ),
         ],
       ),
-    );
-  }
-}
-
-class _StatBlock extends StatelessWidget {
-  const _StatBlock({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-  final IconData icon;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(17, 17, 17, 17),
+        child: Row(
           children: [
-            Icon(icon, size: 14, color: AppColors.primary),
-            const SizedBox(width: 4),
-            Text(
-              value,
-              style: GoogleFonts.inter(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: AppColors.primary,
+            Container(
+              width: 48,
+              height: 48,
+              decoration: const BoxDecoration(
+                color: Color(0xFFE1EDE4),
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Icon(avatar.icon, color: AppColors.primary, size: 22),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    (p?.displayName.isNotEmpty ?? false)
+                        ? p!.displayName
+                        : 'Anonymous',
+                    style: GoogleFonts.libreCaslonText(
+                      fontSize: 16,
+                      height: 24 / 16,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF111827),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  if (rating != null)
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.star,
+                          size: 12,
+                          color: Color(0xFFC4A000),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${rating.toStringAsFixed(1)} · $transactions transactions',
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            height: 16 / 12,
+                            color: const Color(0xFF6B7280),
+                          ),
+                        ),
+                      ],
+                    )
+                  else
+                    Text(
+                      'No ratings yet',
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        height: 16 / 12,
+                        color: const Color(0xFF6B7280),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border.all(color: const Color(0xFFE5E7EB)),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(8),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => context.push('/profile/$uid'),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 17,
+                      vertical: 7,
+                    ),
+                    child: Text(
+                      'View',
+                      style: GoogleFonts.inter(
+                        fontSize: 14,
+                        height: 20 / 14,
+                        color: const Color(0xFF374151),
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 2),
-        Text(label, style: AppTypography.caption),
-      ],
+      ),
     );
   }
 }
@@ -581,64 +644,73 @@ class _EcoImpactCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final co2 = ecoCo2For(tagId);
     final jakarta = GoogleFonts.plusJakartaSans;
-    final caslon = GoogleFonts.libreCaslonText;
-    return Container(
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        // Figma 35:3035 — soft green tint, no border.
+        color: const Color(0x80E1EDE4),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFC1C8C2)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0D032416),
-            offset: Offset(0, 4),
-            blurRadius: 20,
-          ),
-        ],
       ),
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.eco, color: Color(0xFF244535), size: 28),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Eco-Impact',
-                  style: caslon(
-                    fontSize: 22,
-                    height: 28 / 22,
-                    color: const Color(0xFF032416),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x0D000000),
+                    offset: Offset(0, 1),
+                    blurRadius: 1,
                   ),
-                ),
-                const SizedBox(height: 4),
-                RichText(
-                  text: TextSpan(
-                    style: jakarta(
-                      fontSize: 14,
-                      height: 22 / 14,
-                      color: const Color(0xFF424843),
-                    ),
-                    children: [
-                      const TextSpan(text: 'Saves about '),
-                      TextSpan(
-                        text: '≈ ${co2.toStringAsFixed(0)} kg CO₂e',
-                        style: GoogleFonts.inter(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF984627),
-                        ),
-                      ),
-                      const TextSpan(text: ' if completed.'),
-                    ],
-                  ),
-                ),
-              ],
+                ],
+              ),
+              alignment: Alignment.center,
+              child: const Icon(Icons.eco, color: Color(0xFF244535), size: 22),
             ),
-          ),
-        ],
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'ECO IMPACT',
+                    style: jakarta(
+                      fontSize: 10,
+                      height: 15 / 10,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
+                      color: const Color(0xB31A3A2A),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '≈ ${co2.toStringAsFixed(0)} kg CO₂e saved',
+                    style: jakarta(
+                      fontSize: 20,
+                      height: 28 / 20,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF1A3A2A),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'vs. buying a new equivalent. Repairing extends life by ~3 years on average.',
+                    style: jakarta(
+                      fontSize: 12,
+                      height: 19.5 / 12,
+                      color: const Color(0xCC1A3A2A),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -676,62 +748,88 @@ class _ActionBar extends StatelessWidget {
         post.status == PostStatus.inProgress;
     if (!showAccept && !showChat) return const SizedBox.shrink();
     final acceptLabel = isSell ? 'Buy it' : 'Request repair';
-    return Container(
-      color: AppColors.surface,
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 40),
-      child: Row(
-        children: [
-          if (showAccept)
-            Expanded(
-              child: SizedBox(
-                height: 58,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.accent,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  onPressed: () => requestRepair(ctx, ref, post),
-                  child: Text(
-                    acceptLabel,
-                    style: GoogleFonts.inter(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.accentOn,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          if (showChat && !showAccept)
-            Expanded(
-              child: SizedBox(
-                height: 58,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  onPressed: post.matchedMechanicUid == null
-                      ? null
-                      : () => ctx.push(
-                          '/chat/${ChatFirestoreDatasource.pairChatId(post.ownerUid, post.matchedMechanicUid!)}',
+    const buttonBg = Color(0xFF244535);
+    final buttonStyle = GoogleFonts.inter(
+      fontSize: 18,
+      height: 28 / 18,
+      fontWeight: FontWeight.w700,
+      color: Colors.white,
+    );
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: Color(0xCCFFFFFF), // rgba(255,255,255,0.8)
+        border: Border(top: BorderSide(color: Color(0xFFF3F4F6))),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 17, 24, 40),
+        child: Row(
+          children: [
+            if (showAccept)
+              Expanded(
+                child: SizedBox(
+                  height: 56,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: buttonBg,
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x1A000000),
+                          offset: Offset(0, 10),
+                          blurRadius: 15,
+                          spreadRadius: -3,
                         ),
-                  child: Text(
-                    'Open chat',
-                    style: GoogleFonts.inter(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primaryOn,
-                      fontSize: 14,
+                        BoxShadow(
+                          color: Color(0x1A000000),
+                          offset: Offset(0, 4),
+                          blurRadius: 6,
+                          spreadRadius: -4,
+                        ),
+                      ],
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(16),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () => requestRepair(ctx, ref, post),
+                        child: Center(
+                          child: Text(acceptLabel, style: buttonStyle),
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-        ],
+            if (showChat && !showAccept)
+              Expanded(
+                child: SizedBox(
+                  height: 56,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: buttonBg,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(16),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: post.matchedMechanicUid == null
+                            ? null
+                            : () => ctx.push(
+                                '/chat/${ChatFirestoreDatasource.pairChatId(post.ownerUid, post.matchedMechanicUid!)}',
+                              ),
+                        child: Center(
+                          child: Text('Open chat', style: buttonStyle),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

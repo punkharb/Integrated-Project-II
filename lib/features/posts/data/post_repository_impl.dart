@@ -1,4 +1,6 @@
 import 'package:dartz/dartz.dart';
+
+import '../../../core/errors/error_messages.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../auth/domain/auth_repository.dart' show Failure;
@@ -33,7 +35,7 @@ class PostRepositoryImpl implements PostRepository {
       final post = await _ds.create(ownerUid: uid, draft: draft);
       return Right(post);
     } catch (e) {
-      return Left(Failure(e.toString()));
+      return Left(Failure(friendlyError(e)));
     }
   }
 
@@ -43,7 +45,7 @@ class PostRepositoryImpl implements PostRepository {
       await _ds.updateStatus(id, next);
       return const Right(unit);
     } catch (e) {
-      return Left(Failure(e.toString()));
+      return Left(Failure(friendlyError(e)));
     }
   }
 
@@ -56,7 +58,7 @@ class PostRepositoryImpl implements PostRepository {
       await _ds.acceptByMechanic(postId, mechanicUid);
       return const Right(unit);
     } catch (e) {
-      return Left(Failure(e.toString()));
+      return Left(Failure(friendlyError(e)));
     }
   }
 
@@ -69,7 +71,7 @@ class PostRepositoryImpl implements PostRepository {
       await _ds.attachPhotos(postId, urls);
       return const Right(unit);
     } catch (e) {
-      return Left(Failure(e.toString()));
+      return Left(Failure(friendlyError(e)));
     }
   }
 
@@ -82,7 +84,7 @@ class PostRepositoryImpl implements PostRepository {
       await _ds.update(postId, draft);
       return const Right(unit);
     } catch (e) {
-      return Left(Failure(e.toString()));
+      return Left(Failure(friendlyError(e)));
     }
   }
 }

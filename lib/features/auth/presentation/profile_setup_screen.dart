@@ -5,12 +5,13 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/avatar_icon_picker.dart';
 import '../../../shared/widgets/back_arrow_button.dart';
 import '../../../shared/widgets/labeled_text_field.dart';
-import '../../../shared/widgets/primary_button.dart';
 import 'onboarding_controller.dart';
+
+const _kDoneButtonBg = Color(0xFFC36640);
+const _kSubtitleColor = Color(0xFF7B8173);
 
 class ProfileSetupScreen extends ConsumerStatefulWidget {
   const ProfileSetupScreen({super.key});
@@ -95,7 +96,11 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                 const SizedBox(height: 12),
                 Text(
                   'This is how the rest of Refix will see you. You can change everything later.',
-                  style: AppTypography.bodyM,
+                  style: GoogleFonts.inter(
+                    fontSize: 14,
+                    height: 26 / 14,
+                    color: _kSubtitleColor,
+                  ),
                 ),
                 const SizedBox(height: 32),
                 AvatarIconPicker(
@@ -158,10 +163,64 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                   validator: (v) =>
                       v != _password.text ? 'Passwords do not match' : null,
                 ),
-                const SizedBox(height: 32),
-                PrimaryButton(label: 'Done', onPressed: _onDone),
+                const SizedBox(height: 40),
+                _DoneButton(onPressed: _onDone),
                 const SizedBox(height: 24),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DoneButton extends StatelessWidget {
+  const _DoneButton({required this.onPressed});
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Done',
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x1A000000), // 0,0,0,0.1
+              offset: Offset(0, 4),
+              blurRadius: 6,
+              spreadRadius: -1,
+            ),
+            BoxShadow(
+              color: Color(0x1A000000),
+              offset: Offset(0, 2),
+              blurRadius: 4,
+              spreadRadius: -2,
+            ),
+          ],
+        ),
+        child: Material(
+          color: _kDoneButtonBg,
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: onPressed,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              alignment: Alignment.center,
+              child: Text(
+                'Done',
+                style: GoogleFonts.inter(
+                  fontSize: 18,
+                  height: 28 / 18,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primaryOn,
+                ),
+              ),
             ),
           ),
         ),

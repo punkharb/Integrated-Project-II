@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
+
+const _kLabelColor = Color(0xFF7B8173);
+const _kInputBorder = Color(0xFFE5E7EB);
 
 class LabeledTextField extends StatelessWidget {
   const LabeledTextField({
@@ -32,10 +36,17 @@ class LabeledTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final labelStyle = AppTypography.label.copyWith(color: _kLabelColor);
+    final fieldStyle = GoogleFonts.inter(
+      fontSize: 18,
+      height: 28 / 18,
+      color: AppColors.textPrimary,
+      fontWeight: FontWeight.w400,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label.toUpperCase(), style: AppTypography.label),
+        Text(label.toUpperCase(), style: labelStyle),
         const SizedBox(height: 6),
         TextFormField(
           controller: controller,
@@ -46,10 +57,10 @@ class LabeledTextField extends StatelessWidget {
           validator: validator,
           autofillHints: autofillHints,
           onChanged: onChanged,
-          style: AppTypography.bodyL,
+          style: fieldStyle,
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: AppTypography.bodyL.copyWith(color: AppColors.textMuted),
+            hintStyle: fieldStyle.copyWith(color: AppColors.textMuted),
             filled: true,
             fillColor: AppColors.surface,
             contentPadding: const EdgeInsets.symmetric(
@@ -58,11 +69,11 @@ class LabeledTextField extends StatelessWidget {
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.m),
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: const BorderSide(color: _kInputBorder),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.m),
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: const BorderSide(color: _kInputBorder),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.m),

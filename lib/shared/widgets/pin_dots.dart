@@ -16,14 +16,21 @@ class PinDots extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: List.generate(length, (i) {
           final on = i < filled;
-          return Container(
-            margin: const EdgeInsets.symmetric(horizontal: 8),
-            width: 16,
-            height: 16,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: on ? AppColors.primary : Colors.transparent,
-              border: Border.all(color: AppColors.primary, width: 2),
+          return Padding(
+            padding: EdgeInsets.only(left: i == 0 ? 0 : 12),
+            child: Container(
+              width: 16,
+              height: 16,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: on ? AppColors.primary : Colors.transparent,
+                border: Border.all(
+                  color: on
+                      ? AppColors.primary
+                      : const Color(0xFF9CA3AF).withValues(alpha: 0.4),
+                  width: 1,
+                ),
+              ),
             ),
           );
         }),

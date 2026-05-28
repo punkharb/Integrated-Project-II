@@ -1,5 +1,7 @@
 import 'package:dartz/dartz.dart';
 
+import '../../../core/errors/error_messages.dart';
+
 import '../../auth/domain/auth_repository.dart' show Failure;
 import '../domain/job.dart';
 import '../domain/job_repository.dart';
@@ -24,7 +26,7 @@ class JobRepositoryImpl implements JobRepository {
       await _ds.updateStatus(id, JobStatus.inProgress);
       return const Right(unit);
     } catch (e) {
-      return Left(Failure(e.toString()));
+      return Left(Failure(friendlyError(e)));
     }
   }
 
@@ -37,7 +39,7 @@ class JobRepositoryImpl implements JobRepository {
       await _ds.confirmDone(id: id, isCustomer: isCustomer);
       return const Right(unit);
     } catch (e) {
-      return Left(Failure(e.toString()));
+      return Left(Failure(friendlyError(e)));
     }
   }
 
@@ -47,7 +49,7 @@ class JobRepositoryImpl implements JobRepository {
       await _ds.updateStatus(id, JobStatus.cancelled);
       return const Right(unit);
     } catch (e) {
-      return Left(Failure(e.toString()));
+      return Left(Failure(friendlyError(e)));
     }
   }
 
@@ -69,7 +71,7 @@ class JobRepositoryImpl implements JobRepository {
       );
       return Right(job);
     } catch (e) {
-      return Left(Failure(e.toString()));
+      return Left(Failure(friendlyError(e)));
     }
   }
 
@@ -79,7 +81,7 @@ class JobRepositoryImpl implements JobRepository {
       await _ds.updateStatus(id, next);
       return const Right(unit);
     } catch (e) {
-      return Left(Failure(e.toString()));
+      return Left(Failure(friendlyError(e)));
     }
   }
 
@@ -92,7 +94,7 @@ class JobRepositoryImpl implements JobRepository {
       final id = await _ds.latestActiveJobBetween(uidA, uidB);
       return Right(id);
     } catch (e) {
-      return Left(Failure(e.toString()));
+      return Left(Failure(friendlyError(e)));
     }
   }
 
@@ -105,7 +107,7 @@ class JobRepositoryImpl implements JobRepository {
       final jobs = await _ds.activeJobsBetween(uidA, uidB);
       return Right(jobs);
     } catch (e) {
-      return Left(Failure(e.toString()));
+      return Left(Failure(friendlyError(e)));
     }
   }
 }

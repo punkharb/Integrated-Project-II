@@ -1,9 +1,9 @@
-// Feature smoke — runs offline (no Firebase init).
-// Verifies: AppRoutes constants, router builds, theme renders,
-// FeatureFlags defaults map, AppColors palette compiles.
-// Live backend smoke gated on a real test user; not run here.
+// Feature smoke — initializes Firebase + verifies static surfaces and router wiring.
+// app_router.redirect calls FirebaseAuth.instance directly, so Firebase.initializeApp
+// must run before the router test pumps. Network required.
 
 import 'package:dartz/dartz.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +13,7 @@ import 'package:repairapp/core/router/app_routes.dart';
 import 'package:repairapp/core/theme/app_colors.dart';
 import 'package:repairapp/features/auth/domain/auth_repository.dart';
 import 'package:repairapp/features/auth/presentation/auth_providers.dart';
+import 'package:repairapp/firebase_options.dart';
 
 class _FakeAuthRepo implements AuthRepository {
   @override
@@ -34,6 +35,12 @@ class _FakeAuthRepo implements AuthRepository {
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  });
 
   group('RepairApp feature smoke', () {
     test('AppRoutes constants are defined and non-empty', () {
