@@ -15,6 +15,15 @@ class AppTypography {
   );
 
   // Display (Instrument Serif headlines for onboarding)
+  // displayXL is the larger hero used on "Two sides" / "Don't toss it" / "Impact"
+  static TextStyle get displayXL => GoogleFonts.instrumentSerif(
+    fontSize: 48,
+    height: 48.4 / 48,
+    letterSpacing: -0.88,
+    color: AppColors.textPrimary,
+    fontWeight: FontWeight.w400,
+  );
+
   static TextStyle get displayL => GoogleFonts.instrumentSerif(
     fontSize: 40,
     height: 40 / 40,
