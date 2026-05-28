@@ -203,7 +203,7 @@ class _Podium extends StatelessWidget {
   Widget build(BuildContext context) {
     LeaderboardEntry? get(int i) => i < top3.length ? top3[i] : null;
     return SizedBox(
-      height: 340,
+      height: 320,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -211,10 +211,10 @@ class _Podium extends StatelessWidget {
             child: _PodiumColumn(
               entry: get(1),
               rank: 2,
-              avatarSize: 80,
+              avatarSize: 72,
               avatarRingBg: _kRank2Avatar,
               plinthBg: _kRank2Plinth,
-              plinthHeight: 128,
+              plinthHeight: 112,
               badgeBg: _kCO2Color,
               isMe: get(1)?.uid == meUid,
             ),
@@ -223,10 +223,10 @@ class _Podium extends StatelessWidget {
             child: _PodiumColumn(
               entry: get(0),
               rank: 1,
-              avatarSize: 112,
+              avatarSize: 96,
               avatarRingBg: _kRank1Accent,
               plinthBg: const Color(0x33FD9670),
-              plinthHeight: 176,
+              plinthHeight: 152,
               badgeBg: _kRank1Accent,
               badgeTextColor: _kRank1Number,
               isLeader: true,
@@ -237,10 +237,10 @@ class _Podium extends StatelessWidget {
             child: _PodiumColumn(
               entry: get(2),
               rank: 3,
-              avatarSize: 80,
+              avatarSize: 72,
               avatarRingBg: _kRank3Avatar,
               plinthBg: _kRank3Plinth,
-              plinthHeight: 96,
+              plinthHeight: 88,
               badgeBg: _kRow1Number,
               isMe: get(2)?.uid == meUid,
             ),
@@ -283,8 +283,8 @@ class _PodiumColumn extends StatelessWidget {
     final displayName = isMe ? 'You' : (e?.displayName ?? '—');
     final nameStyle = isLeader
         ? GoogleFonts.libreCaslonText(
-            fontSize: 24,
-            height: 32 / 24,
+            fontSize: 20,
+            height: 24 / 20,
             color: _kListTextHeading,
           )
         : GoogleFonts.plusJakartaSans(
@@ -303,7 +303,7 @@ class _PodiumColumn extends StatelessWidget {
             child: Icon(
               Icons.emoji_events_rounded,
               color: _kRank1Accent,
-              size: 24,
+              size: 20,
             ),
           ),
         Stack(
@@ -360,12 +360,16 @@ class _PodiumColumn extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 16),
-        Text(
-          displayName,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: nameStyle,
+        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            displayName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: nameStyle,
+          ),
         ),
         const SizedBox(height: 4),
         SizedBox(

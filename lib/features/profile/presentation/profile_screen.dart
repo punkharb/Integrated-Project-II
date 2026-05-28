@@ -12,6 +12,7 @@ import '../../../shared/widgets/widgets.dart';
 import '../../auth/domain/user_role.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../eco/presentation/eco_controller.dart';
+import '../../ratings/domain/rating.dart';
 import '../../ratings/presentation/ratings_providers.dart';
 import '../domain/profile.dart';
 import 'profile_providers.dart';
@@ -23,7 +24,6 @@ const _kEditButtonBg = Color(0xFFC36640);
 const _kCardBorder = Color(0xFFEBE8DD);
 const _kImpactNumber = Color(0xFF032416);
 const _kViewAllLink = Color(0xFF984627);
-const _kReviewTagBg = Color(0xFFF7F4E9);
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key, this.uidOverride});
@@ -486,7 +486,7 @@ class _BadgesSection extends ConsumerWidget {
             crossAxisCount: 2,
             mainAxisSpacing: 16,
             crossAxisSpacing: 16,
-            mainAxisExtent: 150,
+            mainAxisExtent: 160,
           ),
           itemBuilder: (_, i) => _BadgeCard(data: badges[i]),
         ),
@@ -528,17 +528,20 @@ class _BadgeCard extends StatelessWidget {
           ],
         ),
         child: Padding(
-          padding: const EdgeInsets.all(25),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(data.emoji, style: const TextStyle(fontSize: 50)),
-              const SizedBox(height: 12),
+              Text(data.emoji, style: const TextStyle(fontSize: 44)),
+              const SizedBox(height: 8),
               Text(
                 data.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
                 style: GoogleFonts.plusJakartaSans(
-                  fontSize: 16,
-                  height: 24 / 16,
+                  fontSize: 14,
+                  height: 20 / 14,
                   color: data.unlocked ? _kImpactNumber : ChatColors.muted,
                 ),
               ),
@@ -621,13 +624,21 @@ class _ReviewsSection extends ConsumerWidget {
   }
 }
 
-class _ReviewCard extends StatelessWidget {
+class _ReviewCard extends ConsumerWidget {
   const _ReviewCard({required this.rating});
-  final dynamic rating;
+  final Rating rating;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final df = DateFormat.MMMd();
+    final reviewer = ref.watch(profileByUidProvider(rating.fromUid)).asData?.value;
+    final reviewerName = (reviewer?.displayName.trim().isNotEmpty ?? false)
+        ? reviewer!.displayName
+        : 'Anonymous';
+    final avatar = kAvatarIcons.firstWhere(
+      (a) => a.id == (reviewer?.avatarId ?? ''),
+      orElse: () => kAvatarIcons.first,
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
         color: ChatColors.cardBg,
@@ -656,69 +667,62 @@ class _ReviewCard extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
-                  child: const Icon(
-                    Icons.person_outline,
-                    size: 18,
+                  child: Icon(
+                    avatar.icon,
+                    size: 20,
                     color: _kAvatarBorder,
                   ),
                 ),
                 const SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Reviewer',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 14,
-                        height: 20 / 14,
-                        letterSpacing: 0.14,
-                        fontWeight: FontWeight.w600,
-                        color: const Color(0xFF1C1C15),
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        for (var i = 0; i < 5; i++)
-                          Icon(
-                            i < (rating.stars as int) ? Icons.star : Icons.star_border,
-                            size: 13,
-                            color: const Color(0xFFC4A000),
-                          ),
-                        const SizedBox(width: 8),
-                        Text(
-                          df.format(rating.createdAt as DateTime),
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 12,
-                            height: 16 / 12,
-                            color: ChatColors.label,
-                          ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        reviewerName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 14,
+                          height: 20 / 14,
+                          letterSpacing: 0.14,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF1C1C15),
                         ),
-                      ],
-                    ),
-                  ],
+                      ),
+                      Row(
+                        children: [
+                          for (var i = 0; i < 5; i++)
+                            Icon(
+                              i < rating.stars ? Icons.star : Icons.star_border,
+                              size: 13,
+                              color: const Color(0xFFC4A000),
+                            ),
+                          const SizedBox(width: 8),
+                          Text(
+                            df.format(rating.createdAt),
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 12,
+                              height: 16 / 12,
+                              color: ChatColors.label,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
-            if ((rating.comment as String).isNotEmpty) ...[
+            if (rating.comment.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
-                rating.comment as String,
+                rating.comment,
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 16,
                   height: 26 / 16,
                   color: const Color(0xFF1C1C15),
                 ),
-              ),
-            ],
-            if ((rating.comment as String).isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _ReviewTag('On time'),
-                  _ReviewTag('Clear pricing'),
-                ],
               ),
             ],
           ],
@@ -728,27 +732,3 @@ class _ReviewCard extends StatelessWidget {
   }
 }
 
-class _ReviewTag extends StatelessWidget {
-  const _ReviewTag(this.label);
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(
-        color: _kReviewTagBg,
-        borderRadius: BorderRadius.circular(9999),
-      ),
-      child: Text(
-        label,
-        style: GoogleFonts.plusJakartaSans(
-          fontSize: 12,
-          height: 16 / 12,
-          fontWeight: FontWeight.w700,
-          color: ChatColors.label,
-        ),
-      ),
-    );
-  }
-}
