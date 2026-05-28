@@ -4,17 +4,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/feature_flags.dart';
+import '../../../core/errors/error_messages.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../auth/presentation/auth_providers.dart';
 import '../data/estimator_client.dart';
 import '../domain/estimate.dart';
 
+/// Estimator wiring.
+///
+/// The real path (SupabaseEstimatorClient -> photo upload -> Edge Function
+/// `estimate-repair-cost`) is documented in CLAUDE.md as not yet built —
+/// the Edge Function is in the planning section, not deployed. Hitting it
+/// produced ClientException: Failed to fetch for users. Until the function
+/// is live, the stub returns deterministic mock estimates so the UI stays
+/// usable. Swap back to SupabaseEstimatorClient once
+/// `supabase functions deploy estimate-repair-cost` ships.
 final estimatorClientProvider = Provider<EstimatorClient>((ref) {
-  return SupabaseEstimatorClient(
-    uidProvider: () => ref.read(authStateProvider).asData?.value?.uid ?? '',
-  );
+  return StubEstimatorClient();
 });
 
 class EstimateButton extends ConsumerStatefulWidget {
@@ -65,7 +72,7 @@ class _EstimateButtonState extends ConsumerState<EstimateButton> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'Estimate failed: $e';
+        _error = friendlyError(e);
       });
     }
   }
