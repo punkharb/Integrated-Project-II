@@ -934,21 +934,28 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                       return const _UploadingBubble();
                     }
                     final m = visible[i];
-                    if (m.isSystem) {
-                      return _SystemMessageBubble(
-                        message: m,
-                        onLongPress: () => _showSystemMessageActions(m),
-                      );
-                    }
-                    final mine = m.senderUid == me?.uid;
-                    return _MessageBubble(
-                      message: m,
-                      mine: mine,
-                      myUid: me?.uid,
-                      onTapImage: _openImageViewer,
-                      onLongPress: me == null
-                          ? null
-                          : () => _showMessageActions(m, me.uid),
+                    final showDate = i == 0 ||
+                        !_sameDay(visible[i - 1].sentAt, m.sentAt);
+                    final bubble = m.isSystem
+                        ? _SystemMessageBubble(
+                            message: m,
+                            onLongPress: () => _showSystemMessageActions(m),
+                          )
+                        : _MessageBubble(
+                            message: m,
+                            mine: m.senderUid == me?.uid,
+                            myUid: me?.uid,
+                            onTapImage: _openImageViewer,
+                            onLongPress: me == null
+                                ? null
+                                : () => _showMessageActions(m, me.uid),
+                          );
+                    if (!showDate) return bubble;
+                    return Column(
+                      children: [
+                        _DateSeparator(date: m.sentAt),
+                        bubble,
+                      ],
                     );
                   },
                 );
@@ -1587,6 +1594,41 @@ class _ChatHeader extends ConsumerWidget implements PreferredSizeWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+bool _sameDay(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;
+
+class _DateSeparator extends StatelessWidget {
+  const _DateSeparator({required this.date});
+  final DateTime date;
+
+  String _label() {
+    final now = DateTime.now();
+    if (_sameDay(now, date)) return 'TODAY';
+    final yesterday = now.subtract(const Duration(days: 1));
+    if (_sameDay(yesterday, date)) return 'YESTERDAY';
+    return DateFormat('EEEE, d MMM').format(date).toUpperCase();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Center(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: ChatColors.dateSeparatorBg,
+            borderRadius: BorderRadius.circular(9999),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: Text(_label(), style: ChatTypography.dateSeparator),
+          ),
+        ),
       ),
     );
   }
