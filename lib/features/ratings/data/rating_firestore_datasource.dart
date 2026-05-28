@@ -14,6 +14,7 @@ class RatingFirestoreDatasource {
     required String toUid,
     required int stars,
     required String comment,
+    List<String> tags = const [],
   }) async {
     await _db.collection('ratings').add({
       'jobId': jobId,
@@ -21,6 +22,7 @@ class RatingFirestoreDatasource {
       'toUid': toUid,
       'stars': stars,
       'comment': comment.trim(),
+      'tags': tags,
       'createdAt': FieldValue.serverTimestamp(),
     });
   }
@@ -38,6 +40,10 @@ class RatingFirestoreDatasource {
           (snap) => snap.docs.map((d) {
             final data = d.data();
             final ts = data['createdAt'];
+            final rawTags = data['tags'];
+            final tags = rawTags is List
+                ? rawTags.whereType<String>().toList(growable: false)
+                : const <String>[];
             return Rating(
               id: d.id,
               jobId: data['jobId'] as String? ?? '',
@@ -45,6 +51,7 @@ class RatingFirestoreDatasource {
               toUid: data['toUid'] as String? ?? '',
               stars: (data['stars'] as num?)?.toInt() ?? 0,
               comment: data['comment'] as String? ?? '',
+              tags: tags,
               createdAt: ts is Timestamp ? ts.toDate() : DateTime.now(),
             );
           }).toList(),

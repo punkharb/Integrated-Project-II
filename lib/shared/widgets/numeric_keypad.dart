@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_typography.dart';
 
+/// Numeric keypad — Figma 35:957.
+///
+/// Cells: white bg, radius 12, h 64 / w 106, drop-shadow
+/// 0px 1px 1px rgba(0,0,0,0.05), label Inter Medium 24/32 black.
+/// Layout: 3 cols x 4 rows. Row 4 is [biometric|0|backspace] — biometric
+/// is hidden when [onBiometric] is null, leaving the leftmost cell blank
+/// to match Figma's "Button - Spacer for alignment".
 class NumericKeypad extends StatelessWidget {
   const NumericKeypad({
     super.key,
@@ -38,7 +45,7 @@ class NumericKeypad extends StatelessWidget {
       crossAxisCount: 3,
       mainAxisSpacing: 12,
       crossAxisSpacing: 12,
-      childAspectRatio: 1.6,
+      childAspectRatio: 106 / 64,
       children: cells,
     );
   }
@@ -55,16 +62,33 @@ class _Key extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Center(
-            child: Text(
-              label,
-              style: AppTypography.headingL.copyWith(fontSize: 28),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0D000000), // rgba(0,0,0,0.05)
+              offset: Offset(0, 1),
+              blurRadius: 1,
+            ),
+          ],
+        ),
+        child: Material(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: onTap,
+            child: Center(
+              child: Text(
+                label,
+                style: GoogleFonts.inter(
+                  fontSize: 24,
+                  height: 32 / 24,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.black,
+                ),
+              ),
             ),
           ),
         ),
@@ -93,10 +117,17 @@ class _IconKey extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           onTap: onTap,
           child: Center(
-            child: Icon(icon, color: AppColors.textPrimary, size: 28),
+            child: Opacity(
+              opacity: 0.8,
+              child: Icon(
+                icon,
+                color: AppColors.textPrimary,
+                size: 24,
+              ),
+            ),
           ),
         ),
       ),

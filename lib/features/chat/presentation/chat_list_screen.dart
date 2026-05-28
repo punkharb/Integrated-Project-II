@@ -4,11 +4,15 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/errors/error_messages.dart';
+
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/theme/chat_theme.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../auth/presentation/auth_providers.dart';
+import '../../posts/presentation/post_providers.dart';
 import '../../profile/domain/profile.dart';
 import '../../profile/presentation/profile_providers.dart';
 import '../domain/chat.dart';
@@ -18,11 +22,10 @@ String _relativeTime(DateTime t) {
   final now = DateTime.now();
   final diff = now.difference(t);
   if (diff.inMinutes < 1) return 'now';
-  if (diff.inMinutes < 60) return '${diff.inMinutes} min';
   if (diff.inHours < 24) return DateFormat.Hm().format(t);
-  if (diff.inDays == 1) return 'yesterday';
-  if (diff.inDays < 7) return '${diff.inDays}d';
-  return DateFormat.MMMd().format(t);
+  if (diff.inDays == 1) return 'Yesterday';
+  if (diff.inDays < 7) return DateFormat.E().format(t);
+  return DateFormat('d MMM').format(t);
 }
 
 class ChatListScreen extends ConsumerWidget {
@@ -38,66 +41,52 @@ class ChatListScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const AppBrandHeader(),
       body: SafeArea(
-        top: false,
-        child: chats.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(child: Text('$e')),
-          data: (items) {
-            if (items.isEmpty) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(32),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.chat_bubble_outline,
-                        size: 56,
-                        color: AppColors.textMuted,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'No chats yet',
-                        style: GoogleFonts.instrumentSerif(
-                          fontSize: 28,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Conversations show up here once you match.',
-                        style: AppTypography.bodyM,
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
+        bottom: false,
+        child: Column(
+          children: [
+            Container(
+              color: AppColors.background,
+              height: 64,
+              padding: const EdgeInsets.fromLTRB(22, 18, 22, 0),
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Chat',
+                style: GoogleFonts.dmSerifDisplay(
+                  fontSize: 36,
+                  height: 28 / 36,
+                  color: Colors.black,
+                  fontWeight: FontWeight.w400,
                 ),
-              );
-            }
-            return ListView.separated(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              itemCount: items.length,
-              separatorBuilder: (_, _) => Container(
-                margin: const EdgeInsets.symmetric(horizontal: 20),
-                height: 1,
-                color: const Color(0x4DC1C8C2),
               ),
-              itemBuilder: (_, i) {
-                final c = items[i];
-                final otherUid = c.participants.firstWhere(
-                  (p) => p != uid,
-                  orElse: () => '?',
-                );
-                return _ChatTile(
-                  key: ValueKey(c.id),
-                  chat: c,
-                  otherUid: otherUid,
-                );
-              },
-            );
-          },
+            ),
+            Expanded(
+              child: chats.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (e, _) => Center(child: Text(friendlyError(e))),
+                data: (items) {
+                  if (items.isEmpty) return const _EmptyState();
+                  return ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+                    itemCount: items.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
+                    itemBuilder: (_, i) {
+                      final c = items[i];
+                      final otherUid = c.participants.firstWhere(
+                        (p) => p != uid,
+                        orElse: () => '?',
+                      );
+                      return _ChatCard(
+                        key: ValueKey(c.id),
+                        chat: c,
+                        otherUid: otherUid,
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
       bottomNavigationBar: Consumer(
@@ -131,8 +120,45 @@ class ChatListScreen extends ConsumerWidget {
   }
 }
 
-class _ChatTile extends ConsumerWidget {
-  const _ChatTile({super.key, required this.chat, required this.otherUid});
+class _EmptyState extends StatelessWidget {
+  const _EmptyState();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.chat_bubble_outline,
+              size: 56,
+              color: ChatColors.muted,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'No chats yet',
+              style: GoogleFonts.instrumentSerif(
+                fontSize: 28,
+                color: AppColors.primary,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Conversations show up here once you match.',
+              style: AppTypography.bodyM,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ChatCard extends ConsumerWidget {
+  const _ChatCard({super.key, required this.chat, required this.otherUid});
 
   final Chat chat;
   final String otherUid;
@@ -142,7 +168,6 @@ class _ChatTile extends ConsumerWidget {
     final profileAsync = otherUid == '?'
         ? const AsyncValue<Profile?>.data(null)
         : ref.watch(profileByUidProvider(otherUid));
-
     final profile = profileAsync.asData?.value;
     final displayName = (profile?.displayName.trim().isNotEmpty ?? false)
         ? profile!.displayName
@@ -152,11 +177,21 @@ class _ChatTile extends ConsumerWidget {
       orElse: () => kAvatarIcons.first,
     );
 
+    final post = chat.postId == null
+        ? null
+        : ref.watch(postByIdProvider(chat.postId!)).asData?.value;
+    final postTitle = post?.title;
+
+    final myUid = ref.watch(authStateProvider).asData?.value?.uid;
+    final unread = myUid == null
+        ? 0
+        : ref.watch(unreadCountProvider((chatId: chat.id, uid: myUid)));
+
     return Dismissible(
       key: ValueKey(chat.id),
       direction: DismissDirection.endToStart,
       background: Container(
-        color: Colors.red,
+        color: AppColors.error,
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.symmetric(horizontal: 24),
         child: const Icon(Icons.delete, color: Colors.white),
@@ -168,8 +203,7 @@ class _ChatTile extends ConsumerWidget {
           builder: (ctx) => AlertDialog(
             title: const Text('Delete chat?'),
             content: Text(
-              'This will permanently delete your chat with $displayName and all '
-              'its messages. This cannot be undone.',
+              'This will permanently delete your chat with $displayName.',
             ),
             actions: [
               TextButton(
@@ -180,7 +214,7 @@ class _ChatTile extends ConsumerWidget {
                 onPressed: () => Navigator.of(ctx).pop(true),
                 child: const Text(
                   'Delete',
-                  style: TextStyle(color: Colors.red),
+                  style: TextStyle(color: AppColors.error),
                 ),
               ),
             ],
@@ -206,43 +240,117 @@ class _ChatTile extends ConsumerWidget {
       child: Semantics(
         button: true,
         label: 'Chat with $displayName',
-        child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 20,
-            vertical: 8,
-          ),
-          onTap: () => context.push('/chat/${chat.id}'),
-          leading: Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: AppColors.ecoGreen,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.primary, width: 1.5),
+        child: Material(
+          color: ChatColors.cardBg,
+          borderRadius: BorderRadius.circular(12),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => context.push('/chat/${chat.id}'),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Avatar 56x56 bg #F4EFE2 + #E5E7EB border, icon 35
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: ChatColors.inputBg,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: const Color(0xFFE5E7EB)),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      avatar.icon,
+                      size: 28,
+                      color: ChatColors.outgoingBubble,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                displayName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: ChatTypography.headerName,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              _relativeTime(chat.lastMessageAt),
+                              style: ChatTypography.timestamp.copyWith(
+                                color: ChatColors.label,
+                              ),
+                            ),
+                            if (unread > 0) ...[
+                              const SizedBox(width: 8),
+                              Container(
+                                width: 20,
+                                height: 20,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFC36640),
+                                  shape: BoxShape.circle,
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  unread > 9 ? '9+' : '$unread',
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 10,
+                                    height: 15 / 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        if (postTitle != null && postTitle.trim().isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            postTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 12,
+                              height: 16 / 12,
+                              fontStyle: FontStyle.italic,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF244535),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 2),
+                        Text(
+                          chat.lastMessage.isEmpty
+                              ? 'Start chatting…'
+                              : chat.lastMessage,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 16,
+                            height: 24 / 16,
+                            color: ChatColors.label,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-            alignment: Alignment.center,
-            child: Icon(avatar.icon, color: AppColors.primary, size: 22),
-          ),
-          title: Text(
-            displayName,
-            style: GoogleFonts.inter(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: AppColors.primary,
-            ),
-          ),
-          subtitle: Text(
-            chat.lastMessage.isEmpty ? 'Start chatting…' : chat.lastMessage,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.bodyM,
-          ),
-          trailing: Text(
-            _relativeTime(chat.lastMessageAt),
-            style: AppTypography.caption,
           ),
         ),
       ),
     );
   }
 }
+

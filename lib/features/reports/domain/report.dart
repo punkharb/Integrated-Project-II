@@ -1,15 +1,19 @@
 enum ReportReason {
   scam,
+  notAsDescribed,
   harassment,
-  fakeListing,
+  unsafe,
+  spam,
   other;
 
   String get id => name;
   String get label => switch (this) {
-    ReportReason.scam => 'Scam or fraud',
-    ReportReason.harassment => 'Harassment',
-    ReportReason.fakeListing => 'Fake listing',
-    ReportReason.other => 'Other',
+    ReportReason.scam => 'Suspected scam',
+    ReportReason.notAsDescribed => 'Item not as described',
+    ReportReason.harassment => 'Harassment or abuse',
+    ReportReason.unsafe => 'Unsafe repair / safety',
+    ReportReason.spam => 'Spam or duplicate post',
+    ReportReason.other => 'Something else',
   };
 }
 

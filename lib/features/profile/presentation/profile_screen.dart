@@ -2,21 +2,30 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-
 import 'package:intl/intl.dart';
+
+import '../../../core/errors/error_messages.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/theme/chat_theme.dart';
 import '../../../shared/widgets/widgets.dart';
-import '../../auth/domain/user_role.dart';
 import '../../auth/presentation/auth_providers.dart';
-import '../../eco/domain/eco_impact.dart';
 import '../../eco/presentation/eco_controller.dart';
-import '../../eco/presentation/eco_summary_card.dart';
+import '../../ratings/domain/rating.dart';
 import '../../ratings/presentation/ratings_providers.dart';
+import '../domain/badges.dart';
 import '../domain/profile.dart';
 import 'profile_providers.dart';
+
+const _kHeroBg = Color(0xFF1A3A2A);
+const _kAvatarBg = Color(0xFFD9E6D5);
+const _kAvatarBorder = Color(0xFF244535);
+const _kEditButtonBg = Color(0xFFC36640);
+const _kCardBorder = Color(0xFFEBE8DD);
+const _kImpactNumber = Color(0xFF032416);
+const _kViewAllLink = Color(0xFF984627);
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key, this.uidOverride});
@@ -34,107 +43,18 @@ class ProfileScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: isMe
-          ? const AppBrandHeader()
-          : NewPostAppBar(onBack: () => context.pop()),
       body: SafeArea(
-        top: false,
+        bottom: false,
         child: profile.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(child: Text('$e')),
+          error: (e, _) => Center(child: Text(friendlyError(e))),
           data: (p) {
             if (p == null) return const Center(child: Text('No profile'));
-            final icon = kAvatarIcons.firstWhere(
-              (a) => a.id == p.avatarId,
-              orElse: () => kAvatarIcons.first,
-            );
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
-              children: [
-                Center(
-                  child: Container(
-                    width: 112,
-                    height: 112,
-                    decoration: BoxDecoration(
-                      color: AppColors.ecoGreen,
-                      borderRadius: BorderRadius.circular(9999),
-                      border: Border.all(color: AppColors.primary, width: 2),
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(icon.icon, size: 56, color: AppColors.primary),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Center(
-                  child: Text(
-                    p.displayName.isEmpty ? 'You' : p.displayName,
-                    style: GoogleFonts.instrumentSerif(
-                      fontSize: 32,
-                      height: 36 / 32,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Center(
-                  child: Text(
-                    '${p.role.id.toUpperCase()}${p.city.isEmpty ? '' : '  •  ${p.city}'}',
-                    style: AppTypography.bodyM,
-                  ),
-                ),
-                if (p.bio.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    p.bio,
-                    style: AppTypography.bodyL,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-                if (p.email.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  _IconRow(icon: Icons.mail_outline, value: p.email),
-                ],
-                if (p.role == UserRole.mechanic &&
-                    p.specialities.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  _SpecialityChipsView(specialities: p.specialities),
-                ],
-                const SizedBox(height: 24),
-                if (isMe) ...[
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _PillAction(
-                          icon: Icons.edit_outlined,
-                          label: 'Edit profile',
-                          onTap: () => context.push(AppRoutes.profileEdit),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _PillAction(
-                          icon: Icons.logout,
-                          label: 'Sign out',
-                          onTap: () async {
-                            await ref.read(authRepositoryProvider).signOut();
-                            if (context.mounted) {
-                              context.go(AppRoutes.login);
-                            }
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                ],
-                EcoSummaryCard(uid: uid),
-                const SizedBox(height: 16),
-                _BadgesRow(profile: p, uid: uid),
-                const SizedBox(height: 24),
-                Text('Reviews', style: AppTypography.headingM),
-                const SizedBox(height: 8),
-                _ReviewsList(uid: uid),
-              ],
+            return _ProfileContent(
+              profile: p,
+              uid: uid,
+              isMe: isMe,
+              ref: ref,
             );
           },
         ),
@@ -166,39 +86,472 @@ class ProfileScreen extends ConsumerWidget {
   }
 }
 
-class _PillAction extends StatelessWidget {
-  const _PillAction({
-    required this.icon,
-    required this.label,
-    required this.onTap,
+class _ProfileContent extends StatelessWidget {
+  const _ProfileContent({
+    required this.profile,
+    required this.uid,
+    required this.isMe,
+    required this.ref,
   });
+
+  final Profile profile;
+  final String uid;
+  final bool isMe;
+  final WidgetRef ref;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = kAvatarIcons.firstWhere(
+      (a) => a.id == profile.avatarId,
+      orElse: () => kAvatarIcons.first,
+    );
+    return ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        if (!isMe)
+          Container(
+            color: AppColors.background,
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+            child: Row(
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.arrow_back, color: Colors.black),
+                  onPressed: () => context.pop(),
+                ),
+              ],
+            ),
+          )
+        else
+          const AppBrandHeader(),
+        const SizedBox(height: 0),
+        _HeroSection(
+          profile: profile,
+          icon: icon.icon,
+          isMe: isMe,
+          onSignOut: () async {
+            await ref.read(authRepositoryProvider).signOut();
+            if (context.mounted) {
+              context.go(AppRoutes.login);
+            }
+          },
+        ),
+        const SizedBox(height: 26),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: _ImpactCard(uid: uid),
+        ),
+        const SizedBox(height: 32),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: _BadgesSection(profile: profile, uid: uid),
+        ),
+        const SizedBox(height: 32),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: _ReviewsSection(uid: uid, ratingCount: profile.ratingCount),
+        ),
+        const SizedBox(height: 32),
+      ],
+    );
+  }
+}
+
+class _HeroSection extends StatelessWidget {
+  const _HeroSection({
+    required this.profile,
+    required this.icon,
+    required this.isMe,
+    required this.onSignOut,
+  });
+
+  final Profile profile;
   final IconData icon;
+  final bool isMe;
+  final VoidCallback onSignOut;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: _kHeroBg,
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(40),
+          bottomRight: Radius.circular(40),
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(24, 48, 24, 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 100,
+                height: 100,
+                decoration: BoxDecoration(
+                  color: _kAvatarBg,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: _kAvatarBorder, width: 2),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x1A000000),
+                      offset: Offset(0, 10),
+                      blurRadius: 15,
+                      spreadRadius: -3,
+                    ),
+                  ],
+                ),
+                alignment: Alignment.center,
+                child: Icon(icon, size: 56, color: _kAvatarBorder),
+              ),
+              const SizedBox(width: 24),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      profile.displayName.isEmpty ? 'You' : profile.displayName,
+                      style: GoogleFonts.libreCaslonText(
+                        fontSize: 32,
+                        height: 36 / 32,
+                        letterSpacing: -0.8,
+                        color: Colors.white,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (profile.email.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          profile.email,
+                          style: GoogleFonts.libreCaslonText(
+                            fontSize: 14,
+                            color: Colors.white,
+                            decoration: TextDecoration.underline,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (profile.bio.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text(
+              'Bio',
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                height: 20 / 14,
+                letterSpacing: -0.8,
+                color: Colors.white,
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              profile.bio,
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                height: 22 / 14,
+                letterSpacing: -0.8,
+                color: Colors.white,
+              ),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+          if (isMe) ...[
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: _HeroButton(
+                    label: 'Edit',
+                    onTap: () => context.push(AppRoutes.profileEdit),
+                  ),
+                ),
+                const SizedBox(width: 21),
+                Expanded(
+                  child: _HeroButton(label: 'Sign out', onTap: onSignOut),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _HeroButton extends StatelessWidget {
+  const _HeroButton({required this.label, required this.onTap});
   final String label;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.surface,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: AppColors.border),
-        borderRadius: BorderRadius.circular(12),
-      ),
+      color: _kEditButtonBg,
+      borderRadius: BorderRadius.circular(8),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         onTap: onTap,
+        child: Container(
+          height: 40,
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: GoogleFonts.inter(
+              fontSize: 14,
+              height: 28 / 14,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ImpactCard extends ConsumerWidget {
+  const _ImpactCard({required this.uid});
+  final String uid;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final eco = ref.watch(ecoForUidProvider(uid)).asData?.value;
+    final co2 = eco?.co2SavedKg ?? 0;
+    final itemsSaved = eco?.itemsSavedCount ?? 0;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: ChatColors.cardBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _kCardBorder),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0D032416),
+            offset: Offset(0, 4),
+            blurRadius: 10,
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(33),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.eco, size: 40, color: _kAvatarBorder),
+                const SizedBox(width: 16),
+                Text(
+                  'YOUR IMPACT THIS YEAR',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 14,
+                    height: 20 / 14,
+                    letterSpacing: 0.7,
+                    fontWeight: FontWeight.w600,
+                    color: ChatColors.label,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '${co2.toStringAsFixed(0)} kg',
+                  style: GoogleFonts.libreCaslonText(
+                    fontSize: 48,
+                    height: 1,
+                    color: _kImpactNumber,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Opacity(
+                    opacity: 0.6,
+                    child: Text(
+                      'CO₂e',
+                      style: GoogleFonts.libreCaslonText(
+                        fontSize: 16,
+                        color: ChatColors.label,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Container(height: 1, color: _kCardBorder),
+            const SizedBox(height: 25),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Items saved',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 16,
+                    height: 24 / 16,
+                    color: _kImpactNumber,
+                  ),
+                ),
+                Text(
+                  '$itemsSaved',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 16,
+                    height: 24 / 16,
+                    color: _kImpactNumber,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BadgesSection extends ConsumerWidget {
+  const _BadgesSection({required this.profile, required this.uid});
+  final Profile profile;
+  final String uid;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final eco = ref.watch(ecoForUidProvider(uid)).asData?.value;
+    final ctx = BadgeEvaluationCtx(
+      itemsSaved: eco?.itemsSavedCount ?? 0,
+      co2SavedKg: eco?.co2SavedKg ?? 0,
+      avgRating: profile.avgRating,
+      ratingCount: profile.ratingCount,
+      role: profile.role,
+      specialityCount: profile.specialities.length,
+      hasBio: profile.bio.trim().isNotEmpty,
+      hasDisplayName: profile.displayName.trim().isNotEmpty,
+      hasEmail: profile.email.trim().isNotEmpty,
+    );
+    // Show first 4 — prefer unlocked badges so user sees progress immediately,
+    // fill remaining slots with locked teasers.
+    // Sorted rarest-first: legendary > rare > common.
+    final unlocked =
+        kAllBadgesByRarity.where((b) => b.unlockedBy(ctx)).toList();
+    final locked =
+        kAllBadgesByRarity.where((b) => !b.unlockedBy(ctx)).toList();
+    final preview = <BadgeDef>[
+      ...unlocked.take(4),
+      ...locked.take(4 - unlocked.take(4).length),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'BADGES',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 16,
+                height: 24 / 16,
+                letterSpacing: 0.8,
+                color: ChatColors.label,
+              ),
+            ),
+            InkWell(
+              onTap: () {
+                final me = ref.read(authStateProvider).asData?.value;
+                final isMe = uid == me?.uid;
+                if (isMe) {
+                  context.push(AppRoutes.profileBadges);
+                } else {
+                  context.push('/profile/$uid/badges');
+                }
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 4,
+                  vertical: 4,
+                ),
+                child: Text(
+                  'View all',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 16,
+                    height: 24 / 16,
+                    color: _kViewAllLink,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: preview.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 16,
+            crossAxisSpacing: 16,
+            mainAxisExtent: 160,
+          ),
+          itemBuilder: (_, i) => _BadgeCard(
+            badge: preview[i],
+            unlocked: preview[i].unlockedBy(ctx),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _BadgeCard extends StatelessWidget {
+  const _BadgeCard({required this.badge, required this.unlocked});
+  final BadgeDef badge;
+  final bool unlocked;
+
+  @override
+  Widget build(BuildContext context) {
+    return Opacity(
+      opacity: unlocked ? 1 : 0.4,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: ChatColors.cardBg,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: _kCardBorder),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0D000000),
+              offset: Offset(0, 1),
+              blurRadius: 1,
+            ),
+          ],
+        ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          child: Row(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+          child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 18, color: AppColors.primary),
-              const SizedBox(width: 8),
+              Text(badge.emoji, style: const TextStyle(fontSize: 44)),
+              const SizedBox(height: 8),
               Text(
-                label,
-                style: AppTypography.bodyM.copyWith(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.w600,
+                badge.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 14,
+                  height: 20 / 14,
+                  color: unlocked ? _kImpactNumber : ChatColors.muted,
                 ),
               ),
             ],
@@ -209,241 +562,217 @@ class _PillAction extends StatelessWidget {
   }
 }
 
-class _IconRow extends StatelessWidget {
-  const _IconRow({required this.icon, required this.value});
-  final IconData icon;
-  final String value;
+class _ReviewsSection extends ConsumerWidget {
+  const _ReviewsSection({required this.uid, required this.ratingCount});
+  final String uid;
+  final int ratingCount;
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final reviews = ref.watch(ratingsForUidProvider(uid));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Icon(icon, size: 18, color: AppColors.textMuted),
-        const SizedBox(width: 8),
-        Flexible(
-          child: Text(
-            value,
-            style: AppTypography.bodyM.copyWith(color: AppColors.textMuted),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              'Reviews',
+              style: GoogleFonts.libreCaslonText(
+                fontSize: 24,
+                height: 32 / 24,
+                color: _kImpactNumber,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Opacity(
+              opacity: 0.6,
+              child: Text(
+                '$ratingCount',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 14,
+                  height: 20 / 14,
+                  letterSpacing: 0.14,
+                  fontWeight: FontWeight.w600,
+                  color: ChatColors.label,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        reviews.when(
+          loading: () => const Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: Center(child: CircularProgressIndicator()),
           ),
+          error: (e, _) => Text(friendlyError(e)),
+          data: (items) {
+            if (items.isEmpty) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Text(
+                  'No reviews yet.',
+                  style: AppTypography.bodyM,
+                  textAlign: TextAlign.center,
+                ),
+              );
+            }
+            return Column(
+              children: items
+                  .map((r) => Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: _ReviewCard(rating: r),
+                      ))
+                  .toList(),
+            );
+          },
         ),
       ],
     );
   }
 }
 
-class _SpecialityChipsView extends StatelessWidget {
-  const _SpecialityChipsView({required this.specialities});
-  final List<String> specialities;
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: 6,
-      runSpacing: 6,
-      children: specialities.map((id) {
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: AppColors.ecoGreen,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Text(
-            specialityLabel(id),
-            style: AppTypography.bodyS.copyWith(
-              color: AppColors.primary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        );
-      }).toList(),
-    );
-  }
-}
-
-class _BadgesRow extends ConsumerWidget {
-  const _BadgesRow({required this.profile, required this.uid});
-  final Profile profile;
-  final String uid;
+class _ReviewCard extends ConsumerWidget {
+  const _ReviewCard({required this.rating});
+  final Rating rating;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final eco = ref.watch(ecoForUidProvider(uid)).asData?.value;
-    final items = eco?.itemsSavedCount ?? 0;
-    final co2 = eco?.co2SavedKg ?? 0;
-    final isMech = profile.role == UserRole.mechanic;
-
-    // Stable order — locked + unlocked share the same slots so users see
-    // what's possible to earn, with greyed-out tiles for the rest.
-    final badges = <_Badge>[
-      _Badge(
-        emoji: '🌱',
-        label: 'First Save',
-        hint: 'Complete 1 item',
-        unlocked: items >= 1,
-      ),
-      _Badge(
-        emoji: '♻️',
-        label: 'Eco Hero',
-        hint: '100 kg CO₂',
-        unlocked: co2 >= 100,
-      ),
-      _Badge(
-        emoji: '⭐',
-        label: 'Top Rated',
-        hint: '4.5★ + 5 reviews',
-        unlocked: profile.avgRating >= 4.5 && profile.ratingCount >= 5,
-      ),
-      if (isMech)
-        _Badge(
-          emoji: '🔧',
-          label: 'Specialist',
-          hint: 'Pick a speciality',
-          unlocked: profile.specialities.isNotEmpty,
-        ),
-      _Badge(
-        emoji: '🤝',
-        label: 'Trusted Trader',
-        hint: '10 items',
-        unlocked: items >= 10,
-      ),
-    ];
-    return SizedBox(
-      height: 96,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: badges.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 10),
-        itemBuilder: (_, i) => badges[i],
-      ),
+    final df = DateFormat.MMMd();
+    final reviewer = ref.watch(profileByUidProvider(rating.fromUid)).asData?.value;
+    final reviewerName = (reviewer?.displayName.trim().isNotEmpty ?? false)
+        ? reviewer!.displayName
+        : 'Anonymous';
+    final avatar = kAvatarIcons.firstWhere(
+      (a) => a.id == (reviewer?.avatarId ?? ''),
+      orElse: () => kAvatarIcons.first,
     );
-  }
-}
-
-class _Badge extends StatelessWidget {
-  const _Badge({
-    required this.emoji,
-    required this.label,
-    required this.hint,
-    required this.unlocked,
-  });
-  final String emoji;
-  final String label;
-  final String hint;
-  final bool unlocked;
-
-  @override
-  Widget build(BuildContext context) {
-    final textColor = unlocked ? AppColors.primary : AppColors.textMuted;
-    return Container(
-      width: 100,
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: unlocked ? AppColors.surface : AppColors.surfaceAlt,
+        color: ChatColors.cardBg,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
-      ),
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Opacity(
-            opacity: unlocked ? 1.0 : 0.35,
-            child: Text(emoji, style: const TextStyle(fontSize: 26)),
+        border: Border.all(color: const Color(0xFFF1EEE3)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0D032416),
+            offset: Offset(0, 4),
+            blurRadius: 10,
           ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: AppTypography.bodyS.copyWith(
-              color: textColor,
-              fontWeight: FontWeight.w600,
-            ),
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          if (!unlocked) ...[
-            const SizedBox(height: 2),
-            Text(
-              hint,
-              style: AppTypography.bodyS.copyWith(
-                color: AppColors.textMuted,
-                fontSize: 10,
-              ),
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
         ],
       ),
-    );
-  }
-}
-
-class _ReviewsList extends ConsumerWidget {
-  const _ReviewsList({required this.uid});
-  final String uid;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final reviews = ref.watch(ratingsForUidProvider(uid));
-    return reviews.when(
-      loading: () => const Padding(
-        padding: EdgeInsets.symmetric(vertical: 16),
-        child: Center(child: CircularProgressIndicator()),
-      ),
-      error: (e, _) => Text('Couldn\'t load reviews: $e'),
-      data: (items) {
-        if (items.isEmpty) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: Text(
-              'No reviews yet.',
-              style: AppTypography.bodyM,
-              textAlign: TextAlign.center,
-            ),
-          );
-        }
-        final df = DateFormat.yMMMd();
-        return Column(
-          children: items.map((r) {
-            return Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+      child: Padding(
+        padding: const EdgeInsets.all(17),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFD4E7D7),
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(
+                    avatar.icon,
+                    size: 20,
+                    color: _kAvatarBorder,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      for (var i = 0; i < 5; i++)
-                        Icon(
-                          i < r.stars ? Icons.star : Icons.star_border,
-                          size: 16,
-                          color: AppColors.accent,
+                      Text(
+                        reviewerName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 14,
+                          height: 20 / 14,
+                          letterSpacing: 0.14,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF1C1C15),
                         ),
-                      const Spacer(),
-                      Text(df.format(r.createdAt), style: AppTypography.bodyS),
+                      ),
+                      Row(
+                        children: [
+                          for (var i = 0; i < 5; i++)
+                            Icon(
+                              i < rating.stars ? Icons.star : Icons.star_border,
+                              size: 13,
+                              color: const Color(0xFFC4A000),
+                            ),
+                          const SizedBox(width: 8),
+                          Text(
+                            df.format(rating.createdAt),
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 12,
+                              height: 16 / 12,
+                              color: ChatColors.label,
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
-                  if (r.comment.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Text(r.comment, style: AppTypography.bodyM),
-                  ],
+                ),
+              ],
+            ),
+            if (rating.comment.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                rating.comment,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 16,
+                  height: 26 / 16,
+                  color: const Color(0xFF1C1C15),
+                ),
+              ),
+            ],
+            if (rating.tags.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final tag in rating.tags) _ReviewTag(ratingTagLabel(tag)),
                 ],
               ),
-            );
-          }).toList(),
-        );
-      },
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
+
+class _ReviewTag extends StatelessWidget {
+  const _ReviewTag(this.label);
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF7F4E9),
+        borderRadius: BorderRadius.circular(9999),
+      ),
+      child: Text(
+        label,
+        style: GoogleFonts.plusJakartaSans(
+          fontSize: 12,
+          height: 16 / 12,
+          fontWeight: FontWeight.w700,
+          color: const Color(0xFF424843),
+        ),
+      ),
+    );
+  }
+}
+

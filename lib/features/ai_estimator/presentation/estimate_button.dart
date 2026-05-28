@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/feature_flags.dart';
+import '../../../core/errors/error_messages.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
@@ -65,7 +66,7 @@ class _EstimateButtonState extends ConsumerState<EstimateButton> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'Estimate failed: $e';
+        _error = friendlyError(e);
       });
     }
   }

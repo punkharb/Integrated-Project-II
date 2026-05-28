@@ -35,13 +35,18 @@ class ProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isRepair = kind == ProductKind.repair;
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(24),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: AppColors.cardShadow,
+      ),
+      child: Material(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(
@@ -115,6 +120,8 @@ class ProductCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: AppTypography.bodyL.copyWith(
                             fontWeight: FontWeight.w600,
                             color: AppColors.primary,
@@ -152,11 +159,15 @@ class ProductCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        authorName,
-                        style: AppTypography.bodyS.copyWith(
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.textMuted,
+                      Flexible(
+                        child: Text(
+                          authorName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.bodyS.copyWith(
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.textMuted,
+                          ),
                         ),
                       ),
                       if (authorRating != null) ...[
@@ -185,7 +196,8 @@ class ProductCard extends StatelessWidget {
                 ],
               ),
             ),
-          ],
+            ],
+          ),
         ),
       ),
     );

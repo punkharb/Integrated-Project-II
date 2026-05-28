@@ -16,6 +16,7 @@ import '../../features/chat/presentation/chat_detail_screen.dart';
 import '../../features/chat/presentation/chat_list_screen.dart';
 import '../../features/eco/presentation/leaderboard_screen.dart';
 import '../../features/jobs/presentation/job_confirm_screen.dart';
+import '../../features/profile/presentation/badges_screen.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/reports/presentation/report_sheets.dart';
@@ -114,6 +115,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.profileEdit,
         builder: (_, _) => const EditProfileScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.profileBadges,
+        builder: (_, _) => const BadgesScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.profileBadgesOther,
+        builder: (_, state) =>
+            BadgesScreen(uidOverride: state.pathParameters['uid']),
       ),
       GoRoute(
         path: AppRoutes.profileOther,

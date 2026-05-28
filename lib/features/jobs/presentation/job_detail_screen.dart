@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/errors/error_messages.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../auth/presentation/auth_providers.dart';
+import '../../chat/data/chat_firestore_datasource.dart';
 import '../../posts/presentation/post_providers.dart';
 import '../domain/job.dart';
 import '../domain/job_status.dart';
@@ -82,13 +85,15 @@ class JobDetailScreen extends ConsumerWidget {
               const SizedBox(height: AppSpacing.l),
               SecondaryButton(
                 label: 'Open chat',
-                onPressed: () => context.push('/chat/${j.postId}'),
+                onPressed: () => context.push(
+                  '/chat/${ChatFirestoreDatasource.pairChatId(j.customerUid, j.mechanicUid)}',
+                ),
               ),
             ],
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('$e')),
+        error: (e, _) => Center(child: Text(friendlyError(e))),
       ),
     );
   }

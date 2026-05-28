@@ -128,17 +128,22 @@ class _ReportFlowState extends ConsumerState<ReportFlow> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'What happened?',
-                style: GoogleFonts.instrumentSerif(
-                  fontSize: 36,
-                  height: 38 / 36,
-                  color: Colors.black,
+                'Report a problem',
+                style: GoogleFonts.inter(
+                  fontSize: 24,
+                  height: 32 / 24,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF032416),
                 ),
               ),
               const SizedBox(height: 8),
               Text(
-                'Pick a reason. You can add details next.',
-                style: AppTypography.bodyM,
+                "Reports are reviewed by humans within 24 hours. The other party isn't notified.",
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 16,
+                  height: 26 / 16,
+                  color: const Color(0xFF424843),
+                ),
               ),
               const SizedBox(height: 24),
               for (final r in ReportReason.values) ...[
@@ -294,38 +299,60 @@ class _ReasonTile extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  IconData get _icon => switch (reason) {
+        ReportReason.scam => Icons.warning_amber_rounded,
+        ReportReason.notAsDescribed => Icons.search_off,
+        ReportReason.harassment => Icons.shield_outlined,
+        ReportReason.unsafe => Icons.local_fire_department_outlined,
+        ReportReason.spam => Icons.notifications_off_outlined,
+        ReportReason.other => Icons.more_horiz,
+      };
+
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? AppColors.ecoGreen : AppColors.surface,
+      color: const Color(0xFFFFFFFF),
       shape: RoundedRectangleBorder(
         side: BorderSide(
-          color: selected ? AppColors.primary : AppColors.border,
+          color: selected ? AppColors.primary : const Color(0xFFE5E2D8),
           width: selected ? 2 : 1,
         ),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(18),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(18),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 17),
           child: Row(
             children: [
-              Icon(
-                selected
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_unchecked,
-                color: selected ? AppColors.primary : AppColors.textMuted,
-                size: 20,
-              ),
-              const SizedBox(width: 12),
-              Text(
-                reason.label,
-                style: AppTypography.bodyL.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.primary,
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: const Color(0x4DFFDBCF), // rgba(255,219,207,0.3)
+                  shape: BoxShape.circle,
                 ),
+                alignment: Alignment.center,
+                child: Icon(_icon, size: 20, color: AppColors.primary),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  reason.label,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 14,
+                    height: 20 / 14,
+                    letterSpacing: 0.14,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF1C1C15),
+                  ),
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right,
+                size: 18,
+                color: Color(0xFFC1C8C2),
               ),
             ],
           ),
