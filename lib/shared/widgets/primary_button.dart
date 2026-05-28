@@ -28,10 +28,10 @@ class PrimaryButton extends StatelessWidget {
         width: expand ? double.infinity : null,
         decoration: BoxDecoration(
           color: onPressed == null
-              ? AppColors.accent.withValues(alpha: 0.5)
+              ? const Color(0xFFC1C8C2)
               : AppColors.accent,
           borderRadius: BorderRadius.circular(AppRadius.l),
-          boxShadow: AppColors.fabShadow,
+          boxShadow: onPressed == null ? null : AppColors.fabShadow,
         ),
         child: Material(
           color: Colors.transparent,

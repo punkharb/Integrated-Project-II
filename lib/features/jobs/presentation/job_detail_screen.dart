@@ -9,6 +9,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../auth/presentation/auth_providers.dart';
+import '../../chat/data/chat_firestore_datasource.dart';
 import '../../posts/presentation/post_providers.dart';
 import '../domain/job.dart';
 import '../domain/job_status.dart';
@@ -84,7 +85,9 @@ class JobDetailScreen extends ConsumerWidget {
               const SizedBox(height: AppSpacing.l),
               SecondaryButton(
                 label: 'Open chat',
-                onPressed: () => context.push('/chat/${j.postId}'),
+                onPressed: () => context.push(
+                  '/chat/${ChatFirestoreDatasource.pairChatId(j.customerUid, j.mechanicUid)}',
+                ),
               ),
             ],
           );
