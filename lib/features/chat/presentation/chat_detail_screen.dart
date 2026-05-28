@@ -7,6 +7,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/errors/error_messages.dart';
+
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
@@ -255,7 +257,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: 'Upload failed: $e',
+        message: friendlyError(e),
         kind: AppSnackKind.error,
       );
     } finally {
@@ -915,7 +917,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
           Expanded(
             child: messages.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text('$e')),
+              error: (e, _) => Center(child: Text(friendlyError(e))),
               data: (items) {
                 final visible = _applySearch(items, searchQuery);
                 return ListView.builder(

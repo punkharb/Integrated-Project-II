@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dartz/dartz.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../../../core/errors/error_messages.dart';
 import '../domain/auth_repository.dart';
 import '../domain/user_role.dart';
 
@@ -74,9 +75,9 @@ class AuthRepositoryImpl implements AuthRepository {
         ),
       );
     } on FirebaseAuthException catch (e) {
-      return Left(Failure(e.message ?? 'Sign-in failed'));
+      return Left(Failure(friendlyAuthError(e)));
     } catch (e) {
-      return Left(Failure(e.toString()));
+      return Left(Failure(friendlyError(e)));
     }
   }
 
@@ -112,9 +113,9 @@ class AuthRepositoryImpl implements AuthRepository {
         ),
       );
     } on FirebaseAuthException catch (e) {
-      return Left(Failure(e.message ?? 'Sign-up failed'));
+      return Left(Failure(friendlyAuthError(e)));
     } catch (e) {
-      return Left(Failure(e.toString()));
+      return Left(Failure(friendlyError(e)));
     }
   }
 
@@ -124,7 +125,7 @@ class AuthRepositoryImpl implements AuthRepository {
       await _auth.signOut();
       return const Right(unit);
     } catch (e) {
-      return Left(Failure(e.toString()));
+      return Left(Failure(friendlyError(e)));
     }
   }
 
@@ -150,9 +151,9 @@ class AuthRepositoryImpl implements AuthRepository {
       await user.updatePassword(newPassword);
       return const Right(unit);
     } on FirebaseAuthException catch (e) {
-      return Left(Failure(e.message ?? 'Password update failed'));
+      return Left(Failure(friendlyAuthError(e)));
     } catch (e) {
-      return Left(Failure(e.toString()));
+      return Left(Failure(friendlyError(e)));
     }
   }
 }

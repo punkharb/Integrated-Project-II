@@ -1,5 +1,7 @@
 import 'package:dartz/dartz.dart';
 
+import '../../../core/errors/error_messages.dart';
+
 import '../../auth/domain/auth_repository.dart' show Failure;
 import '../domain/profile.dart';
 import '../domain/profile_repository.dart';
@@ -34,7 +36,7 @@ class ProfileRepositoryImpl implements ProfileRepository {
       );
       return const Right(unit);
     } catch (e) {
-      return Left(Failure(e.toString()));
+      return Left(Failure(friendlyError(e)));
     }
   }
 }

@@ -1,5 +1,7 @@
 import 'package:dartz/dartz.dart';
 
+import '../../../core/errors/error_messages.dart';
+
 import '../../auth/domain/auth_repository.dart' show Failure;
 import '../domain/chat.dart';
 import '../domain/chat_repository.dart';
@@ -44,7 +46,7 @@ class ChatRepositoryImpl implements ChatRepository {
       );
       return const Right(unit);
     } catch (e) {
-      return Left(Failure(e.toString()));
+      return Left(Failure(friendlyError(e)));
     }
   }
 
@@ -54,7 +56,7 @@ class ChatRepositoryImpl implements ChatRepository {
       await _ds.clearMessages(chatId);
       return const Right(unit);
     } catch (e) {
-      return Left(Failure(e.toString()));
+      return Left(Failure(friendlyError(e)));
     }
   }
 
@@ -64,7 +66,7 @@ class ChatRepositoryImpl implements ChatRepository {
       await _ds.deleteChat(chatId);
       return const Right(unit);
     } catch (e) {
-      return Left(Failure(e.toString()));
+      return Left(Failure(friendlyError(e)));
     }
   }
 
@@ -82,7 +84,7 @@ class ChatRepositoryImpl implements ChatRepository {
       );
       return const Right(unit);
     } catch (e) {
-      return Left(Failure(e.toString()));
+      return Left(Failure(friendlyError(e)));
     }
   }
 
@@ -95,7 +97,7 @@ class ChatRepositoryImpl implements ChatRepository {
       await _ds.deleteMessage(chatId: chatId, messageId: messageId);
       return const Right(unit);
     } catch (e) {
-      return Left(Failure(e.toString()));
+      return Left(Failure(friendlyError(e)));
     }
   }
 
@@ -130,7 +132,7 @@ class ChatRepositoryImpl implements ChatRepository {
       );
       return Right(chat);
     } catch (e) {
-      return Left(Failure(e.toString()));
+      return Left(Failure(friendlyError(e)));
     }
   }
 }
