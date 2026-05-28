@@ -120,6 +120,8 @@ class ProductCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: AppTypography.bodyL.copyWith(
                             fontWeight: FontWeight.w600,
                             color: AppColors.primary,
@@ -157,11 +159,15 @@ class ProductCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        authorName,
-                        style: AppTypography.bodyS.copyWith(
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.textMuted,
+                      Flexible(
+                        child: Text(
+                          authorName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.bodyS.copyWith(
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.textMuted,
+                          ),
                         ),
                       ),
                       if (authorRating != null) ...[

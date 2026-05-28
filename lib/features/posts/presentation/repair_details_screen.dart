@@ -185,7 +185,7 @@ class RepairDetailsScreen extends ConsumerWidget {
     }
 
     debugPrint('rr navigating to /chat/${chat.id}');
-    context.go('/chat/${chat.id}');
+    context.push('/chat/${chat.id}');
   }
 
   Future<void> _showOverflow(
@@ -408,6 +408,8 @@ class RepairDetailsScreen extends ConsumerWidget {
                   children: [
                     Text(
                       p.title,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.instrumentSerif(
                         fontSize: 30,
                         height: 36 / 30,
