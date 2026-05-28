@@ -9,11 +9,11 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/chat_theme.dart';
 import '../../../shared/widgets/widgets.dart';
-import '../../auth/domain/user_role.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../eco/presentation/eco_controller.dart';
 import '../../ratings/domain/rating.dart';
 import '../../ratings/presentation/ratings_providers.dart';
+import '../domain/badges.dart';
 import '../domain/profile.dart';
 import 'profile_providers.dart';
 
@@ -427,30 +427,24 @@ class _BadgesSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final eco = ref.watch(ecoForUidProvider(uid)).asData?.value;
-    final items = eco?.itemsSavedCount ?? 0;
-    final co2 = eco?.co2SavedKg ?? 0;
-    final isMech = profile.role == UserRole.mechanic;
-    final badges = <_BadgeData>[
-      _BadgeData(
-        emoji: '🌱',
-        label: 'Early Adopter',
-        unlocked: items >= 1,
-      ),
-      _BadgeData(
-        emoji: '♻️',
-        label: 'Eco Warrior',
-        unlocked: co2 >= 100,
-      ),
-      _BadgeData(
-        emoji: '🤝',
-        label: 'Helper',
-        unlocked: profile.avgRating >= 4.5 && profile.ratingCount >= 5,
-      ),
-      _BadgeData(
-        emoji: isMech ? '🔧' : '⭐',
-        label: 'Locked',
-        unlocked: false,
-      ),
+    final ctx = BadgeEvaluationCtx(
+      itemsSaved: eco?.itemsSavedCount ?? 0,
+      co2SavedKg: eco?.co2SavedKg ?? 0,
+      avgRating: profile.avgRating,
+      ratingCount: profile.ratingCount,
+      role: profile.role,
+      specialityCount: profile.specialities.length,
+      hasBio: profile.bio.trim().isNotEmpty,
+      hasDisplayName: profile.displayName.trim().isNotEmpty,
+      hasEmail: profile.email.trim().isNotEmpty,
+    );
+    // Show first 4 — prefer unlocked badges so user sees progress immediately,
+    // fill remaining slots with locked teasers.
+    final unlocked = kAllBadges.where((b) => b.unlockedBy(ctx)).toList();
+    final locked = kAllBadges.where((b) => !b.unlockedBy(ctx)).toList();
+    final preview = <BadgeDef>[
+      ...unlocked.take(4),
+      ...locked.take(4 - unlocked.take(4).length),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -467,12 +461,21 @@ class _BadgesSection extends ConsumerWidget {
                 color: ChatColors.label,
               ),
             ),
-            Text(
-              'View all',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 16,
-                height: 24 / 16,
-                color: _kViewAllLink,
+            InkWell(
+              onTap: () => context.push(AppRoutes.profileBadges),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 4,
+                  vertical: 4,
+                ),
+                child: Text(
+                  'View all',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 16,
+                    height: 24 / 16,
+                    color: _kViewAllLink,
+                  ),
+                ),
               ),
             ),
           ],
@@ -481,39 +484,32 @@ class _BadgesSection extends ConsumerWidget {
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          itemCount: badges.length,
+          itemCount: preview.length,
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
             mainAxisSpacing: 16,
             crossAxisSpacing: 16,
             mainAxisExtent: 160,
           ),
-          itemBuilder: (_, i) => _BadgeCard(data: badges[i]),
+          itemBuilder: (_, i) => _BadgeCard(
+            badge: preview[i],
+            unlocked: preview[i].unlockedBy(ctx),
+          ),
         ),
       ],
     );
   }
 }
 
-class _BadgeData {
-  const _BadgeData({
-    required this.emoji,
-    required this.label,
-    required this.unlocked,
-  });
-  final String emoji;
-  final String label;
-  final bool unlocked;
-}
-
 class _BadgeCard extends StatelessWidget {
-  const _BadgeCard({required this.data});
-  final _BadgeData data;
+  const _BadgeCard({required this.badge, required this.unlocked});
+  final BadgeDef badge;
+  final bool unlocked;
 
   @override
   Widget build(BuildContext context) {
     return Opacity(
-      opacity: data.unlocked ? 1 : 0.4,
+      opacity: unlocked ? 1 : 0.4,
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: ChatColors.cardBg,
@@ -532,17 +528,17 @@ class _BadgeCard extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(data.emoji, style: const TextStyle(fontSize: 44)),
+              Text(badge.emoji, style: const TextStyle(fontSize: 44)),
               const SizedBox(height: 8),
               Text(
-                data.label,
+                badge.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 14,
                   height: 20 / 14,
-                  color: data.unlocked ? _kImpactNumber : ChatColors.muted,
+                  color: unlocked ? _kImpactNumber : ChatColors.muted,
                 ),
               ),
             ],
