@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../eco/domain/eco_impact.dart';
 import '../domain/user_role.dart';
 import 'onboarding_controller.dart';
 
@@ -105,6 +106,15 @@ class RolePickerScreen extends ConsumerWidget {
                       selected: selected == UserRole.mechanic,
                       onTap: () => pick(UserRole.mechanic),
                     ),
+                    if (selected == UserRole.mechanic) ...[
+                      const SizedBox(height: 24),
+                      _SpecialitiesPicker(
+                        picked: draft.specialities,
+                        onToggle: (id) => ref
+                            .read(onboardingControllerProvider.notifier)
+                            .toggleSpeciality(id),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -335,6 +345,88 @@ class _ContinueCta extends StatelessWidget {
                   color: AppColors.primaryOn,
                 ),
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SpecialitiesPicker extends StatelessWidget {
+  const _SpecialitiesPicker({required this.picked, required this.onToggle});
+  final Set<String> picked;
+  final void Function(String id) onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'What do you fix?',
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 14,
+            height: 20 / 14,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.7,
+            color: const Color(0xFF1C1C15),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Pick one or more — customers find you by speciality.',
+          style: AppTypography.bodyS,
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final s in kMechanicSpecialityCatalog)
+              _SpecialityChip(
+                label: s['label']!,
+                selected: picked.contains(s['id']),
+                onTap: () => onToggle(s['id']!),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _SpecialityChip extends StatelessWidget {
+  const _SpecialityChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? AppColors.primary : AppColors.surface,
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: selected ? AppColors.primary : const Color(0xFFE5E7EB),
+        ),
+      ),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Text(
+            label,
+            style: GoogleFonts.inter(
+              fontSize: 12,
+              height: 16 / 12,
+              fontWeight: FontWeight.w600,
+              color: selected ? AppColors.primaryOn : AppColors.textPrimary,
             ),
           ),
         ),
