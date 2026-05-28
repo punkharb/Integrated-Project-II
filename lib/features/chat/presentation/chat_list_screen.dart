@@ -43,8 +43,6 @@ class ChatListScreen extends ConsumerWidget {
         bottom: false,
         child: Column(
           children: [
-            // Figma 35:2405 — top app bar: bg #F4EFE2, h-64, DM Serif Display
-            // 36/28 black "Chat" at left-22 top-18.
             Container(
               color: AppColors.background,
               height: 64,

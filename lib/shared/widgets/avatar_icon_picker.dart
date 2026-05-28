@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 
-// Figma 35:546-580 profile icon selection palette.
 const _kAvatarSelectedBg = Color(0xFFD9E6D5);
 const _kAvatarSelectedBorder = Color(0xFF244535);
 const _kAvatarUnselectedBorder = Color(0xFFE5E7EB);

@@ -305,11 +305,6 @@ class _ReasonTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Figma 35:2213-2253 — Reasons render as flat white cards with a
-    // soft-peach icon container + chevron. Selection highlight is a
-    // 2px primary border (Figma uses the selected state for the
-    // detail step rather than the picker, but we keep visible
-    // selection here so the user can confirm before tapping Next).
     return Material(
       color: const Color(0xFFFFFFFF),
       shape: RoundedRectangleBorder(

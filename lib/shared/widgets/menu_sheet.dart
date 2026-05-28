@@ -92,9 +92,6 @@ class _MenuBody extends ConsumerWidget {
     String label,
     String route,
   ) {
-    // Figma 35:2360 menu cell — white bg, 18 radius, bottom border #E5E2D8,
-    // pt-16 pb-17, Plus Jakarta SemiBold 14/20 0.14 #1C1C15, trailing
-    // chevron 12 px.
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Material(

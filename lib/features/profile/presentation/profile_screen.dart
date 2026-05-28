@@ -16,7 +16,6 @@ import '../../ratings/presentation/ratings_providers.dart';
 import '../domain/profile.dart';
 import 'profile_providers.dart';
 
-// Figma 35:2489 — profile-screen-specific tokens.
 const _kHeroBg = Color(0xFF1A3A2A);
 const _kAvatarBg = Color(0xFFD9E6D5);
 const _kAvatarBorder = Color(0xFF244535);
@@ -241,9 +240,6 @@ class _HeroSection extends StatelessWidget {
           ),
           if (profile.bio.isNotEmpty) ...[
             const SizedBox(height: 16),
-            // Figma 35:2509-2510 — "Bio" label line + content, both Inter 14
-            // white tracking -0.8. Figma uses leading-40 for both lines but
-            // that wastes vertical space on long bios — use 20/22 leading.
             Text(
               'Bio',
               style: GoogleFonts.inter(
@@ -329,9 +325,6 @@ class _ImpactCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final eco = ref.watch(ecoForUidProvider(uid)).asData?.value;
     final co2 = eco?.co2SavedKg ?? 0;
-    // Figma "Resold" stat uses kg saved on sell-completed posts; we don't
-    // track that split yet — show items-saved instead so the row stays
-    // meaningful.
     final itemsSaved = eco?.itemsSavedCount ?? 0;
     return DecoratedBox(
       decoration: BoxDecoration(

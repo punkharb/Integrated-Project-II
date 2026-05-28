@@ -966,8 +966,6 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
             child: Container(
               decoration: const BoxDecoration(color: ChatColors.cardBg),
               padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
-              // Figma 35:2188 — pill input bg #F4EFE2, border #C1C8C2,
-              // drop-shadow 0px 1px 1px rgba(0,0,0,0.05), px-17 py-9.
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: ChatColors.inputBg,
@@ -1261,8 +1259,6 @@ class _MessageBubble extends StatelessWidget {
                     ? const EdgeInsets.all(4)
                     : const EdgeInsets.fromLTRB(16, 12, 16, 12),
                 decoration: BoxDecoration(
-                  // Figma 35:2169 / 35:2174 — incoming bubble bg #E5E2D8
-                  // (no shadow), outgoing bubble bg #032416, no shadow.
                   color: mine
                       ? ChatColors.outgoingBubble
                       : ChatColors.incomingBubble,
@@ -1467,9 +1463,6 @@ class _ChatHeader extends ConsumerWidget implements PreferredSizeWidget {
     final rating = profile != null && profile.ratingCount > 0
         ? profile.avgRating
         : null;
-    // Figma 35:2131: white top bar, px-24 py-8, name Plus Jakarta SemiBold
-    // 14/20 letter-spacing 0.14, rating Bold 12/16 #984627, round avatar 56
-    // bg #F4EFE2 + 1px border #E5E7EB.
     return Container(
       color: ChatColors.cardBg,
       height: 64,

@@ -38,9 +38,6 @@ class _CustomerNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Figma spec: container white, px-32 py-13, FAB outer ring 75 (bg
-    // canvas background), inner FAB 50 (accent), positioned -18 above the
-    // bar top. Two tab groups split by ~100px gap straddling the FAB.
     return SafeArea(
       top: false,
       child: SizedBox(
@@ -54,38 +51,49 @@ class _CustomerNav extends StatelessWidget {
                 decoration: const BoxDecoration(color: AppColors.surface),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 32,
+                    horizontal: 16,
                     vertical: 13,
                   ),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      _NavItem(
-                        icon: Icons.search,
-                        label: 'Feed',
-                        active: current == RefixTab.feed,
-                        onTap: () => onTap(RefixTab.feed),
+                      Expanded(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            _NavItem(
+                              icon: Icons.search,
+                              label: 'Feed',
+                              active: current == RefixTab.feed,
+                              onTap: () => onTap(RefixTab.feed),
+                            ),
+                            _NavItem(
+                              icon: Icons.chat_bubble_outline,
+                              label: 'Chats',
+                              active: current == RefixTab.chats,
+                              onTap: () => onTap(RefixTab.chats),
+                            ),
+                          ],
+                        ),
                       ),
-                      const SizedBox(width: 24),
-                      _NavItem(
-                        icon: Icons.chat_bubble_outline,
-                        label: 'Chats',
-                        active: current == RefixTab.chats,
-                        onTap: () => onTap(RefixTab.chats),
-                      ),
-                      const SizedBox(width: 100),
-                      _NavItem(
-                        icon: Icons.leaderboard_outlined,
-                        label: 'Leaderboard',
-                        active: current == RefixTab.leaderboard,
-                        onTap: () => onTap(RefixTab.leaderboard),
-                      ),
-                      const SizedBox(width: 24),
-                      _NavItem(
-                        icon: Icons.person_outline,
-                        label: 'Profile',
-                        active: current == RefixTab.profile,
-                        onTap: () => onTap(RefixTab.profile),
+                      const SizedBox(width: 75),
+                      Expanded(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            _NavItem(
+                              icon: Icons.leaderboard_outlined,
+                              label: 'Leaderboard',
+                              active: current == RefixTab.leaderboard,
+                              onTap: () => onTap(RefixTab.leaderboard),
+                            ),
+                            _NavItem(
+                              icon: Icons.person_outline,
+                              label: 'Profile',
+                              active: current == RefixTab.profile,
+                              onTap: () => onTap(RefixTab.profile),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -205,8 +213,6 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Figma spec: tab item w-50 col gap-4, icon 24, label Inter 10/15
-    // active w700 #1a3a2a / inactive w500 #6b7280.
     final color = active ? AppColors.primary : AppColors.textMuted;
     return Semantics(
       button: true,

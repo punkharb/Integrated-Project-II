@@ -10,9 +10,6 @@ class PinDots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Figma spec (35:943): 6 circles, size 16, gap 12 (12px pl on each from
-    // 2nd onward), border #9ca3af opacity 0.4 width 1, no fill by default.
-    // Filled circles use AppColors.primary for clear progress.
     return Semantics(
       label: 'PIN $filled of $length entered',
       child: Row(

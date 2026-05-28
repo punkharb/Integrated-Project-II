@@ -5,10 +5,6 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 
-// Figma profile-setup form constants (35:582-617):
-//   Label  : Inter Bold 11/16.5 letter-spacing 0.55 UPPERCASE #7B8173
-//   Input  : white bg, border #E5E7EB, radius 12, px-17 py-15,
-//            Inter Regular 18/28 #1A1A1A
 const _kLabelColor = Color(0xFF7B8173);
 const _kInputBorder = Color(0xFFE5E7EB);
 

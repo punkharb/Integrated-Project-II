@@ -10,8 +10,6 @@ import '../../../shared/widgets/back_arrow_button.dart';
 import '../../../shared/widgets/labeled_text_field.dart';
 import 'onboarding_controller.dart';
 
-// Figma 35:620 — Done button uses #C36640 (warmer than accent) + larger
-// drop shadow than the rest of the app's accent buttons.
 const _kDoneButtonBg = Color(0xFFC36640);
 const _kSubtitleColor = Color(0xFF7B8173);
 

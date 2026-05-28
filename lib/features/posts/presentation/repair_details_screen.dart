@@ -678,8 +678,6 @@ class _ActionBar extends StatelessWidget {
         post.status == PostStatus.inProgress;
     if (!showAccept && !showChat) return const SizedBox.shrink();
     final acceptLabel = isSell ? 'Buy it' : 'Request repair';
-    // Figma 35:3049: backdrop-blur, white-80 bg, border-t #f3f4f6, pt-17
-    // pb-16 px-24. Button bg #244535, h-56, radius 16, Inter Bold 18/28.
     const buttonBg = Color(0xFF244535);
     final buttonStyle = GoogleFonts.inter(
       fontSize: 18,

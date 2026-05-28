@@ -9,8 +9,6 @@ import '../../../core/theme/app_typography.dart';
 import '../domain/user_role.dart';
 import 'onboarding_controller.dart';
 
-// Figma role-picker constants (kept local — these are screen-specific tints
-// the rest of the app does not use).
 const _kHeadingColor = Color(0xFF002B41); // role card title
 const _kIconContainerBg = Color(0xFFF7F5EE); // icon tile bg
 const _kRadioBorderInactive = Color(0xFFF4EFE2); // matches canvas (subtle)

@@ -14,7 +14,6 @@ import '../../auth/presentation/auth_providers.dart';
 import '../../profile/presentation/profile_providers.dart';
 import '../domain/eco_impact.dart';
 
-// Figma 35:2657 leaderboard tokens (screen-local).
 const _kRank1Accent = Color(0xFFFD9670);
 const _kRank1Number = Color(0xFF752D0F);
 const _kRank2Avatar = Color(0xFFFFDBCF);

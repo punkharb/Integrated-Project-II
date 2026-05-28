@@ -111,8 +111,6 @@ class _StepProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Figma 35:939: active pill 32x4 black, inactive 16x4 #d1d5db opacity 0.5,
-    // 6px gap between.
     return Row(
       children: [
         for (var i = 0; i < count; i++) ...[

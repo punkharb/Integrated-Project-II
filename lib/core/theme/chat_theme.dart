@@ -3,10 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 
 /// Chat-surface color palette.
 ///
-/// Figma uses a distinct palette for Chat Detail / Chats List that is
-/// deliberately darker and more neutral than the core feed/posts palette.
-/// Keep these tokens scoped to chat widgets only — do not bleed into shared
-/// widgets.
 class ChatColors {
   ChatColors._();
 
