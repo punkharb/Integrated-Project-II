@@ -43,7 +43,7 @@ class BadgesScreen extends ConsumerWidget {
       hasDisplayName: profile?.displayName.trim().isNotEmpty ?? false,
       hasEmail: profile?.email.trim().isNotEmpty ?? false,
     );
-    final unlockedCount = kAllBadges.where((b) => b.unlockedBy(ctx)).length;
+    final unlockedCount = kAllBadgesByRarity.where((b) => b.unlockedBy(ctx)).length;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -67,7 +67,7 @@ class BadgesScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '$unlockedCount of ${kAllBadges.length} unlocked',
+                      '$unlockedCount of ${kAllBadgesByRarity.length} unlocked',
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 14,
                         height: 20 / 14,
@@ -80,7 +80,7 @@ class BadgesScreen extends ConsumerWidget {
                     GridView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      itemCount: kAllBadges.length,
+                      itemCount: kAllBadgesByRarity.length,
                       gridDelegate:
                           const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
@@ -89,7 +89,7 @@ class BadgesScreen extends ConsumerWidget {
                         mainAxisExtent: 190,
                       ),
                       itemBuilder: (_, i) {
-                        final b = kAllBadges[i];
+                        final b = kAllBadgesByRarity[i];
                         return _BadgeTile(
                           badge: b,
                           unlocked: b.unlockedBy(ctx),

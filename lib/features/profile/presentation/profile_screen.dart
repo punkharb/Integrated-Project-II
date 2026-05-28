@@ -442,8 +442,11 @@ class _BadgesSection extends ConsumerWidget {
     );
     // Show first 4 — prefer unlocked badges so user sees progress immediately,
     // fill remaining slots with locked teasers.
-    final unlocked = kAllBadges.where((b) => b.unlockedBy(ctx)).toList();
-    final locked = kAllBadges.where((b) => !b.unlockedBy(ctx)).toList();
+    // Sorted rarest-first: legendary > rare > common.
+    final unlocked =
+        kAllBadgesByRarity.where((b) => b.unlockedBy(ctx)).toList();
+    final locked =
+        kAllBadgesByRarity.where((b) => !b.unlockedBy(ctx)).toList();
     final preview = <BadgeDef>[
       ...unlocked.take(4),
       ...locked.take(4 - unlocked.take(4).length),

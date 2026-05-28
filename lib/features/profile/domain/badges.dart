@@ -218,5 +218,17 @@ final List<BadgeDef> kAllBadges = [
   ),
 ];
 
+/// Tier sort key — legendary first, rare next, common last.
+int _tierRank(BadgeTier t) => switch (t) {
+      BadgeTier.legendary => 0,
+      BadgeTier.rare => 1,
+      BadgeTier.common => 2,
+    };
+
+/// All badges sorted by tier (rarest first). Stable: badges within the
+/// same tier keep their declared order.
+List<BadgeDef> kAllBadgesByRarity =
+    [...kAllBadges]..sort((a, b) => _tierRank(a.tier) - _tierRank(b.tier));
+
 List<BadgeDef> unlockedBadges(BadgeEvaluationCtx ctx) =>
-    kAllBadges.where((b) => b.unlockedBy(ctx)).toList(growable: false);
+    kAllBadgesByRarity.where((b) => b.unlockedBy(ctx)).toList(growable: false);
