@@ -346,18 +346,19 @@ class RepairDetailsScreen extends ConsumerWidget {
                     Text(
                       p.title,
                       style: GoogleFonts.instrumentSerif(
-                        fontSize: 32,
-                        height: 36 / 32,
-                        color: const Color(0xFF1A3A2A),
+                        fontSize: 30,
+                        height: 36 / 30,
+                        color: const Color(0xFF111827),
                       ),
                     ),
                     const SizedBox(height: 16),
                     Text(
                       priceLabel,
-                      style: GoogleFonts.libreCaslonText(
-                        fontSize: 36,
-                        height: 44 / 36,
-                        color: const Color(0xFF032416),
+                      style: GoogleFonts.inter(
+                        fontSize: 24,
+                        height: 36 / 24,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF244535),
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -368,19 +369,20 @@ class RepairDetailsScreen extends ConsumerWidget {
                     Text(
                       'DESCRIPTION',
                       style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12,
+                        fontSize: 10,
+                        height: 15 / 10,
                         fontWeight: FontWeight.w700,
-                        letterSpacing: 0.6,
-                        color: const Color(0xFF424843),
+                        letterSpacing: 1,
+                        color: const Color(0xFF9CA3AF),
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 11.25),
                     Text(
                       p.description,
                       style: GoogleFonts.inter(
-                        fontSize: 16,
-                        height: 24 / 16,
-                        color: const Color(0xFF1C1C15),
+                        fontSize: 14,
+                        height: 22.75 / 14,
+                        color: const Color(0xFF374151),
                       ),
                     ),
                     const SizedBox(height: 24),
@@ -676,62 +678,90 @@ class _ActionBar extends StatelessWidget {
         post.status == PostStatus.inProgress;
     if (!showAccept && !showChat) return const SizedBox.shrink();
     final acceptLabel = isSell ? 'Buy it' : 'Request repair';
-    return Container(
-      color: AppColors.surface,
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 40),
-      child: Row(
-        children: [
-          if (showAccept)
-            Expanded(
-              child: SizedBox(
-                height: 58,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.accent,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  onPressed: () => requestRepair(ctx, ref, post),
-                  child: Text(
-                    acceptLabel,
-                    style: GoogleFonts.inter(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.accentOn,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          if (showChat && !showAccept)
-            Expanded(
-              child: SizedBox(
-                height: 58,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  onPressed: post.matchedMechanicUid == null
-                      ? null
-                      : () => ctx.push(
-                          '/chat/${ChatFirestoreDatasource.pairChatId(post.ownerUid, post.matchedMechanicUid!)}',
+    // Figma 35:3049: backdrop-blur, white-80 bg, border-t #f3f4f6, pt-17
+    // pb-16 px-24. Button bg #244535, h-56, radius 16, Inter Bold 18/28.
+    const buttonBg = Color(0xFF244535);
+    final buttonStyle = GoogleFonts.inter(
+      fontSize: 18,
+      height: 28 / 18,
+      fontWeight: FontWeight.w700,
+      color: Colors.white,
+    );
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: Color(0xCCFFFFFF), // rgba(255,255,255,0.8)
+        border: Border(top: BorderSide(color: Color(0xFFF3F4F6))),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 17, 24, 40),
+        child: Row(
+          children: [
+            if (showAccept)
+              Expanded(
+                child: SizedBox(
+                  height: 56,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: buttonBg,
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x1A000000),
+                          offset: Offset(0, 10),
+                          blurRadius: 15,
+                          spreadRadius: -3,
                         ),
-                  child: Text(
-                    'Open chat',
-                    style: GoogleFonts.inter(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primaryOn,
-                      fontSize: 14,
+                        BoxShadow(
+                          color: Color(0x1A000000),
+                          offset: Offset(0, 4),
+                          blurRadius: 6,
+                          spreadRadius: -4,
+                        ),
+                      ],
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(16),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () => requestRepair(ctx, ref, post),
+                        child: Center(
+                          child: Text(acceptLabel, style: buttonStyle),
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-        ],
+            if (showChat && !showAccept)
+              Expanded(
+                child: SizedBox(
+                  height: 56,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: buttonBg,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(16),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: post.matchedMechanicUid == null
+                            ? null
+                            : () => ctx.push(
+                                '/chat/${ChatFirestoreDatasource.pairChatId(post.ownerUid, post.matchedMechanicUid!)}',
+                              ),
+                        child: Center(
+                          child: Text('Open chat', style: buttonStyle),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
