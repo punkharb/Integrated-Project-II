@@ -494,65 +494,76 @@ class _RankRow extends ConsumerWidget {
       fontWeight: highlighted ? FontWeight.w700 : FontWeight.w400,
       color: highlighted ? _kHighlightText : _kCO2Color,
     );
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: highlighted ? _kHighlightBg : Colors.transparent,
+    return Material(
+      color: highlighted ? _kHighlightBg : Colors.transparent,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        boxShadow: highlighted
-            ? const [
-                BoxShadow(
-                  color: Color(0x0D000000),
-                  offset: Offset(0, 1),
-                  blurRadius: 1,
-                ),
-              ]
-            : null,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            SizedBox(width: 32, child: Text('$rank', style: numberStyle)),
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: _kPodiumAvatarBg,
-                shape: BoxShape.circle,
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x1A000000),
-                    offset: Offset(0, 10),
-                    blurRadius: 15,
-                    spreadRadius: -3,
-                  ),
-                ],
-              ),
-              alignment: Alignment.center,
-              child: Icon(avatar.icon, size: 22, color: const Color(0xFF244535)),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: RichText(
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                text: TextSpan(
-                  style: nameStyle,
-                  children: [
-                    TextSpan(text: entry.displayName),
-                    if (highlighted)
-                      TextSpan(
-                        text: ' — you',
-                        style: nameStyle.copyWith(
-                          color: nameStyle.color?.withValues(alpha: 0.7),
-                        ),
+        onTap: () => context.push('/profile/${entry.uid}'),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: highlighted
+                ? const [
+                    BoxShadow(
+                      color: Color(0x0D000000),
+                      offset: Offset(0, 1),
+                      blurRadius: 1,
+                    ),
+                  ]
+                : null,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                SizedBox(width: 32, child: Text('$rank', style: numberStyle)),
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: _kPodiumAvatarBg,
+                    shape: BoxShape.circle,
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x1A000000),
+                        offset: Offset(0, 10),
+                        blurRadius: 15,
+                        spreadRadius: -3,
                       ),
-                  ],
+                    ],
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(
+                    avatar.icon,
+                    size: 22,
+                    color: const Color(0xFF244535),
+                  ),
                 ),
-              ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: RichText(
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    text: TextSpan(
+                      style: nameStyle,
+                      children: [
+                        TextSpan(text: entry.displayName),
+                        if (highlighted)
+                          TextSpan(
+                            text: ' — you',
+                            style: nameStyle.copyWith(
+                              color: nameStyle.color?.withValues(alpha: 0.7),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                Text(co2Label, style: co2Style),
+              ],
             ),
-            Text(co2Label, style: co2Style),
-          ],
+          ),
         ),
       ),
     );

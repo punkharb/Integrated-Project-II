@@ -598,7 +598,7 @@ class _ReviewsSection extends ConsumerWidget {
             padding: EdgeInsets.symmetric(vertical: 16),
             child: Center(child: CircularProgressIndicator()),
           ),
-          error: (e, _) => Text("Couldn't load reviews: $e"),
+          error: (e, _) => Text(friendlyError(e)),
           data: (items) {
             if (items.isEmpty) {
               return Padding(

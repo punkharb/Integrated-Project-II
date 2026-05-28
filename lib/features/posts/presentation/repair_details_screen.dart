@@ -261,32 +261,7 @@ class RepairDetailsScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            size: 16,
-            color: AppColors.textPrimary,
-          ),
-          onPressed: () => context.pop(),
-        ),
-        actions: [
-          if (stream.asData?.value != null)
-            IconButton(
-              icon: const Icon(Icons.more_vert, color: AppColors.textPrimary),
-              onPressed: () => _showOverflow(
-                context,
-                ref,
-                stream.asData!.value!,
-                auth?.uid == stream.asData!.value!.ownerUid,
-              ),
-            ),
-          const SizedBox(width: 8),
-        ],
-      ),
+      extendBodyBehindAppBar: true,
       body: stream.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text(friendlyError(e))),
@@ -334,47 +309,100 @@ class RepairDetailsScreen extends ConsumerWidget {
                       ),
                     ),
                     if (p.photos.isNotEmpty) _PhotoGallery(photos: p.photos),
-                    Positioned(
-                      top: 16,
-                      left: 16,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.tagOverlay,
-                          borderRadius: BorderRadius.circular(9999),
-                        ),
+                    SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
                         child: Row(
-                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              isRepair ? Icons.build : Icons.sell,
-                              size: 10,
-                              color: isRepair
-                                  ? AppColors.accent
-                                  : AppColors.primary,
+                            _HeroIconButton(
+                              icon: Icons.arrow_back_ios_new,
+                              onTap: () => context.pop(),
                             ),
-                            const SizedBox(width: 4),
-                            Text(
-                              isRepair ? 'FOR REPAIR' : 'FOR SALE',
-                              style: AppTypography.tagPill.copyWith(
-                                color: isRepair
-                                    ? AppColors.accent
-                                    : AppColors.primary,
+                            const Spacer(),
+                            _HeroIconButton(
+                              icon: Icons.more_horiz,
+                              onTap: () => _showOverflow(
+                                context,
+                                ref,
+                                p,
+                                auth?.uid == p.ownerUid,
                               ),
                             ),
                           ],
                         ),
                       ),
                     ),
+                    Positioned(
+                      bottom: 16.2,
+                      left: 0,
+                      right: 0,
+                      child: Center(
+                        child: Container(
+                          width: 48,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.3),
+                            borderRadius: BorderRadius.circular(9999),
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+              Transform.translate(
+                offset: const Offset(0, -16),
+                child: DecoratedBox(
+                  decoration: const BoxDecoration(
+                    color: AppColors.background,
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(32),
+                      topRight: Radius.circular(32),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 32, 20, 0),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.tagOverlay,
+                        borderRadius: BorderRadius.circular(9999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            isRepair ? Icons.build : Icons.sell,
+                            size: 10,
+                            color: isRepair
+                                ? AppColors.accent
+                                : AppColors.primary,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            isRepair ? 'FOR REPAIR' : 'FOR SALE',
+                            style: AppTypography.tagPill.copyWith(
+                              color: isRepair
+                                  ? AppColors.accent
+                                  : AppColors.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Transform.translate(
+                offset: const Offset(0, -16),
+                child: DecoratedBox(
+                  decoration: const BoxDecoration(color: AppColors.background),
+                  child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -426,6 +454,8 @@ class RepairDetailsScreen extends ConsumerWidget {
                   ],
                 ),
               ),
+              ),
+              ),
             ],
           );
         },
@@ -440,6 +470,29 @@ class RepairDetailsScreen extends ConsumerWidget {
               isMechanic: isMechanic,
               isOwner: auth?.uid == stream.asData?.value?.ownerUid,
             ),
+    );
+  }
+}
+
+class _HeroIconButton extends StatelessWidget {
+  const _HeroIconButton({required this.icon, required this.onTap});
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white.withValues(alpha: 0.2),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: Icon(icon, size: 20, color: Colors.white),
+        ),
+      ),
     );
   }
 }
