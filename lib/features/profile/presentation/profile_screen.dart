@@ -105,53 +105,56 @@ class _ProfileContent extends StatelessWidget {
       (a) => a.id == profile.avatarId,
       orElse: () => kAvatarIcons.first,
     );
-    return ListView(
+    final children = <Widget>[
+      if (!isMe)
+        Container(
+          color: AppColors.background,
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+          child: Row(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.arrow_back, color: Colors.black),
+                onPressed: () => context.pop(),
+              ),
+            ],
+          ),
+        )
+      else
+        const AppBrandHeader(),
+      const SizedBox(height: 0),
+      _HeroSection(
+        profile: profile,
+        icon: icon.icon,
+        isMe: isMe,
+        onSignOut: () async {
+          await ref.read(authRepositoryProvider).signOut();
+          if (context.mounted) {
+            context.go(AppRoutes.login);
+          }
+        },
+      ),
+      const SizedBox(height: 26),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: _ImpactCard(uid: uid),
+      ),
+      const SizedBox(height: 32),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: _BadgesSection(profile: profile, uid: uid),
+      ),
+      const SizedBox(height: 32),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: _ReviewsSection(uid: uid, ratingCount: profile.ratingCount),
+      ),
+      const SizedBox(height: 32),
+    ];
+    return ListView.builder(
+      key: const PageStorageKey('profile_screen'),
       padding: EdgeInsets.zero,
-      children: [
-        if (!isMe)
-          Container(
-            color: AppColors.background,
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
-            child: Row(
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.arrow_back, color: Colors.black),
-                  onPressed: () => context.pop(),
-                ),
-              ],
-            ),
-          )
-        else
-          const AppBrandHeader(),
-        const SizedBox(height: 0),
-        _HeroSection(
-          profile: profile,
-          icon: icon.icon,
-          isMe: isMe,
-          onSignOut: () async {
-            await ref.read(authRepositoryProvider).signOut();
-            if (context.mounted) {
-              context.go(AppRoutes.login);
-            }
-          },
-        ),
-        const SizedBox(height: 26),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: _ImpactCard(uid: uid),
-        ),
-        const SizedBox(height: 32),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: _BadgesSection(profile: profile, uid: uid),
-        ),
-        const SizedBox(height: 32),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: _ReviewsSection(uid: uid, ratingCount: profile.ratingCount),
-        ),
-        const SizedBox(height: 32),
-      ],
+      itemCount: children.length,
+      itemBuilder: (_, i) => children[i],
     );
   }
 }

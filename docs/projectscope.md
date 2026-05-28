@@ -260,6 +260,14 @@ jobs.status:     matched ── in_progress ── done
 - Web: WebAuthn passkey via `local_auth_web` (fallback to password re-prompt if unsupported).
 - `kIsWeb` branch in `BiometricAuthService`.
 
+**Web fallback (R1).** When `kIsWeb`, both biometric gates show `WebPasswordConfirmModal`
+(`lib/features/auth/presentation/web_password_confirm_modal.dart`) which re-authenticates
+via `EmailAuthProvider.credential` + `currentUser.reauthenticateWithCredential` instead of
+`local_auth`. The modal returns `true` on successful re-auth and `false` on cancel/failure;
+the password value lives in a disposed `TextEditingController` and is never logged. This
+satisfies the R1 fallback requirement until `local_auth_web` lands on pub.dev or we adopt
+WebAuthn directly.
+
 **No profile-level biometric toggle.** Biometric scoped to the two confirmation gates above.
 
 ---

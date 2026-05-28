@@ -11,6 +11,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../ai_estimator/presentation/estimate_button.dart';
+import '../../auth/presentation/auth_providers.dart';
+import '../../auth/presentation/web_password_confirm_modal.dart';
 import '../../eco/domain/eco_impact.dart';
 import '../domain/post_status.dart';
 import 'market_insight_provider.dart';
@@ -67,18 +69,37 @@ class _NewPostFlowState extends ConsumerState<NewPostFlow> {
   }
 
   Future<void> _publish() async {
-    final biometric = ref.read(biometricServiceProvider);
-    final available = await biometric.isAvailable();
-    if (available) {
-      final res = await biometric.confirm(reason: 'Confirm to publish');
-      if (!res.ok) {
+    // Biometric gate: mobile uses local_auth, web falls back to password
+    // re-auth via showWebPasswordConfirm (R1 — local_auth_web not on pub.dev).
+    if (kIsWeb) {
+      final email = ref.read(authStateProvider).asData?.value?.email ?? '';
+      if (email.isEmpty) {
         if (!mounted) return;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(res.message ?? 'Cancelled')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Sign in required to publish.')),
+        );
         return;
       }
+      final ok = await showWebPasswordConfirm(context, email: email);
+      if (!ok) {
+        if (!mounted) return;
+        return;
+      }
+    } else {
+      final biometric = ref.read(biometricServiceProvider);
+      final available = await biometric.isAvailable();
+      if (available) {
+        final res = await biometric.confirm(reason: 'Confirm to publish');
+        if (!res.ok) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(res.message ?? 'Cancelled')));
+          return;
+        }
+      }
     }
+    if (!mounted) return;
     final err = await ref.read(newPostControllerProvider.notifier).submit();
     if (!mounted) return;
     if (err != null) {
@@ -1074,7 +1095,8 @@ class _ReviewStep extends ConsumerWidget {
           if (kIsWeb) ...[
             const SizedBox(height: 16),
             Text(
-              'On web we skip biometric — your password protects this action.',
+              'On web, biometric is unavailable. You will be asked to re-enter '
+              'your password to confirm.',
               style: AppTypography.bodyS,
               textAlign: TextAlign.center,
             ),

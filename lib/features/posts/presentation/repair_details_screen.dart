@@ -271,192 +271,201 @@ class RepairDetailsScreen extends ConsumerWidget {
           final priceLabel = p.priceMin == p.priceMax
               ? '\$${p.priceMax.toStringAsFixed(0)}'
               : '\$${(((p.priceMin + p.priceMax) / 2).round())}';
-          return ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              AspectRatio(
-                aspectRatio: 1.05,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    // Figma 35:2989 hero — dark green panel with the
-                    // post title rendered HUGE behind everything else.
-                    DecoratedBox(
-                      decoration: const BoxDecoration(color: Color(0xFF1A3A2A)),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 24),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Opacity(
-                            opacity: 0.2,
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                _heroBackdropText(p.title),
-                                maxLines: 2,
-                                style: GoogleFonts.inter(
-                                  fontSize: 96,
-                                  height: 96 / 96,
-                                  letterSpacing: -2,
-                                  fontWeight: FontWeight.w900,
-                                  color: Colors.white,
+          return CustomScrollView(
+            key: const PageStorageKey('repair_details_screen'),
+            slivers: [
+              SliverToBoxAdapter(
+                child: AspectRatio(
+                  aspectRatio: 1.05,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      // Figma 35:2989 hero — dark green panel with the
+                      // post title rendered HUGE behind everything else.
+                      DecoratedBox(
+                        decoration:
+                            const BoxDecoration(color: Color(0xFF1A3A2A)),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Opacity(
+                              opacity: 0.2,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  _heroBackdropText(p.title),
+                                  maxLines: 2,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 96,
+                                    height: 96 / 96,
+                                    letterSpacing: -2,
+                                    fontWeight: FontWeight.w900,
+                                    color: Colors.white,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    if (p.photos.isNotEmpty) _PhotoGallery(photos: p.photos),
-                    SafeArea(
-                      bottom: false,
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Row(
-                          children: [
-                            _HeroIconButton(
-                              icon: Icons.arrow_back_ios_new,
-                              onTap: () => context.pop(),
+                      if (p.photos.isNotEmpty) _PhotoGallery(photos: p.photos),
+                      SafeArea(
+                        bottom: false,
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Row(
+                            children: [
+                              _HeroIconButton(
+                                icon: Icons.arrow_back_ios_new,
+                                onTap: () => context.pop(),
+                              ),
+                              const Spacer(),
+                              _HeroIconButton(
+                                icon: Icons.more_horiz,
+                                onTap: () => _showOverflow(
+                                  context,
+                                  ref,
+                                  p,
+                                  auth?.uid == p.ownerUid,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        bottom: 16.2,
+                        left: 0,
+                        right: 0,
+                        child: Center(
+                          child: Container(
+                            width: 48,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.3),
+                              borderRadius: BorderRadius.circular(9999),
                             ),
-                            const Spacer(),
-                            _HeroIconButton(
-                              icon: Icons.more_horiz,
-                              onTap: () => _showOverflow(
-                                context,
-                                ref,
-                                p,
-                                auth?.uid == p.ownerUid,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Transform.translate(
+                  offset: const Offset(0, -16),
+                  child: DecoratedBox(
+                    decoration: const BoxDecoration(
+                      color: AppColors.background,
+                      borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(32),
+                        topRight: Radius.circular(32),
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 32, 20, 0),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.tagOverlay,
+                          borderRadius: BorderRadius.circular(9999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              isRepair ? Icons.build : Icons.sell,
+                              size: 10,
+                              color: isRepair
+                                  ? AppColors.accent
+                                  : AppColors.primary,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              isRepair ? 'FOR REPAIR' : 'FOR SALE',
+                              style: AppTypography.tagPill.copyWith(
+                                color: isRepair
+                                    ? AppColors.accent
+                                    : AppColors.primary,
                               ),
                             ),
                           ],
                         ),
                       ),
                     ),
-                    Positioned(
-                      bottom: 16.2,
-                      left: 0,
-                      right: 0,
-                      child: Center(
-                        child: Container(
-                          width: 48,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.3),
-                            borderRadius: BorderRadius.circular(9999),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-              Transform.translate(
-                offset: const Offset(0, -16),
-                child: DecoratedBox(
-                  decoration: const BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(32),
-                      topRight: Radius.circular(32),
-                    ),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 32, 20, 0),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.tagOverlay,
-                        borderRadius: BorderRadius.circular(9999),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
+              SliverToBoxAdapter(
+                child: Transform.translate(
+                  offset: const Offset(0, -16),
+                  child: DecoratedBox(
+                    decoration:
+                        const BoxDecoration(color: AppColors.background),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(
-                            isRepair ? Icons.build : Icons.sell,
-                            size: 10,
-                            color: isRepair
-                                ? AppColors.accent
-                                : AppColors.primary,
-                          ),
-                          const SizedBox(width: 4),
                           Text(
-                            isRepair ? 'FOR REPAIR' : 'FOR SALE',
-                            style: AppTypography.tagPill.copyWith(
-                              color: isRepair
-                                  ? AppColors.accent
-                                  : AppColors.primary,
+                            p.title,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.instrumentSerif(
+                              fontSize: 30,
+                              height: 36 / 30,
+                              color: const Color(0xFF111827),
                             ),
                           ),
+                          const SizedBox(height: 16),
+                          Text(
+                            priceLabel,
+                            style: GoogleFonts.inter(
+                              fontSize: 24,
+                              height: 36 / 24,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF244535),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          _OwnerCard(uid: p.ownerUid),
+                          const SizedBox(height: 24),
+                          Container(height: 1, color: const Color(0x4DC1C8C2)),
+                          const SizedBox(height: 16),
+                          Text(
+                            'DESCRIPTION',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 10,
+                              height: 15 / 10,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1,
+                              color: const Color(0xFF9CA3AF),
+                            ),
+                          ),
+                          const SizedBox(height: 11.25),
+                          Text(
+                            p.description,
+                            style: GoogleFonts.inter(
+                              fontSize: 14,
+                              height: 22.75 / 14,
+                              color: const Color(0xFF374151),
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          if (p.tagId.isNotEmpty)
+                            _EcoImpactCard(tagId: p.tagId),
+                          const SizedBox(height: 24),
                         ],
                       ),
                     ),
                   ),
                 ),
-              ),
-              Transform.translate(
-                offset: const Offset(0, -16),
-                child: DecoratedBox(
-                  decoration: const BoxDecoration(color: AppColors.background),
-                  child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      p.title,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.instrumentSerif(
-                        fontSize: 30,
-                        height: 36 / 30,
-                        color: const Color(0xFF111827),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      priceLabel,
-                      style: GoogleFonts.inter(
-                        fontSize: 24,
-                        height: 36 / 24,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF244535),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    _OwnerCard(uid: p.ownerUid),
-                    const SizedBox(height: 24),
-                    Container(height: 1, color: const Color(0x4DC1C8C2)),
-                    const SizedBox(height: 16),
-                    Text(
-                      'DESCRIPTION',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 10,
-                        height: 15 / 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1,
-                        color: const Color(0xFF9CA3AF),
-                      ),
-                    ),
-                    const SizedBox(height: 11.25),
-                    Text(
-                      p.description,
-                      style: GoogleFonts.inter(
-                        fontSize: 14,
-                        height: 22.75 / 14,
-                        color: const Color(0xFF374151),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    if (p.tagId.isNotEmpty) _EcoImpactCard(tagId: p.tagId),
-                    const SizedBox(height: 24),
-                  ],
-                ),
-              ),
-              ),
               ),
             ],
           );
