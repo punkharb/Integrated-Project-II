@@ -121,6 +121,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const BadgesScreen(),
       ),
       GoRoute(
+        path: AppRoutes.profileBadgesOther,
+        builder: (_, state) =>
+            BadgesScreen(uidOverride: state.pathParameters['uid']),
+      ),
+      GoRoute(
         path: AppRoutes.profileOther,
         builder: (_, state) =>
             ProfileScreen(uidOverride: state.pathParameters['uid']),

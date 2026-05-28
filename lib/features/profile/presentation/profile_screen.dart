@@ -467,7 +467,15 @@ class _BadgesSection extends ConsumerWidget {
               ),
             ),
             InkWell(
-              onTap: () => context.push(AppRoutes.profileBadges),
+              onTap: () {
+                final me = ref.read(authStateProvider).asData?.value;
+                final isMe = uid == me?.uid;
+                if (isMe) {
+                  context.push(AppRoutes.profileBadges);
+                } else {
+                  context.push('/profile/$uid/badges');
+                }
+              },
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 4,

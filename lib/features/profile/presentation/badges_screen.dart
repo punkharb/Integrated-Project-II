@@ -20,12 +20,13 @@ const _kLegendaryBorder = Color(0xFFC36640);
 const _kHeading = Color(0xFF032416);
 
 class BadgesScreen extends ConsumerWidget {
-  const BadgesScreen({super.key});
+  const BadgesScreen({super.key, this.uidOverride});
+  final String? uidOverride;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(authStateProvider).asData?.value;
-    final uid = me?.uid;
+    final uid = uidOverride ?? me?.uid;
     if (uid == null) {
       return const Scaffold(body: Center(child: Text('Sign in')));
     }
@@ -37,7 +38,7 @@ class BadgesScreen extends ConsumerWidget {
       co2SavedKg: eco?.co2SavedKg ?? 0,
       avgRating: profile?.avgRating ?? 0,
       ratingCount: profile?.ratingCount ?? 0,
-      role: me?.role ?? UserRole.customer,
+      role: profile?.role ?? me?.role ?? UserRole.customer,
       specialityCount: profile?.specialities.length ?? 0,
       hasBio: profile?.bio.trim().isNotEmpty ?? false,
       hasDisplayName: profile?.displayName.trim().isNotEmpty ?? false,
