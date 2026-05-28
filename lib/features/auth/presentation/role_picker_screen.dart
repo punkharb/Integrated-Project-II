@@ -6,11 +6,20 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../shared/widgets/onboarding_scaffold.dart';
-import '../../../shared/widgets/primary_button.dart';
-import '../../eco/domain/eco_impact.dart';
 import '../domain/user_role.dart';
 import 'onboarding_controller.dart';
+
+// Figma role-picker constants (kept local — these are screen-specific tints
+// the rest of the app does not use).
+const _kHeadingColor = Color(0xFF002B41); // role card title
+const _kIconContainerBg = Color(0xFFF7F5EE); // icon tile bg
+const _kRadioBorderInactive = Color(0xFFF4EFE2); // matches canvas (subtle)
+const _kCtaDisabledBg = Color(0xFF8C9C8C); // muted green-grey CTA when idle
+const _kCardShadow = BoxShadow(
+  color: Color(0x0D000000), // rgba(0,0,0,0.05)
+  offset: Offset(0, 1),
+  blurRadius: 1,
+);
 
 class RolePickerScreen extends ConsumerWidget {
   const RolePickerScreen({super.key});
@@ -23,91 +32,96 @@ class RolePickerScreen extends ConsumerWidget {
     void pick(UserRole r) =>
         ref.read(onboardingControllerProvider.notifier).setRole(r);
 
-    final isMech = selected == UserRole.mechanic;
-    final mustPickSpeciality = isMech && draft.specialities.isEmpty;
-    return OnboardingScaffold(
-      title: 'How will you use Refix?',
-      subtitle: 'Pick your role. Cash on completion only — no in-app payments.',
-      bottom: PrimaryButton(
-        label: 'Continue',
-        onPressed: (selected == null || mustPickSpeciality)
-            ? null
-            : () => context.go(AppRoutes.onboardingPinSet),
-      ),
-      child: Column(
-        children: [
-          _RoleCard(
-            title: 'I bring things to fix',
-            subtitle: 'Customer — post items, get quotes, accept work.',
-            illustration: Icons.handshake_outlined,
-            selected: selected == UserRole.customer,
-            onTap: () => pick(UserRole.customer),
-          ),
-          const SizedBox(height: 16),
-          _RoleCard(
-            title: 'I fix things',
-            subtitle: 'Mechanic — discover jobs, quote, complete repairs.',
-            illustration: Icons.build_circle_outlined,
-            selected: isMech,
-            onTap: () => pick(UserRole.mechanic),
-          ),
-          if (isMech) ...[
-            const SizedBox(height: 24),
-            Text(
-              'What do you fix?',
-              style: GoogleFonts.instrumentSerif(
-                fontSize: 22,
-                color: AppColors.primary,
+    final ctaLabel = switch (selected) {
+      UserRole.customer => 'Continue as Customer',
+      UserRole.mechanic => 'Continue as Mechanic',
+      null => 'Continue as ...',
+    };
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Back navigation
+              GestureDetector(
+                onTap: () => Navigator.maybeOf(context)?.maybePop(),
+                child: const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: Icon(
+                    Icons.arrow_back,
+                    size: 24,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Pick one or more — customers find you by speciality.',
-              style: AppTypography.bodyS,
-            ),
-            const SizedBox(height: 12),
-            _SpecialityChips(
-              picked: draft.specialities,
-              onToggle: (id) => ref
-                  .read(onboardingControllerProvider.notifier)
-                  .toggleSpeciality(id),
-            ),
-          ],
-        ],
+              const SizedBox(height: 32),
+              // Header
+              Text(
+                'How will you use Refix?',
+                style: GoogleFonts.instrumentSerif(
+                  fontSize: 40,
+                  height: 45 / 40,
+                  letterSpacing: -0.72,
+                  color: Colors.black,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Pick the role that matches you best.',
+                style: AppTypography.bodyM,
+              ),
+              const SizedBox(height: 32),
+              // Role cards
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.zero,
+                  children: [
+                    _RoleCard(
+                      title: 'Customer',
+                      subtitle: 'I have things to sell or repair',
+                      illustration: Icons.shopping_bag_outlined,
+                      features: const [
+                        'Post broken items for sale or repair',
+                        'Get AI cost estimates',
+                        'Chat with local mechanics',
+                      ],
+                      selected: selected == UserRole.customer,
+                      onTap: () => pick(UserRole.customer),
+                    ),
+                    const SizedBox(height: 16),
+                    _RoleCard(
+                      title: 'Mechanic',
+                      subtitle: 'I can repair things for others',
+                      illustration: Icons.handyman_outlined,
+                      features: const [
+                        'Browse a feed of repair jobs',
+                        'Send quotes & accept work',
+                        'Build a reviewed portfolio',
+                      ],
+                      selected: selected == UserRole.mechanic,
+                      onTap: () => pick(UserRole.mechanic),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 32),
+              _ContinueCta(
+                label: ctaLabel,
+                enabled: selected != null,
+                onPressed: selected == null
+                    ? null
+                    : () => context.go(AppRoutes.onboardingPinSet),
+              ),
+            ],
+          ),
+        ),
       ),
-    );
-  }
-}
-
-class _SpecialityChips extends StatelessWidget {
-  const _SpecialityChips({required this.picked, required this.onToggle});
-  final Set<String> picked;
-  final void Function(String id) onToggle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: kMechanicSpecialityCatalog.map((s) {
-        final id = s['id']!;
-        final on = picked.contains(id);
-        return ChoiceChip(
-          label: Text(s['label']!),
-          selected: on,
-          onSelected: (_) => onToggle(id),
-          selectedColor: AppColors.accent,
-          labelStyle: AppTypography.bodyM.copyWith(
-            color: on ? AppColors.accentOn : AppColors.primary,
-            fontWeight: on ? FontWeight.w600 : FontWeight.w500,
-          ),
-          backgroundColor: AppColors.surface,
-          shape: RoundedRectangleBorder(
-            side: BorderSide(color: AppColors.border),
-            borderRadius: BorderRadius.circular(20),
-          ),
-        );
-      }).toList(),
     );
   }
 }
@@ -117,6 +131,7 @@ class _RoleCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.illustration,
+    required this.features,
     required this.selected,
     required this.onTap,
   });
@@ -124,57 +139,210 @@ class _RoleCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final IconData illustration;
+  final List<String> features;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.surface : AppColors.surface,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(
-          color: selected ? AppColors.primary : AppColors.border,
-          width: selected ? 2 : 1,
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: title,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: const [_kCardShadow],
         ),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Row(
-            children: [
-              Container(
-                width: 60,
-                height: 60,
-                decoration: BoxDecoration(
-                  color: AppColors.ecoGreen,
-                  shape: BoxShape.circle,
+        child: Material(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(24),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(24),
+            onTap: onTap,
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                  color: selected ? AppColors.primary : Colors.transparent,
+                  width: 2,
                 ),
-                alignment: Alignment.center,
-                child: Icon(illustration, color: AppColors.primary, size: 28),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: GoogleFonts.instrumentSerif(
-                        fontSize: 22,
-                        color: AppColors.primary,
+              padding: const EdgeInsets.all(26),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(
+                          color: _kIconContainerBg,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        alignment: Alignment.center,
+                        child: Icon(
+                          illustration,
+                          size: 40,
+                          color: AppColors.primary,
+                        ),
                       ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                style: GoogleFonts.inter(
+                                  fontSize: 20,
+                                  height: 28 / 20,
+                                  fontWeight: FontWeight.w700,
+                                  color: _kHeadingColor,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                subtitle,
+                                style: AppTypography.bodyS.copyWith(
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Container(
+                          width: 24,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? AppColors.primary
+                                : Colors.transparent,
+                            border: Border.all(
+                              color: selected
+                                  ? AppColors.primary
+                                  : _kRadioBorderInactive,
+                              width: 2,
+                            ),
+                            shape: BoxShape.circle,
+                          ),
+                          child: selected
+                              ? const Icon(
+                                  Icons.check,
+                                  size: 14,
+                                  color: AppColors.primaryOn,
+                                )
+                              : null,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: 210,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (var i = 0; i < features.length; i++) ...[
+                          if (i > 0) const SizedBox(height: 8),
+                          _FeatureItem(text: features[i]),
+                        ],
+                      ],
                     ),
-                    const SizedBox(height: 4),
-                    Text(subtitle, style: AppTypography.bodyM),
-                  ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FeatureItem extends StatelessWidget {
+  const _FeatureItem({required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        const SizedBox(
+          width: 6,
+          height: 6,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.black,
+              shape: BoxShape.circle,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: GoogleFonts.inter(
+              fontSize: 12,
+              height: 16 / 12,
+              fontWeight: FontWeight.w400,
+              color: Colors.black,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ContinueCta extends StatelessWidget {
+  const _ContinueCta({
+    required this.label,
+    required this.enabled,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool enabled;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = enabled ? AppColors.primary : _kCtaDisabledBg;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      child: Opacity(
+        opacity: enabled ? 1 : 0.9,
+        child: Material(
+          color: bg,
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: enabled ? onPressed : null,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              alignment: Alignment.center,
+              child: Text(
+                label,
+                style: GoogleFonts.inter(
+                  fontSize: 16,
+                  height: 24 / 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primaryOn,
                 ),
               ),
-              if (selected)
-                const Icon(Icons.check_circle, color: AppColors.primary),
-            ],
+            ),
           ),
         ),
       ),

@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../shared/widgets/numeric_keypad.dart';
-import '../../../shared/widgets/onboarding_scaffold.dart';
 import '../../../shared/widgets/pin_dots.dart';
 import 'onboarding_controller.dart';
+import 'widgets/pin_scaffold.dart';
 
 class PinSetScreen extends ConsumerStatefulWidget {
   const PinSetScreen({super.key});
@@ -36,17 +37,31 @@ class _PinSetScreenState extends ConsumerState<PinSetScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return OnboardingScaffold(
+    return PinScaffold(
       title: 'Set a 6-digit PIN',
-      subtitle: 'Use this PIN to quickly unlock Refix on this device.',
-      child: Column(
+      subtitle:
+          "You'll use this to sign in and confirm sensitive actions. "
+          "Don't reuse a bank PIN.",
+      stepActive: 0,
+      stepCount: 2,
+      body: Column(
         children: [
-          const SizedBox(height: 24),
           PinDots(length: 6, filled: _pin.length),
-          const SizedBox(height: 48),
-          NumericKeypad(onDigit: _add, onBackspace: _back),
+          const SizedBox(height: 16),
+          Opacity(
+            opacity: 0.6,
+            child: Text(
+              '${_pin.length} of 6',
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                height: 20 / 14,
+                color: Colors.black,
+              ),
+            ),
+          ),
         ],
       ),
+      keypad: NumericKeypad(onDigit: _add, onBackspace: _back),
     );
   }
 }
