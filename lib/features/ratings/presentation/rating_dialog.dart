@@ -60,7 +60,9 @@ class _RatingFormState extends ConsumerState<_RatingForm> {
 
   Future<void> _submit() async {
     setState(() => _busy = true);
-    await ref.read(ratingDatasourceProvider).submit(
+    await ref
+        .read(ratingDatasourceProvider)
+        .submit(
           jobId: widget.jobId,
           fromUid: widget.fromUid,
           toUid: widget.toUid,

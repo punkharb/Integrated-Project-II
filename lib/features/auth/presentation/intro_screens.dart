@@ -262,9 +262,7 @@ class _Footer extends StatelessWidget {
             const SizedBox(height: 12),
             _OnboardingSecondaryCta(
               label: 'I have an account · Sign in',
-              onPressed: submitting
-                  ? null
-                  : () => context.go(AppRoutes.login),
+              onPressed: submitting ? null : () => context.go(AppRoutes.login),
             ),
           ] else
             _OnboardingCta(
@@ -301,9 +299,7 @@ class _OnboardingSecondaryCta extends StatelessWidget {
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(vertical: 17),
             decoration: BoxDecoration(
-              border: Border.all(
-                color: OnboardingColors.secondaryBorderOnDark,
-              ),
+              border: Border.all(color: OnboardingColors.secondaryBorderOnDark),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Text(

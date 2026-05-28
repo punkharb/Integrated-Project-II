@@ -50,12 +50,7 @@ class ProfileScreen extends ConsumerWidget {
           error: (e, _) => Center(child: Text(friendlyError(e))),
           data: (p) {
             if (p == null) return const Center(child: Text('No profile'));
-            return _ProfileContent(
-              profile: p,
-              uid: uid,
-              isMe: isMe,
-              ref: ref,
-            );
+            return _ProfileContent(profile: p, uid: uid, isMe: isMe, ref: ref);
           },
         ),
       ),
@@ -105,53 +100,56 @@ class _ProfileContent extends StatelessWidget {
       (a) => a.id == profile.avatarId,
       orElse: () => kAvatarIcons.first,
     );
-    return ListView(
+    final children = <Widget>[
+      if (!isMe)
+        Container(
+          color: AppColors.background,
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+          child: Row(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.arrow_back, color: Colors.black),
+                onPressed: () => context.pop(),
+              ),
+            ],
+          ),
+        )
+      else
+        const AppBrandHeader(),
+      const SizedBox(height: 0),
+      _HeroSection(
+        profile: profile,
+        icon: icon.icon,
+        isMe: isMe,
+        onSignOut: () async {
+          await ref.read(authRepositoryProvider).signOut();
+          if (context.mounted) {
+            context.go(AppRoutes.login);
+          }
+        },
+      ),
+      const SizedBox(height: 26),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: _ImpactCard(uid: uid),
+      ),
+      const SizedBox(height: 32),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: _BadgesSection(profile: profile, uid: uid),
+      ),
+      const SizedBox(height: 32),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: _ReviewsSection(uid: uid, ratingCount: profile.ratingCount),
+      ),
+      const SizedBox(height: 32),
+    ];
+    return ListView.builder(
+      key: const PageStorageKey('profile_screen'),
       padding: EdgeInsets.zero,
-      children: [
-        if (!isMe)
-          Container(
-            color: AppColors.background,
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
-            child: Row(
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.arrow_back, color: Colors.black),
-                  onPressed: () => context.pop(),
-                ),
-              ],
-            ),
-          )
-        else
-          const AppBrandHeader(),
-        const SizedBox(height: 0),
-        _HeroSection(
-          profile: profile,
-          icon: icon.icon,
-          isMe: isMe,
-          onSignOut: () async {
-            await ref.read(authRepositoryProvider).signOut();
-            if (context.mounted) {
-              context.go(AppRoutes.login);
-            }
-          },
-        ),
-        const SizedBox(height: 26),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: _ImpactCard(uid: uid),
-        ),
-        const SizedBox(height: 32),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: _BadgesSection(profile: profile, uid: uid),
-        ),
-        const SizedBox(height: 32),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: _ReviewsSection(uid: uid, ratingCount: profile.ratingCount),
-        ),
-        const SizedBox(height: 32),
-      ],
+      itemCount: children.length,
+      itemBuilder: (_, i) => children[i],
     );
   }
 }
@@ -443,10 +441,10 @@ class _BadgesSection extends ConsumerWidget {
     // Show first 4 — prefer unlocked badges so user sees progress immediately,
     // fill remaining slots with locked teasers.
     // Sorted rarest-first: legendary > rare > common.
-    final unlocked =
-        kAllBadgesByRarity.where((b) => b.unlockedBy(ctx)).toList();
-    final locked =
-        kAllBadgesByRarity.where((b) => !b.unlockedBy(ctx)).toList();
+    final unlocked = kAllBadgesByRarity
+        .where((b) => b.unlockedBy(ctx))
+        .toList();
+    final locked = kAllBadgesByRarity.where((b) => !b.unlockedBy(ctx)).toList();
     final preview = <BadgeDef>[
       ...unlocked.take(4),
       ...locked.take(4 - unlocked.take(4).length),
@@ -477,10 +475,7 @@ class _BadgesSection extends ConsumerWidget {
                 }
               },
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 4,
-                  vertical: 4,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                 child: Text(
                   'View all',
                   style: GoogleFonts.plusJakartaSans(
@@ -620,10 +615,12 @@ class _ReviewsSection extends ConsumerWidget {
             }
             return Column(
               children: items
-                  .map((r) => Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: _ReviewCard(rating: r),
-                      ))
+                  .map(
+                    (r) => Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: _ReviewCard(rating: r),
+                    ),
+                  )
                   .toList(),
             );
           },
@@ -640,7 +637,10 @@ class _ReviewCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final df = DateFormat.MMMd();
-    final reviewer = ref.watch(profileByUidProvider(rating.fromUid)).asData?.value;
+    final reviewer = ref
+        .watch(profileByUidProvider(rating.fromUid))
+        .asData
+        ?.value;
     final reviewerName = (reviewer?.displayName.trim().isNotEmpty ?? false)
         ? reviewer!.displayName
         : 'Anonymous';
@@ -676,11 +676,7 @@ class _ReviewCard extends ConsumerWidget {
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
-                  child: Icon(
-                    avatar.icon,
-                    size: 20,
-                    color: _kAvatarBorder,
-                  ),
+                  child: Icon(avatar.icon, size: 20, color: _kAvatarBorder),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -740,7 +736,8 @@ class _ReviewCard extends ConsumerWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final tag in rating.tags) _ReviewTag(ratingTagLabel(tag)),
+                  for (final tag in rating.tags)
+                    _ReviewTag(ratingTagLabel(tag)),
                 ],
               ),
             ],
@@ -775,4 +772,3 @@ class _ReviewTag extends StatelessWidget {
     );
   }
 }
-

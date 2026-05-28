@@ -23,8 +23,11 @@ class CategoryChipsBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Bar height bumped 38 -> 48 for WCAG 2.2 AA tap target. Chip pill keeps
+    // its original padding (h20/v11 => 38dp tall) and centers inside; the
+    // surrounding transparent area is part of the InkWell hit zone.
     return SizedBox(
-      height: 38,
+      height: 48,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -37,25 +40,30 @@ class CategoryChipsBar extends StatelessWidget {
             button: true,
             selected: on,
             label: c.label,
-            child: Material(
-              color: on ? AppColors.primary : AppColors.surface,
-              shape: StadiumBorder(
-                side: BorderSide(
-                  color: on ? AppColors.primary : AppColors.border,
-                ),
-              ),
-              child: InkWell(
-                customBorder: const StadiumBorder(),
-                onTap: () => onSelected(c.id),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 11,
+            child: SizedBox(
+              height: 48,
+              child: Center(
+                child: Material(
+                  color: on ? AppColors.primary : AppColors.surface,
+                  shape: StadiumBorder(
+                    side: BorderSide(
+                      color: on ? AppColors.primary : AppColors.border,
+                    ),
                   ),
-                  child: Text(
-                    c.label,
-                    style: AppTypography.chip.copyWith(
-                      color: on ? AppColors.primaryOn : AppColors.primary,
+                  child: InkWell(
+                    customBorder: const StadiumBorder(),
+                    onTap: () => onSelected(c.id),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 11,
+                      ),
+                      child: Text(
+                        c.label,
+                        style: AppTypography.chip.copyWith(
+                          color: on ? AppColors.primaryOn : AppColors.primary,
+                        ),
+                      ),
                     ),
                   ),
                 ),

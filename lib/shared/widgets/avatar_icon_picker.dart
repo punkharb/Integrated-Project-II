@@ -108,18 +108,16 @@ class AvatarIconPicker extends StatelessWidget {
                 color: on ? _kAvatarSelectedBg : AppColors.surface,
                 shape: RoundedRectangleBorder(
                   side: BorderSide(
-                    color: on ? _kAvatarSelectedBorder : _kAvatarUnselectedBorder,
+                    color: on
+                        ? _kAvatarSelectedBorder
+                        : _kAvatarUnselectedBorder,
                   ),
                   borderRadius: BorderRadius.circular(AppRadius.s),
                 ),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(AppRadius.s),
                   onTap: () => onSelected(a.id),
-                  child: Icon(
-                    a.icon,
-                    size: 22,
-                    color: _kAvatarSelectedBorder,
-                  ),
+                  child: Icon(a.icon, size: 22, color: _kAvatarSelectedBorder),
                 ),
               ),
             );

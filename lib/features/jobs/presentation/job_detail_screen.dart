@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +10,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../auth/presentation/auth_providers.dart';
+import '../../auth/presentation/web_password_confirm_modal.dart';
 import '../../chat/data/chat_firestore_datasource.dart';
 import '../../posts/presentation/post_providers.dart';
 import '../domain/job.dart';
@@ -20,11 +22,21 @@ class JobDetailScreen extends ConsumerWidget {
   final String jobId;
 
   Future<void> _start(BuildContext context, WidgetRef ref, Job j) async {
-    final biometric = ref.read(biometricServiceProvider);
-    final available = await biometric.isAvailable();
-    if (available) {
-      final res = await biometric.confirm(reason: 'Confirm to start work');
-      if (!res.ok) return;
+    // Biometric gate for matched -> in_progress. Web falls back to password
+    // re-auth via showWebPasswordConfirm (R1 — local_auth_web not on pub.dev).
+    if (kIsWeb) {
+      final email = ref.read(authStateProvider).asData?.value?.email ?? '';
+      if (email.isEmpty) return;
+      if (!context.mounted) return;
+      final ok = await showWebPasswordConfirm(context, email: email);
+      if (!ok) return;
+    } else {
+      final biometric = ref.read(biometricServiceProvider);
+      final available = await biometric.isAvailable();
+      if (available) {
+        final res = await biometric.confirm(reason: 'Confirm to start work');
+        if (!res.ok) return;
+      }
     }
     await ref.read(jobRepositoryProvider).startWork(j.id);
   }
@@ -42,54 +54,55 @@ class JobDetailScreen extends ConsumerWidget {
           if (j == null) return const Center(child: Text('Not found'));
           final isMechanic = me?.uid == j.mechanicUid;
           final isCustomer = me?.uid == j.customerUid;
-          return ListView(
+          final children = <Widget>[
+            Text(j.title, style: AppTypography.displayM),
+            const SizedBox(height: 8),
+            Text(j.status.label, style: AppTypography.bodyM),
+            const SizedBox(height: AppSpacing.l),
+            Text(
+              '\$${j.agreedPrice.toStringAsFixed(0)}',
+              style: AppTypography.headingL.copyWith(color: AppColors.primary),
+            ),
+            const SizedBox(height: AppSpacing.xxl),
+            Row(
+              children: [
+                Expanded(
+                  child: _confirmBadge('Customer', j.customerConfirmedDone),
+                ),
+                const SizedBox(width: AppSpacing.m),
+                Expanded(
+                  child: _confirmBadge('Mechanic', j.mechanicConfirmedDone),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xxl),
+            if (isMechanic && j.status == JobStatus.matched)
+              PrimaryButton(
+                label: 'Start work',
+                onPressed: () => _start(context, ref, j),
+              ),
+            if (j.status == JobStatus.inProgress)
+              PrimaryButton(
+                label: 'Confirm done',
+                onPressed:
+                    (isCustomer && !j.customerConfirmedDone) ||
+                        (isMechanic && !j.mechanicConfirmedDone)
+                    ? () => context.push('/job/${j.id}/confirm')
+                    : null,
+              ),
+            const SizedBox(height: AppSpacing.l),
+            SecondaryButton(
+              label: 'Open chat',
+              onPressed: () => context.push(
+                '/chat/${ChatFirestoreDatasource.pairChatId(j.customerUid, j.mechanicUid)}',
+              ),
+            ),
+          ];
+          return ListView.builder(
+            key: const PageStorageKey('job_detail_screen'),
             padding: const EdgeInsets.all(AppSpacing.l),
-            children: [
-              Text(j.title, style: AppTypography.displayM),
-              const SizedBox(height: 8),
-              Text(j.status.label, style: AppTypography.bodyM),
-              const SizedBox(height: AppSpacing.l),
-              Text(
-                '\$${j.agreedPrice.toStringAsFixed(0)}',
-                style: AppTypography.headingL.copyWith(
-                  color: AppColors.primary,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xxl),
-              Row(
-                children: [
-                  Expanded(
-                    child: _confirmBadge('Customer', j.customerConfirmedDone),
-                  ),
-                  const SizedBox(width: AppSpacing.m),
-                  Expanded(
-                    child: _confirmBadge('Mechanic', j.mechanicConfirmedDone),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.xxl),
-              if (isMechanic && j.status == JobStatus.matched)
-                PrimaryButton(
-                  label: 'Start work',
-                  onPressed: () => _start(context, ref, j),
-                ),
-              if (j.status == JobStatus.inProgress)
-                PrimaryButton(
-                  label: 'Confirm done',
-                  onPressed:
-                      (isCustomer && !j.customerConfirmedDone) ||
-                          (isMechanic && !j.mechanicConfirmedDone)
-                      ? () => context.push('/job/${j.id}/confirm')
-                      : null,
-                ),
-              const SizedBox(height: AppSpacing.l),
-              SecondaryButton(
-                label: 'Open chat',
-                onPressed: () => context.push(
-                  '/chat/${ChatFirestoreDatasource.pairChatId(j.customerUid, j.mechanicUid)}',
-                ),
-              ),
-            ],
+            itemCount: children.length,
+            itemBuilder: (_, i) => children[i],
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),

@@ -132,74 +132,81 @@ class FeedScreen extends ConsumerWidget {
                 .where((p) => p.category == PostCategory.sell)
                 .length;
 
-            return ListView(
-              padding: EdgeInsets.zero,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      RefixSearchBar(
-                        placeholder: 'Search broken stuff...',
-                        onChanged: (v) =>
-                            ref.read(_feedQueryProvider.notifier).state = v,
-                      ),
-                      const SizedBox(height: 24),
-                      FilterTabs<_FeedFilter>(
-                        selected: tab,
-                        onChanged: (v) =>
-                            ref.read(_feedTabProvider.notifier).state = v,
-                        items: [
-                          const FilterTabItem(
-                            value: _FeedFilter.all,
-                            label: 'All',
-                          ),
-                          FilterTabItem(
-                            value: _FeedFilter.repair,
-                            label: 'For repair',
-                            count: repairCount,
-                          ),
-                          FilterTabItem(
-                            value: _FeedFilter.sell,
-                            label: 'For sale',
-                            count: sellCount,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
-                    ],
+            return CustomScrollView(
+              key: const PageStorageKey('feed_screen'),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        RefixSearchBar(
+                          placeholder: 'Search broken stuff...',
+                          onChanged: (v) =>
+                              ref.read(_feedQueryProvider.notifier).state = v,
+                        ),
+                        const SizedBox(height: 24),
+                        FilterTabs<_FeedFilter>(
+                          selected: tab,
+                          onChanged: (v) =>
+                              ref.read(_feedTabProvider.notifier).state = v,
+                          items: [
+                            const FilterTabItem(
+                              value: _FeedFilter.all,
+                              label: 'All',
+                            ),
+                            FilterTabItem(
+                              value: _FeedFilter.repair,
+                              label: 'For repair',
+                              count: repairCount,
+                            ),
+                            FilterTabItem(
+                              value: _FeedFilter.sell,
+                              label: 'For sale',
+                              count: sellCount,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
+                      ],
+                    ),
                   ),
                 ),
-                CategoryChipsBar(
-                  chips: _categories,
-                  selectedId: category,
-                  onSelected: (id) =>
-                      ref.read(_feedCategoryProvider.notifier).state = id,
+                SliverToBoxAdapter(
+                  child: CategoryChipsBar(
+                    chips: _categories,
+                    selectedId: category,
+                    onSelected: (id) =>
+                        ref.read(_feedCategoryProvider.notifier).state = id,
+                  ),
                 ),
-                const SizedBox(height: 32),
+                const SliverToBoxAdapter(child: SizedBox(height: 32)),
                 if (filtered.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(32),
-                    child: Center(
-                      child: Text(
-                        isMechanic
-                            ? 'No jobs near you yet'
-                            : 'No posts yet — be the first',
-                        style: AppTypography.headingM.copyWith(
-                          color: AppColors.textMuted,
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: Center(
+                        child: Text(
+                          isMechanic
+                              ? 'No jobs near you yet'
+                              : 'No posts yet — be the first',
+                          style: AppTypography.headingM.copyWith(
+                            color: AppColors.textMuted,
+                          ),
                         ),
                       ),
                     ),
                   )
                 else
-                  ...filtered.map(
-                    (p) => Padding(
+                  SliverList.builder(
+                    itemCount: filtered.length,
+                    itemBuilder: (_, i) => Padding(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                      child: _FeedProductCard(post: p),
+                      child: _FeedProductCard(post: filtered[i]),
                     ),
                   ),
-                const SizedBox(height: 24),
+                const SliverToBoxAdapter(child: SizedBox(height: 24)),
               ],
             );
           },

@@ -8,6 +8,7 @@ import '../../../core/errors/error_messages.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/chat_theme.dart';
 import '../../../shared/widgets/widgets.dart';
@@ -133,35 +134,47 @@ class LeaderboardScreen extends ConsumerWidget {
                   }
                   final top3 = items.take(3).toList();
                   final rest = items;
-                  return ListView(
-                    padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
-                    children: [
-                      Center(
-                        child: Text(
-                          'Leaderboard',
-                          style: GoogleFonts.libreCaslonText(
-                            fontSize: 32,
-                            height: 40 / 32,
-                            color: _kListTextHeading,
-                          ),
+                  return CustomScrollView(
+                    key: const PageStorageKey('leaderboard'),
+                    slivers: [
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.xl,
+                          AppSpacing.xxl,
+                          AppSpacing.xl,
+                          AppSpacing.xxl,
+                        ),
+                        sliver: SliverList(
+                          delegate: SliverChildListDelegate.fixed([
+                            Center(
+                              child: Text(
+                                'Leaderboard',
+                                style: GoogleFonts.libreCaslonText(
+                                  fontSize: 32,
+                                  height: 40 / 32,
+                                  color: _kListTextHeading,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.s),
+                            Center(
+                              child: Text(
+                                'Ranked by kg CO₂e saved this season.',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 12,
+                                  height: 16 / 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: ChatColors.label,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.xxl),
+                            _Podium(top3: top3, meUid: meUid, ref: ref),
+                            const SizedBox(height: AppSpacing.xxl),
+                            _RankList(items: rest, meUid: meUid, ref: ref),
+                          ]),
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      Center(
-                        child: Text(
-                          'Ranked by kg CO₂e saved this season.',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 12,
-                            height: 16 / 12,
-                            fontWeight: FontWeight.w700,
-                            color: ChatColors.label,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 32),
-                      _Podium(top3: top3, meUid: meUid, ref: ref),
-                      const SizedBox(height: 32),
-                      _RankList(items: rest, meUid: meUid, ref: ref),
                     ],
                   );
                 },
@@ -414,7 +427,11 @@ class _PodiumColumn extends StatelessWidget {
 }
 
 class _RankList extends StatelessWidget {
-  const _RankList({required this.items, required this.meUid, required this.ref});
+  const _RankList({
+    required this.items,
+    required this.meUid,
+    required this.ref,
+  });
   final List<LeaderboardEntry> items;
   final String? meUid;
   final WidgetRef ref;

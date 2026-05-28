@@ -260,6 +260,14 @@ jobs.status:     matched ── in_progress ── done
 - Web: WebAuthn passkey via `local_auth_web` (fallback to password re-prompt if unsupported).
 - `kIsWeb` branch in `BiometricAuthService`.
 
+**Web fallback (R1).** When `kIsWeb`, both biometric gates show `WebPasswordConfirmModal`
+(`lib/features/auth/presentation/web_password_confirm_modal.dart`) which re-authenticates
+via `EmailAuthProvider.credential` + `currentUser.reauthenticateWithCredential` instead of
+`local_auth`. The modal returns `true` on successful re-auth and `false` on cancel/failure;
+the password value lives in a disposed `TextEditingController` and is never logged. This
+satisfies the R1 fallback requirement until `local_auth_web` lands on pub.dev or we adopt
+WebAuthn directly.
+
 **No profile-level biometric toggle.** Biometric scoped to the two confirmation gates above.
 
 ---
@@ -309,7 +317,7 @@ Box `app_prefs` opened in `main.dart`. **Only dedicated services may write** to 
 
 ## 12. Subagent orchestrator routing
 
-This repo uses **6 scoped subagents** under `.claude/agents/`. Dispatch in parallel via the Task tool for any non-trivial task.
+This repo uses **5 scoped subagents** under `.claude/agents/`. Dispatch in parallel via the Task tool for any non-trivial task.
 
 | Agent | Owns | Mode |
 |---|---|---|
@@ -318,7 +326,6 @@ This repo uses **6 scoped subagents** under `.claude/agents/`. Dispatch in paral
 | `firebase_specialist` | Firestore queries/schema, Storage, Functions, security rules | Edits |
 | `qa_engineer` | Test suite, `flutter analyze`, manual flow QA | Diagnose + test edits |
 | `security` | Auth, Firestore rules, RBAC, biometric, secrets, CVEs | Diagnose only |
-| `gatekeeper` | Final integration pass — diff vs this doc + CLAUDE.md DO-NOT list + quality gates; consolidates per-domain verdicts into one PASS/FAIL punch list | Diagnose only |
 
 **Routing rules (one-line decision before dispatch):**
 
@@ -329,8 +336,7 @@ This repo uses **6 scoped subagents** under `.claude/agents/`. Dispatch in paral
 | "Firestore query / rule / Function / index" | `firebase_specialist` |
 | "test / coverage / analyzer failure" | `qa_engineer` |
 | "audit rule / RBAC / secret / CVE / biometric" | `security` |
-| "review this PR" | `architect` + `security` in parallel (both read-only), then `gatekeeper` for final consolidation |
-| "is this ready to merge / did we miss a requirement" | `gatekeeper` |
+| "review this PR" | `architect` + `security` in parallel (both read-only) |
 
 **Plan Mode required for:**
 - Adding a new feature folder under `lib/features/`
@@ -342,7 +348,6 @@ This repo uses **6 scoped subagents** under `.claude/agents/`. Dispatch in paral
 - `flutter_engineer` writes → `architect` reviews
 - `firebase_specialist` writes → `security` reviews
 - Every PR has `qa_engineer` run the full gate set
-- After all per-domain reviews, `gatekeeper` runs as the final consolidation pass — emits one PASS/FAIL verdict against `docs/projectscope.md` + CLAUDE.md gates
 
 ---
 
