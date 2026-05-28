@@ -25,6 +25,15 @@ import '../domain/post_status.dart';
 import 'new_post_controller.dart';
 import 'post_providers.dart';
 
+/// Strips the dash-suffix description from a post title for the giant
+/// faded backdrop in the hero (Figma 35:2992). E.g. "Pixel 7 — won't
+/// charge" -> "Pixel 7". Falls back to the full title if no dash.
+String _heroBackdropText(String title) {
+  final dash = title.indexOf('—');
+  if (dash < 0) return title;
+  return title.substring(0, dash).trim();
+}
+
 class RepairDetailsScreen extends ConsumerWidget {
   const RepairDetailsScreen({super.key, required this.postId});
   final String postId;
@@ -295,12 +304,36 @@ class RepairDetailsScreen extends ConsumerWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    Container(
-                      color: const Color(0xFFF1EEE3),
-                      child: p.photos.isEmpty
-                          ? const SizedBox.shrink()
-                          : _PhotoGallery(photos: p.photos),
+                    // Figma 35:2989 hero — dark green panel with the
+                    // post title rendered HUGE behind everything else.
+                    DecoratedBox(
+                      decoration: const BoxDecoration(color: Color(0xFF1A3A2A)),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Opacity(
+                            opacity: 0.2,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                _heroBackdropText(p.title),
+                                maxLines: 2,
+                                style: GoogleFonts.inter(
+                                  fontSize: 96,
+                                  height: 96 / 96,
+                                  letterSpacing: -2,
+                                  fontWeight: FontWeight.w900,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
+                    if (p.photos.isNotEmpty) _PhotoGallery(photos: p.photos),
                     Positioned(
                       top: 16,
                       left: 16,
@@ -470,9 +503,9 @@ class _OwnerCard extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Row(
-                    children: [
-                      if (rating != null) ...[
+                  if (rating != null)
+                    Row(
+                      children: [
                         const Icon(
                           Icons.star,
                           size: 12,
@@ -480,32 +513,24 @@ class _OwnerCard extends ConsumerWidget {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          rating.toStringAsFixed(1),
+                          '${rating.toStringAsFixed(1)} · $transactions transactions',
                           style: GoogleFonts.inter(
                             fontSize: 12,
                             height: 16 / 12,
                             color: const Color(0xFF6B7280),
                           ),
                         ),
-                        Text(
-                          ' · $transactions transactions',
-                          style: GoogleFonts.inter(
-                            fontSize: 12,
-                            height: 16 / 12,
-                            color: const Color(0xFF6B7280),
-                          ),
-                        ),
-                      ] else
-                        Text(
-                          p?.city.isNotEmpty ?? false ? p!.city : '—',
-                          style: GoogleFonts.inter(
-                            fontSize: 12,
-                            height: 16 / 12,
-                            color: const Color(0xFF6B7280),
-                          ),
-                        ),
-                    ],
-                  ),
+                      ],
+                    )
+                  else
+                    Text(
+                      'No ratings yet',
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        height: 16 / 12,
+                        color: const Color(0xFF6B7280),
+                      ),
+                    ),
                 ],
               ),
             ),
