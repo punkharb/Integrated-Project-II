@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/theme/chat_theme.dart';
 import '../../../shared/widgets/app_snack_bar.dart';
 import '../../../shared/widgets/avatar_icon_picker.dart';
 import '../../../shared/widgets/numeric_keypad.dart';
@@ -963,79 +964,101 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
           SafeArea(
             top: false,
             child: Container(
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                border: Border(top: BorderSide(color: AppColors.border)),
-              ),
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-              child: Row(
-                children: [
-                  Semantics(
-                    button: true,
-                    label: 'Attach image',
-                    child: IconButton(
-                      onPressed: (_uploading || blocked || _editing != null)
-                          ? null
-                          : _attachImage,
-                      icon: const Icon(
-                        Icons.attach_file,
-                        color: AppColors.textPrimary,
-                      ),
-                      tooltip: 'Attach image',
+              decoration: const BoxDecoration(color: ChatColors.cardBg),
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+              // Figma 35:2188 — pill input bg #F4EFE2, border #C1C8C2,
+              // drop-shadow 0px 1px 1px rgba(0,0,0,0.05), px-17 py-9.
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: ChatColors.inputBg,
+                  borderRadius: BorderRadius.circular(9999),
+                  border: Border.all(color: ChatColors.inputBorder),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x0D000000),
+                      offset: Offset(0, 1),
+                      blurRadius: 1,
                     ),
+                  ],
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 17,
+                    vertical: 9,
                   ),
-                  Expanded(
-                    child: TextField(
-                      controller: _input,
-                      minLines: 1,
-                      maxLines: 4,
-                      enabled: !blocked,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => _send(),
-                      style: AppTypography.bodyL,
-                      decoration: InputDecoration(
-                        hintText: blocked
-                            ? 'You blocked this user — unblock to chat'
-                            : (_editing != null
-                                  ? 'Edit your message…'
-                                  : 'Type a message…'),
-                        hintStyle: AppTypography.bodyM,
-                        filled: true,
-                        fillColor: AppColors.background,
-                        isCollapsed: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(9999),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Semantics(
-                    button: true,
-                    label: _editing != null ? 'Save edit' : 'Send message',
-                    child: Material(
-                      color: blocked ? AppColors.textMuted : AppColors.primary,
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: blocked ? null : _send,
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Icon(
-                            _editing != null ? Icons.check : Icons.send,
-                            color: AppColors.primaryOn,
-                            size: 18,
+                  child: Row(
+                    children: [
+                      Semantics(
+                        button: true,
+                        label: 'Attach image',
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: (_uploading || blocked || _editing != null)
+                              ? null
+                              : _attachImage,
+                          child: const Padding(
+                            padding: EdgeInsets.all(4),
+                            child: Icon(
+                              Icons.attach_file,
+                              color: ChatColors.muted,
+                              size: 18,
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: TextField(
+                          controller: _input,
+                          minLines: 1,
+                          maxLines: 4,
+                          enabled: !blocked,
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (_) => _send(),
+                          style: ChatTypography.bubbleBody,
+                          decoration: InputDecoration(
+                            hintText: blocked
+                                ? 'You blocked this user — unblock to chat'
+                                : (_editing != null
+                                      ? 'Edit your message…'
+                                      : 'Message…'),
+                            hintStyle: ChatTypography.inputPlaceholder,
+                            isCollapsed: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                              vertical: 9,
+                              horizontal: 12,
+                            ),
+                            border: InputBorder.none,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Semantics(
+                        button: true,
+                        label: _editing != null ? 'Save edit' : 'Send message',
+                        child: Material(
+                          color: blocked
+                              ? ChatColors.muted
+                              : ChatColors.sendButton,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: blocked ? null : _send,
+                            child: SizedBox(
+                              width: 40,
+                              height: 40,
+                              child: Icon(
+                                _editing != null ? Icons.check : Icons.send,
+                                color: Colors.white,
+                                size: 18,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -1236,16 +1259,19 @@ class _MessageBubble extends StatelessWidget {
                 margin: const EdgeInsets.symmetric(vertical: 4),
                 padding: imageOnly
                     ? const EdgeInsets.all(4)
-                    : const EdgeInsets.fromLTRB(14, 10, 14, 8),
+                    : const EdgeInsets.fromLTRB(16, 12, 16, 12),
                 decoration: BoxDecoration(
-                  color: mine ? AppColors.primary : AppColors.surface,
+                  // Figma 35:2169 / 35:2174 — incoming bubble bg #E5E2D8
+                  // (no shadow), outgoing bubble bg #032416, no shadow.
+                  color: mine
+                      ? ChatColors.outgoingBubble
+                      : ChatColors.incomingBubble,
                   borderRadius: BorderRadius.only(
-                    topLeft: const Radius.circular(16),
+                    topLeft: Radius.circular(mine ? 16 : 4),
                     topRight: const Radius.circular(16),
-                    bottomLeft: Radius.circular(mine ? 16 : 4),
+                    bottomLeft: const Radius.circular(16),
                     bottomRight: Radius.circular(mine ? 4 : 16),
                   ),
-                  boxShadow: AppColors.cardShadow,
                 ),
                 child: Column(
                   crossAxisAlignment: mine
@@ -1296,12 +1322,12 @@ class _MessageBubble extends StatelessWidget {
                             : EdgeInsets.zero,
                         child: Text(
                           'Message deleted',
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.plusJakartaSans(
                             fontSize: 14,
                             fontStyle: FontStyle.italic,
                             color: mine
-                                ? AppColors.primaryOn.withValues(alpha: 0.7)
-                                : AppColors.textMuted,
+                                ? Colors.white.withValues(alpha: 0.7)
+                                : ChatColors.muted,
                           ),
                         ),
                       )
@@ -1313,13 +1339,9 @@ class _MessageBubble extends StatelessWidget {
                             : EdgeInsets.zero,
                         child: Text(
                           m.text,
-                          style: GoogleFonts.inter(
-                            fontSize: 15,
-                            height: 22 / 15,
-                            color: mine
-                                ? AppColors.primaryOn
-                                : AppColors.textPrimary,
-                          ),
+                          style: mine
+                              ? ChatTypography.bubbleBodyOnDark
+                              : ChatTypography.bubbleBody,
                         ),
                       ),
                     ],
@@ -1332,20 +1354,20 @@ class _MessageBubble extends StatelessWidget {
                         children: [
                           Text(
                             DateFormat.Hm().format(m.sentAt),
-                            style: AppTypography.caption.copyWith(
+                            style: ChatTypography.timestamp.copyWith(
                               color: mine
-                                  ? AppColors.primaryOn.withValues(alpha: 0.7)
-                                  : AppColors.textMuted,
+                                  ? Colors.white.withValues(alpha: 0.7)
+                                  : ChatColors.muted,
                             ),
                           ),
                           if (m.editedAt != null && !deleted) ...[
                             const SizedBox(width: 4),
                             Text(
                               '(edited)',
-                              style: AppTypography.caption.copyWith(
+                              style: ChatTypography.timestamp.copyWith(
                                 color: mine
-                                    ? AppColors.primaryOn.withValues(alpha: 0.7)
-                                    : AppColors.textMuted,
+                                    ? Colors.white.withValues(alpha: 0.7)
+                                    : ChatColors.muted,
                               ),
                             ),
                           ],
@@ -1442,12 +1464,18 @@ class _ChatHeader extends ConsumerWidget implements PreferredSizeWidget {
     final displayName = profile?.displayName ?? 'Chat';
     final roleLabel = profile?.role.name.toUpperCase() ?? '';
 
+    final rating = profile != null && profile.ratingCount > 0
+        ? profile.avgRating
+        : null;
+    // Figma 35:2131: white top bar, px-24 py-8, name Plus Jakarta SemiBold
+    // 14/20 letter-spacing 0.14, rating Bold 12/16 #984627, round avatar 56
+    // bg #F4EFE2 + 1px border #E5E7EB.
     return Container(
-      color: AppColors.background,
+      color: ChatColors.cardBg,
       height: 64,
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
       child: Row(
         children: [
-          const SizedBox(width: 8),
           Semantics(
             button: true,
             label: 'Back',
@@ -1457,17 +1485,19 @@ class _ChatHeader extends ConsumerWidget implements PreferredSizeWidget {
               child: InkWell(
                 customBorder: const CircleBorder(),
                 onTap: onBack,
-                child: const Padding(
-                  padding: EdgeInsets.all(12),
+                child: const SizedBox(
+                  width: 40,
+                  height: 40,
                   child: Icon(
                     Icons.arrow_back_ios_new,
                     size: 16,
-                    color: AppColors.textPrimary,
+                    color: ChatColors.text,
                   ),
                 ),
               ),
             ),
           ),
+          const SizedBox(width: 12),
           Expanded(
             child: Semantics(
               button: otherUid != null,
@@ -1476,61 +1506,65 @@ class _ChatHeader extends ConsumerWidget implements PreferredSizeWidget {
                 onTap: otherUid == null
                     ? null
                     : () => context.push('/profile/$otherUid'),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 8,
-                    horizontal: 4,
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: AppColors.ecoGreen,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: AppColors.primary,
-                            width: 1,
-                          ),
-                        ),
-                        alignment: Alignment.center,
-                        child: Icon(
-                          iconData,
-                          size: 18,
-                          color: AppColors.primary,
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: ChatColors.inputBg,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: const Color(0xFFE5E7EB),
+                          width: 1,
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
+                      alignment: Alignment.center,
+                      child: Icon(
+                        iconData,
+                        size: 22,
+                        color: ChatColors.outgoingBubble,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: ChatTypography.headerName,
+                          ),
+                          if (rating != null)
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.star_rounded,
+                                  size: 12,
+                                  color: ChatColors.rating,
+                                ),
+                                const SizedBox(width: 2),
+                                Text(
+                                  rating.toStringAsFixed(1),
+                                  style: ChatTypography.rating,
+                                ),
+                              ],
+                            )
+                          else if (roleLabel.isNotEmpty)
                             Text(
-                              displayName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.inter(
-                                fontSize: 16,
-                                height: 20 / 16,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
+                              roleLabel,
+                              style: ChatTypography.timestamp.copyWith(
+                                color: ChatColors.muted,
+                                letterSpacing: 0.5,
                               ),
                             ),
-                            if (roleLabel.isNotEmpty)
-                              Text(
-                                roleLabel,
-                                style: AppTypography.caption.copyWith(
-                                  color: AppColors.textMuted,
-                                  letterSpacing: 0.5,
-                                ),
-                              ),
-                          ],
-                        ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -1538,13 +1572,20 @@ class _ChatHeader extends ConsumerWidget implements PreferredSizeWidget {
           Semantics(
             button: true,
             label: 'More options',
-            child: IconButton(
-              onPressed: onOverflow,
-              icon: const Icon(Icons.more_vert, color: AppColors.textPrimary),
-              tooltip: 'More options',
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onOverflow,
+              child: const SizedBox(
+                width: 40,
+                height: 40,
+                child: Icon(
+                  Icons.more_vert,
+                  color: ChatColors.text,
+                  size: 18,
+                ),
+              ),
             ),
           ),
-          const SizedBox(width: 4),
         ],
       ),
     );
