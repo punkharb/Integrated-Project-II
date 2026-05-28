@@ -13,7 +13,7 @@ final ecoRepositoryProvider = Provider<EcoRepository>(
 /// Mirrors the shape of `feedStreamProvider` in `post_providers.dart`:
 /// `.autoDispose` so streams unsubscribe with the screen, `.family`
 /// keyed by uid so each subscriber gets its own stream.
-final ecoImpactStreamProvider =
-    StreamProvider.autoDispose.family<EcoSummary, String>((ref, uid) {
+final ecoImpactStreamProvider = StreamProvider.autoDispose
+    .family<EcoSummary, String>((ref, uid) {
       return ref.watch(ecoRepositoryProvider).watchEcoForUid(uid);
     });

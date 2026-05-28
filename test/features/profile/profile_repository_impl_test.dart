@@ -41,27 +41,31 @@ void main() {
 
   group('updateProfile', () {
     test('right on success', () async {
-      when(() => ds.update(
-            uid: 'u1',
-            displayName: 'A',
-            avatarId: null,
-            city: null,
-            bio: null,
-            specialities: null,
-          )).thenAnswer((_) async {});
+      when(
+        () => ds.update(
+          uid: 'u1',
+          displayName: 'A',
+          avatarId: null,
+          city: null,
+          bio: null,
+          specialities: null,
+        ),
+      ).thenAnswer((_) async {});
       final res = await repo.updateProfile(uid: 'u1', displayName: 'A');
       expect(res.isRight(), true);
     });
 
     test('forwards every optional field', () async {
-      when(() => ds.update(
-            uid: 'u1',
-            displayName: 'A',
-            avatarId: 'cat',
-            city: 'BKK',
-            bio: 'pro',
-            specialities: ['phone'],
-          )).thenAnswer((_) async {});
+      when(
+        () => ds.update(
+          uid: 'u1',
+          displayName: 'A',
+          avatarId: 'cat',
+          city: 'BKK',
+          bio: 'pro',
+          specialities: ['phone'],
+        ),
+      ).thenAnswer((_) async {});
       final res = await repo.updateProfile(
         uid: 'u1',
         displayName: 'A',
@@ -71,25 +75,29 @@ void main() {
         specialities: const ['phone'],
       );
       expect(res.isRight(), true);
-      verify(() => ds.update(
-            uid: 'u1',
-            displayName: 'A',
-            avatarId: 'cat',
-            city: 'BKK',
-            bio: 'pro',
-            specialities: ['phone'],
-          )).called(1);
+      verify(
+        () => ds.update(
+          uid: 'u1',
+          displayName: 'A',
+          avatarId: 'cat',
+          city: 'BKK',
+          bio: 'pro',
+          specialities: ['phone'],
+        ),
+      ).called(1);
     });
 
     test('left on failure', () async {
-      when(() => ds.update(
-              uid: any(named: 'uid'),
-              displayName: any(named: 'displayName'),
-              avatarId: any(named: 'avatarId'),
-              city: any(named: 'city'),
-              bio: any(named: 'bio'),
-              specialities: any(named: 'specialities')))
-          .thenThrow(Exception('boom'));
+      when(
+        () => ds.update(
+          uid: any(named: 'uid'),
+          displayName: any(named: 'displayName'),
+          avatarId: any(named: 'avatarId'),
+          city: any(named: 'city'),
+          bio: any(named: 'bio'),
+          specialities: any(named: 'specialities'),
+        ),
+      ).thenThrow(Exception('boom'));
       final res = await repo.updateProfile(uid: 'u1');
       expect(res.isLeft(), true);
     });

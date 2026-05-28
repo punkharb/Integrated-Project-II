@@ -427,7 +427,11 @@ class _PodiumColumn extends StatelessWidget {
 }
 
 class _RankList extends StatelessWidget {
-  const _RankList({required this.items, required this.meUid, required this.ref});
+  const _RankList({
+    required this.items,
+    required this.meUid,
+    required this.ref,
+  });
   final List<LeaderboardEntry> items;
   final String? meUid;
   final WidgetRef ref;

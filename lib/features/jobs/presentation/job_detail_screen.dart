@@ -61,9 +61,7 @@ class JobDetailScreen extends ConsumerWidget {
             const SizedBox(height: AppSpacing.l),
             Text(
               '\$${j.agreedPrice.toStringAsFixed(0)}',
-              style: AppTypography.headingL.copyWith(
-                color: AppColors.primary,
-              ),
+              style: AppTypography.headingL.copyWith(color: AppColors.primary),
             ),
             const SizedBox(height: AppSpacing.xxl),
             Row(

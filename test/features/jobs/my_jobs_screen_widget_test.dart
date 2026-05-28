@@ -15,11 +15,7 @@ import 'package:repairapp/features/jobs/presentation/my_jobs_screen.dart';
 
 import '../../support/widget_test_helpers.dart';
 
-const _me = AppUser(
-  uid: 'me',
-  email: 'me@x.com',
-  role: UserRole.mechanic,
-);
+const _me = AppUser(uid: 'me', email: 'me@x.com', role: UserRole.mechanic);
 
 Job _job(String id, {String title = 'Repair phone'}) => Job(
   id: id,
@@ -76,10 +72,12 @@ Widget _wrap(List<Override> overrides) {
 void main() {
   testWidgets('empty state renders "No jobs yet."', (tester) async {
     setPhoneSurface(tester);
-    await tester.pumpWidget(_wrap([
-      authStateProvider.overrideWith((_) => Stream.value(_me)),
-      myJobsProvider('me').overrideWith((_) => Stream.value(<Job>[])),
-    ]));
+    await tester.pumpWidget(
+      _wrap([
+        authStateProvider.overrideWith((_) => Stream.value(_me)),
+        myJobsProvider('me').overrideWith((_) => Stream.value(<Job>[])),
+      ]),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.text('No jobs yet.'), findsOneWidget);
@@ -87,12 +85,14 @@ void main() {
 
   testWidgets('loaded state lists job titles + agreed price', (tester) async {
     setPhoneSurface(tester);
-    await tester.pumpWidget(_wrap([
-      authStateProvider.overrideWith((_) => Stream.value(_me)),
-      myJobsProvider('me').overrideWith(
-        (_) => Stream.value([_job('j1', title: 'Screen swap')]),
-      ),
-    ]));
+    await tester.pumpWidget(
+      _wrap([
+        authStateProvider.overrideWith((_) => Stream.value(_me)),
+        myJobsProvider(
+          'me',
+        ).overrideWith((_) => Stream.value([_job('j1', title: 'Screen swap')])),
+      ]),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.text('Screen swap'), findsOneWidget);
@@ -102,12 +102,14 @@ void main() {
 
   testWidgets('tapping job tile navigates to /job/:id', (tester) async {
     setPhoneSurface(tester);
-    await tester.pumpWidget(_wrap([
-      authStateProvider.overrideWith((_) => Stream.value(_me)),
-      myJobsProvider('me').overrideWith(
-        (_) => Stream.value([_job('j7', title: 'Tap me')]),
-      ),
-    ]));
+    await tester.pumpWidget(
+      _wrap([
+        authStateProvider.overrideWith((_) => Stream.value(_me)),
+        myJobsProvider(
+          'me',
+        ).overrideWith((_) => Stream.value([_job('j7', title: 'Tap me')])),
+      ]),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     await tester.tap(find.text('Tap me'));
@@ -117,9 +119,9 @@ void main() {
 
   testWidgets('signed-out state renders fallback', (tester) async {
     setPhoneSurface(tester);
-    await tester.pumpWidget(_wrap([
-      authStateProvider.overrideWith((_) => Stream.value(null)),
-    ]));
+    await tester.pumpWidget(
+      _wrap([authStateProvider.overrideWith((_) => Stream.value(null))]),
+    );
     await tester.pump();
     expect(find.text('Sign in to see jobs'), findsOneWidget);
   });

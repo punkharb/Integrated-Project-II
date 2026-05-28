@@ -42,8 +42,9 @@ void main() {
     expect(find.text('Done'), findsOneWidget);
   });
 
-  testWidgets('typing valid fields commits to onboarding draft on Done',
-      (tester) async {
+  testWidgets('typing valid fields commits to onboarding draft on Done', (
+    tester,
+  ) async {
     setPhoneSurface(tester);
     final container = ProviderContainer();
     addTearDown(container.dispose);

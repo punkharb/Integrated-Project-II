@@ -283,8 +283,9 @@ class RepairDetailsScreen extends ConsumerWidget {
                       // Figma 35:2989 hero — dark green panel with the
                       // post title rendered HUGE behind everything else.
                       DecoratedBox(
-                        decoration:
-                            const BoxDecoration(color: Color(0xFF1A3A2A)),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF1A3A2A),
+                        ),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 24),
                           child: Align(
@@ -406,8 +407,9 @@ class RepairDetailsScreen extends ConsumerWidget {
                 child: Transform.translate(
                   offset: const Offset(0, -16),
                   child: DecoratedBox(
-                    decoration:
-                        const BoxDecoration(color: AppColors.background),
+                    decoration: const BoxDecoration(
+                      color: AppColors.background,
+                    ),
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
                       child: Column(

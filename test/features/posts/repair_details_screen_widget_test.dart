@@ -9,8 +9,10 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('TODO: pump RepairDetailsScreen with overridden postByIdProvider',
-      (tester) async {
-    fail('enable when parallel stream merges');
-  });
+  testWidgets(
+    'TODO: pump RepairDetailsScreen with overridden postByIdProvider',
+    (tester) async {
+      fail('enable when parallel stream merges');
+    },
+  );
 }

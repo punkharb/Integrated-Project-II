@@ -42,8 +42,9 @@ void main() {
     expect(find.text('Continue as ...'), findsOneWidget);
   });
 
-  testWidgets('tapping Customer updates draft.role + CTA label',
-      (tester) async {
+  testWidgets('tapping Customer updates draft.role + CTA label', (
+    tester,
+  ) async {
     setPhoneSurface(tester);
     final container = ProviderContainer();
     addTearDown(container.dispose);
@@ -58,8 +59,9 @@ void main() {
     expect(find.text('Continue as Customer'), findsOneWidget);
   });
 
-  testWidgets('tapping Mechanic switches role + reveals specialities picker',
-      (tester) async {
+  testWidgets('tapping Mechanic switches role + reveals specialities picker', (
+    tester,
+  ) async {
     setPhoneSurface(tester);
     final container = ProviderContainer();
     addTearDown(container.dispose);

@@ -300,13 +300,13 @@ class _ReasonTile extends StatelessWidget {
   final VoidCallback onTap;
 
   IconData get _icon => switch (reason) {
-        ReportReason.scam => Icons.warning_amber_rounded,
-        ReportReason.notAsDescribed => Icons.search_off,
-        ReportReason.harassment => Icons.shield_outlined,
-        ReportReason.unsafe => Icons.local_fire_department_outlined,
-        ReportReason.spam => Icons.notifications_off_outlined,
-        ReportReason.other => Icons.more_horiz,
-      };
+    ReportReason.scam => Icons.warning_amber_rounded,
+    ReportReason.notAsDescribed => Icons.search_off,
+    ReportReason.harassment => Icons.shield_outlined,
+    ReportReason.unsafe => Icons.local_fire_department_outlined,
+    ReportReason.spam => Icons.notifications_off_outlined,
+    ReportReason.other => Icons.more_horiz,
+  };
 
   @override
   Widget build(BuildContext context) {

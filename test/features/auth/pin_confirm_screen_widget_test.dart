@@ -38,8 +38,9 @@ void main() {
     expect(find.text('Type the same six digits again.'), findsOneWidget);
   });
 
-  testWidgets('mismatch reveals error and resets entry counter',
-      (tester) async {
+  testWidgets('mismatch reveals error and resets entry counter', (
+    tester,
+  ) async {
     setPhoneSurface(tester);
     final container = ProviderContainer();
     addTearDown(container.dispose);

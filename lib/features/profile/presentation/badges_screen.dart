@@ -44,7 +44,9 @@ class BadgesScreen extends ConsumerWidget {
       hasDisplayName: profile?.displayName.trim().isNotEmpty ?? false,
       hasEmail: profile?.email.trim().isNotEmpty ?? false,
     );
-    final unlockedCount = kAllBadgesByRarity.where((b) => b.unlockedBy(ctx)).length;
+    final unlockedCount = kAllBadgesByRarity
+        .where((b) => b.unlockedBy(ctx))
+        .length;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -84,11 +86,11 @@ class BadgesScreen extends ConsumerWidget {
                       itemCount: kAllBadgesByRarity.length,
                       gridDelegate:
                           const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        mainAxisSpacing: 16,
-                        crossAxisSpacing: 16,
-                        mainAxisExtent: 190,
-                      ),
+                            crossAxisCount: 2,
+                            mainAxisSpacing: 16,
+                            crossAxisSpacing: 16,
+                            mainAxisExtent: 190,
+                          ),
                       itemBuilder: (_, i) {
                         final b = kAllBadgesByRarity[i];
                         return _BadgeTile(
@@ -133,10 +135,7 @@ class _Header extends StatelessWidget {
               ),
             ),
             const Spacer(),
-            Text(
-              'Refix',
-              style: AppTypography.brand,
-            ),
+            Text('Refix', style: AppTypography.brand),
             const Spacer(),
             const SizedBox(width: 40),
           ],
@@ -152,16 +151,16 @@ class _BadgeTile extends StatelessWidget {
   final bool unlocked;
 
   Color get _bg => switch (badge.tier) {
-        BadgeTier.common => Colors.white,
-        BadgeTier.rare => _kRareBg,
-        BadgeTier.legendary => _kLegendaryBg,
-      };
+    BadgeTier.common => Colors.white,
+    BadgeTier.rare => _kRareBg,
+    BadgeTier.legendary => _kLegendaryBg,
+  };
 
   Color get _border => switch (badge.tier) {
-        BadgeTier.common => _kCardBorder,
-        BadgeTier.rare => _kRareBorder,
-        BadgeTier.legendary => _kLegendaryBorder,
-      };
+    BadgeTier.common => _kCardBorder,
+    BadgeTier.rare => _kRareBorder,
+    BadgeTier.legendary => _kLegendaryBorder,
+  };
 
   @override
   Widget build(BuildContext context) {

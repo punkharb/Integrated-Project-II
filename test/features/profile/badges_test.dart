@@ -101,9 +101,7 @@ void main() {
     });
 
     test('mechanic with 5 specialities unlocks Master Craftsman', () {
-      final list = unlockedBadges(
-        _ctx(role: UserRole.mechanic, spec: 5),
-      );
+      final list = unlockedBadges(_ctx(role: UserRole.mechanic, spec: 5));
       final ids = list.map((b) => b.id).toSet();
       expect(ids.contains('master_craftsman'), true);
       expect(ids.contains('specialist'), true);

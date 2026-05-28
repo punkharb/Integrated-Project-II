@@ -9,8 +9,9 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('TODO: pump ProfileScreen with profile + eco overrides',
-      (tester) async {
+  testWidgets('TODO: pump ProfileScreen with profile + eco overrides', (
+    tester,
+  ) async {
     fail('enable when parallel stream merges');
   });
 }

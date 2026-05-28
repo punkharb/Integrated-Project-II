@@ -143,8 +143,7 @@ final List<BadgeDef> kAllBadges = [
     description: 'Pick 3 specialities',
     tier: BadgeTier.rare,
     mechanicOnly: true,
-    unlockedBy: (c) =>
-        c.role == UserRole.mechanic && c.specialityCount >= 3,
+    unlockedBy: (c) => c.role == UserRole.mechanic && c.specialityCount >= 3,
   ),
   BadgeDef(
     id: 'master_craftsman',
@@ -153,8 +152,7 @@ final List<BadgeDef> kAllBadges = [
     description: 'Pick 5 specialities',
     tier: BadgeTier.legendary,
     mechanicOnly: true,
-    unlockedBy: (c) =>
-        c.role == UserRole.mechanic && c.specialityCount >= 5,
+    unlockedBy: (c) => c.role == UserRole.mechanic && c.specialityCount >= 5,
   ),
   BadgeDef(
     id: 'storyteller',
@@ -195,8 +193,7 @@ final List<BadgeDef> kAllBadges = [
     description: 'Pick a speciality',
     tier: BadgeTier.common,
     mechanicOnly: true,
-    unlockedBy: (c) =>
-        c.role == UserRole.mechanic && c.specialityCount >= 1,
+    unlockedBy: (c) => c.role == UserRole.mechanic && c.specialityCount >= 1,
   ),
   BadgeDef(
     id: 'pro_repairer',
@@ -205,8 +202,7 @@ final List<BadgeDef> kAllBadges = [
     description: 'Mechanic + 10 items',
     tier: BadgeTier.rare,
     mechanicOnly: true,
-    unlockedBy: (c) =>
-        c.role == UserRole.mechanic && c.itemsSaved >= 10,
+    unlockedBy: (c) => c.role == UserRole.mechanic && c.itemsSaved >= 10,
   ),
   BadgeDef(
     id: 'refix_royalty',
@@ -220,15 +216,15 @@ final List<BadgeDef> kAllBadges = [
 
 /// Tier sort key — legendary first, rare next, common last.
 int _tierRank(BadgeTier t) => switch (t) {
-      BadgeTier.legendary => 0,
-      BadgeTier.rare => 1,
-      BadgeTier.common => 2,
-    };
+  BadgeTier.legendary => 0,
+  BadgeTier.rare => 1,
+  BadgeTier.common => 2,
+};
 
 /// All badges sorted by tier (rarest first). Stable: badges within the
 /// same tier keep their declared order.
-List<BadgeDef> kAllBadgesByRarity =
-    [...kAllBadges]..sort((a, b) => _tierRank(a.tier) - _tierRank(b.tier));
+List<BadgeDef> kAllBadgesByRarity = [...kAllBadges]
+  ..sort((a, b) => _tierRank(a.tier) - _tierRank(b.tier));
 
 List<BadgeDef> unlockedBadges(BadgeEvaluationCtx ctx) =>
     kAllBadgesByRarity.where((b) => b.unlockedBy(ctx)).toList(growable: false);

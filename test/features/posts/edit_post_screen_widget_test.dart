@@ -46,28 +46,35 @@ Widget _wrap(List<Override> overrides) {
 }
 
 void main() {
-  testWidgets('seeds form fields from existing post + shows Edit post heading',
-      (tester) async {
-    setPhoneSurface(tester);
-    await tester.pumpWidget(_wrap([
-      postByIdProvider('p1').overrideWith((_) => Stream.value(_post())),
-    ]));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text('Edit post'), findsOneWidget);
-    // Seeded title appears in the title field.
-    expect(find.widgetWithText(TextFormField, 'Cracked phone'), findsOneWidget);
-    expect(
-      find.widgetWithText(TextFormField, 'Screen cracked'),
-      findsOneWidget,
-    );
-  });
+  testWidgets(
+    'seeds form fields from existing post + shows Edit post heading',
+    (tester) async {
+      setPhoneSurface(tester);
+      await tester.pumpWidget(
+        _wrap([
+          postByIdProvider('p1').overrideWith((_) => Stream.value(_post())),
+        ]),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('Edit post'), findsOneWidget);
+      // Seeded title appears in the title field.
+      expect(
+        find.widgetWithText(TextFormField, 'Cracked phone'),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(TextFormField, 'Screen cracked'),
+        findsOneWidget,
+      );
+    },
+  );
 
   testWidgets('null post renders "Post not found"', (tester) async {
     setPhoneSurface(tester);
-    await tester.pumpWidget(_wrap([
-      postByIdProvider('p1').overrideWith((_) => Stream.value(null)),
-    ]));
+    await tester.pumpWidget(
+      _wrap([postByIdProvider('p1').overrideWith((_) => Stream.value(null))]),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.text('Post not found'), findsOneWidget);

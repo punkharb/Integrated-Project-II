@@ -19,57 +19,63 @@ void main() {
   });
 
   group('signInWithEmail', () {
-    test('returns Right(AppUser) with profile from Firestore on success',
-        () async {
-      final auth = MockFirebaseAuth(
-        signedIn: true,
-        mockUser: MockUser(uid: 'u1', email: 'a@b.com'),
-      );
-      await db.collection('users').doc('u1').set({
-        'email': 'a@b.com',
-        'role': 'mechanic',
-        'displayName': 'Alex',
-        'avatarId': 'cat',
-        'city': 'BKK',
-        'bio': 'pro',
-      });
-      final repo = AuthRepositoryImpl(auth: auth, firestore: db);
-      final res = await repo.signInWithEmail('a@b.com', 'secret');
-      expect(res.isRight(), true);
-      res.fold((_) => fail('expected right'), (u) {
-        expect(u.uid, 'u1');
-        expect(u.role, UserRole.mechanic);
-        expect(u.displayName, 'Alex');
-        expect(u.city, 'BKK');
-      });
-    });
+    test(
+      'returns Right(AppUser) with profile from Firestore on success',
+      () async {
+        final auth = MockFirebaseAuth(
+          signedIn: true,
+          mockUser: MockUser(uid: 'u1', email: 'a@b.com'),
+        );
+        await db.collection('users').doc('u1').set({
+          'email': 'a@b.com',
+          'role': 'mechanic',
+          'displayName': 'Alex',
+          'avatarId': 'cat',
+          'city': 'BKK',
+          'bio': 'pro',
+        });
+        final repo = AuthRepositoryImpl(auth: auth, firestore: db);
+        final res = await repo.signInWithEmail('a@b.com', 'secret');
+        expect(res.isRight(), true);
+        res.fold((_) => fail('expected right'), (u) {
+          expect(u.uid, 'u1');
+          expect(u.role, UserRole.mechanic);
+          expect(u.displayName, 'Alex');
+          expect(u.city, 'BKK');
+        });
+      },
+    );
 
-    test('returns Right with customer defaults when user doc missing',
-        () async {
-      final auth = MockFirebaseAuth(
-        signedIn: true,
-        mockUser: MockUser(uid: 'u1', email: 'a@b.com'),
-      );
-      final repo = AuthRepositoryImpl(auth: auth, firestore: db);
-      final res = await repo.signInWithEmail('a@b.com', 'secret');
-      expect(res.isRight(), true);
-      res.fold((_) => fail('expected right'), (u) {
-        expect(u.role, UserRole.customer);
-        expect(u.displayName, '');
-      });
-    });
+    test(
+      'returns Right with customer defaults when user doc missing',
+      () async {
+        final auth = MockFirebaseAuth(
+          signedIn: true,
+          mockUser: MockUser(uid: 'u1', email: 'a@b.com'),
+        );
+        final repo = AuthRepositoryImpl(auth: auth, firestore: db);
+        final res = await repo.signInWithEmail('a@b.com', 'secret');
+        expect(res.isRight(), true);
+        res.fold((_) => fail('expected right'), (u) {
+          expect(u.role, UserRole.customer);
+          expect(u.displayName, '');
+        });
+      },
+    );
 
-    test('signInWithEmail without preset user still produces an Either',
-        () async {
-      // No MockUser preset: MockFirebaseAuth.signIn returns an empty
-      // UserCredential — the repository must not crash, just emit some
-      // Either.  We only assert the Either contract here; exact branch is
-      // an implementation detail of the mock.
-      final auth = MockFirebaseAuth();
-      final repo = AuthRepositoryImpl(auth: auth, firestore: db);
-      final res = await repo.signInWithEmail('x@y.z', 'p');
-      expect(res, isNotNull);
-    });
+    test(
+      'signInWithEmail without preset user still produces an Either',
+      () async {
+        // No MockUser preset: MockFirebaseAuth.signIn returns an empty
+        // UserCredential — the repository must not crash, just emit some
+        // Either.  We only assert the Either contract here; exact branch is
+        // an implementation detail of the mock.
+        final auth = MockFirebaseAuth();
+        final repo = AuthRepositoryImpl(auth: auth, firestore: db);
+        final res = await repo.signInWithEmail('x@y.z', 'p');
+        expect(res, isNotNull);
+      },
+    );
   });
 
   group('signUpWithProfile', () {

@@ -934,8 +934,8 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                       return const _UploadingBubble();
                     }
                     final m = visible[i];
-                    final showDate = i == 0 ||
-                        !_sameDay(visible[i - 1].sentAt, m.sentAt);
+                    final showDate =
+                        i == 0 || !_sameDay(visible[i - 1].sentAt, m.sentAt);
                     final bubble = m.isSystem
                         ? _SystemMessageBubble(
                             message: m,
@@ -1585,11 +1585,7 @@ class _ChatHeader extends ConsumerWidget implements PreferredSizeWidget {
               child: const SizedBox(
                 width: 40,
                 height: 40,
-                child: Icon(
-                  Icons.more_vert,
-                  color: ChatColors.text,
-                  size: 18,
-                ),
+                child: Icon(Icons.more_vert, color: ChatColors.text, size: 18),
               ),
             ),
           ),

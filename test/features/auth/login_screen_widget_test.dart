@@ -92,8 +92,9 @@ void main() {
     expect(fake.signInCalls, 0);
   });
 
-  testWidgets('valid credentials forwards to repository.signInWithEmail',
-      (tester) async {
+  testWidgets('valid credentials forwards to repository.signInWithEmail', (
+    tester,
+  ) async {
     final fake = _FakeAuthRepo();
     await tester.pumpWidget(_wrap(const LoginScreen(), fake));
     await tester.pump();

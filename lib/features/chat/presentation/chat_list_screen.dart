@@ -313,7 +313,8 @@ class _ChatCard extends ConsumerWidget {
                             ],
                           ],
                         ),
-                        if (postTitle != null && postTitle.trim().isNotEmpty) ...[
+                        if (postTitle != null &&
+                            postTitle.trim().isNotEmpty) ...[
                           const SizedBox(height: 2),
                           Text(
                             postTitle,
@@ -353,4 +354,3 @@ class _ChatCard extends ConsumerWidget {
     );
   }
 }
-

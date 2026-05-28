@@ -122,11 +122,7 @@ class _IconKey extends StatelessWidget {
           child: Center(
             child: Opacity(
               opacity: 0.8,
-              child: Icon(
-                icon,
-                color: AppColors.textPrimary,
-                size: 24,
-              ),
+              child: Icon(icon, color: AppColors.textPrimary, size: 24),
             ),
           ),
         ),

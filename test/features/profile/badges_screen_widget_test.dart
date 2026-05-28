@@ -43,9 +43,7 @@ const _profile = Profile(
 Widget _wrap(List<Override> overrides) {
   final router = GoRouter(
     initialLocation: '/',
-    routes: [
-      GoRoute(path: '/', builder: (_, _) => const BadgesScreen()),
-    ],
+    routes: [GoRoute(path: '/', builder: (_, _) => const BadgesScreen())],
   );
   return ProviderScope(
     overrides: overrides,
@@ -56,13 +54,15 @@ Widget _wrap(List<Override> overrides) {
 void main() {
   testWidgets('renders Badges header + total badge count', (tester) async {
     setPhoneSurface(tester);
-    await tester.pumpWidget(_wrap([
-      authStateProvider.overrideWith((_) => Stream.value(_me)),
-      profileByUidProvider('me').overrideWith((_) => Stream.value(_profile)),
-      ecoForUidProvider('me').overrideWith(
-        (_) => Stream.value(EcoSummary.empty),
-      ),
-    ]));
+    await tester.pumpWidget(
+      _wrap([
+        authStateProvider.overrideWith((_) => Stream.value(_me)),
+        profileByUidProvider('me').overrideWith((_) => Stream.value(_profile)),
+        ecoForUidProvider(
+          'me',
+        ).overrideWith((_) => Stream.value(EcoSummary.empty)),
+      ]),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.text('Badges'), findsOneWidget);
@@ -74,9 +74,9 @@ void main() {
 
   testWidgets('unsigned state renders sign-in fallback', (tester) async {
     setPhoneSurface(tester);
-    await tester.pumpWidget(_wrap([
-      authStateProvider.overrideWith((_) => Stream.value(null)),
-    ]));
+    await tester.pumpWidget(
+      _wrap([authStateProvider.overrideWith((_) => Stream.value(null))]),
+    );
     await tester.pump();
     expect(find.text('Sign in'), findsOneWidget);
   });

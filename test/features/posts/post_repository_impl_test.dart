@@ -74,15 +74,17 @@ void main() {
     });
 
     test('watchMyPosts forwards uid', () {
-      when(() => ds.watchMyPosts('u1'))
-          .thenAnswer((_) => Stream.value(<Post>[_post('p1')]));
+      when(
+        () => ds.watchMyPosts('u1'),
+      ).thenAnswer((_) => Stream.value(<Post>[_post('p1')]));
       repo.watchMyPosts('u1');
       verify(() => ds.watchMyPosts('u1')).called(1);
     });
 
     test('watchPost forwards id', () {
-      when(() => ds.watchPost('p1'))
-          .thenAnswer((_) => Stream.value(_post('p1')));
+      when(
+        () => ds.watchPost('p1'),
+      ).thenAnswer((_) => Stream.value(_post('p1')));
       repo.watchPost('p1');
       verify(() => ds.watchPost('p1')).called(1);
     });
@@ -90,8 +92,12 @@ void main() {
 
   group('createPost', () {
     test('right on success', () async {
-      when(() => ds.create(ownerUid: 'u1', draft: any(named: 'draft')))
-          .thenAnswer((_) async => _post('new'));
+      when(
+        () => ds.create(
+          ownerUid: 'u1',
+          draft: any(named: 'draft'),
+        ),
+      ).thenAnswer((_) async => _post('new'));
       final res = await repo.createPost(
         const NewPostDraft(
           title: 't',
@@ -125,15 +131,21 @@ void main() {
       );
       expect(res.isLeft(), true);
       res.fold((f) => expect(f.message, 'Not authenticated'), (_) {});
-      verifyNever(() => ds.create(
-            ownerUid: any(named: 'ownerUid'),
-            draft: any(named: 'draft'),
-          ));
+      verifyNever(
+        () => ds.create(
+          ownerUid: any(named: 'ownerUid'),
+          draft: any(named: 'draft'),
+        ),
+      );
     });
 
     test('left on datasource throw', () async {
-      when(() => ds.create(ownerUid: any(named: 'ownerUid'), draft: any(named: 'draft')))
-          .thenThrow(Exception('boom'));
+      when(
+        () => ds.create(
+          ownerUid: any(named: 'ownerUid'),
+          draft: any(named: 'draft'),
+        ),
+      ).thenThrow(Exception('boom'));
       final res = await repo.createPost(
         const NewPostDraft(
           title: '',
@@ -152,8 +164,9 @@ void main() {
 
   group('updateStatus', () {
     test('right on success', () async {
-      when(() => ds.updateStatus('p1', PostStatus.matched))
-          .thenAnswer((_) async {});
+      when(
+        () => ds.updateStatus('p1', PostStatus.matched),
+      ).thenAnswer((_) async {});
       final res = await repo.updateStatus('p1', PostStatus.matched);
       expect(res, const Right<dynamic, Unit>(unit));
     });

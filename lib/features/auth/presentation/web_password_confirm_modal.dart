@@ -152,10 +152,7 @@ class _WebPasswordConfirmDialogState extends State<_WebPasswordConfirmDialog> {
               onPressed: _busy ? null : _confirm,
             ),
             const SizedBox(height: AppSpacing.s),
-            SecondaryButton(
-              label: 'Cancel',
-              onPressed: _busy ? null : _cancel,
-            ),
+            SecondaryButton(label: 'Cancel', onPressed: _busy ? null : _cancel),
           ],
         ),
       ),

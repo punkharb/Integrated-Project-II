@@ -37,9 +37,7 @@ const _profile = Profile(
 Widget _wrap(List<Override> overrides) {
   final router = GoRouter(
     initialLocation: '/',
-    routes: [
-      GoRoute(path: '/', builder: (_, _) => const EditProfileScreen()),
-    ],
+    routes: [GoRoute(path: '/', builder: (_, _) => const EditProfileScreen())],
   );
   return ProviderScope(
     overrides: overrides,
@@ -48,13 +46,16 @@ Widget _wrap(List<Override> overrides) {
 }
 
 void main() {
-  testWidgets('renders without crashing when AppUser + Profile resolve',
-      (tester) async {
+  testWidgets('renders without crashing when AppUser + Profile resolve', (
+    tester,
+  ) async {
     setPhoneSurface(tester);
-    await tester.pumpWidget(_wrap([
-      authStateProvider.overrideWith((_) => Stream.value(_me)),
-      profileByUidProvider('me').overrideWith((_) => Stream.value(_profile)),
-    ]));
+    await tester.pumpWidget(
+      _wrap([
+        authStateProvider.overrideWith((_) => Stream.value(_me)),
+        profileByUidProvider('me').overrideWith((_) => Stream.value(_profile)),
+      ]),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.byType(EditProfileScreen), findsOneWidget);

@@ -32,13 +32,14 @@ final messagesProvider = StreamProvider.autoDispose
 /// chats list to render the orange unread badge (Figma 35:2423).
 final unreadCountProvider = Provider.autoDispose
     .family<int, ({String chatId, String uid})>((ref, key) {
-  final msgs = ref.watch(messagesProvider(key.chatId)).asData?.value ?? const [];
-  return msgs.where((m) {
-    if (m.senderUid == key.uid) return false;
-    if (m.deleted) return false;
-    return !m.readBy.contains(key.uid);
-  }).length;
-});
+      final msgs =
+          ref.watch(messagesProvider(key.chatId)).asData?.value ?? const [];
+      return msgs.where((m) {
+        if (m.senderUid == key.uid) return false;
+        if (m.deleted) return false;
+        return !m.readBy.contains(key.uid);
+      }).length;
+    });
 
 /// In-memory mute set keyed by chatId. MVP-only: not persisted across
 /// sessions. If we ship persistence later, back this with a Hive service
