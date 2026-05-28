@@ -294,38 +294,65 @@ class _ReasonTile extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  IconData get _icon => switch (reason) {
+        ReportReason.scam => Icons.warning_amber_rounded,
+        ReportReason.notAsDescribed => Icons.search_off,
+        ReportReason.harassment => Icons.shield_outlined,
+        ReportReason.unsafe => Icons.local_fire_department_outlined,
+        ReportReason.spam => Icons.notifications_off_outlined,
+        ReportReason.other => Icons.more_horiz,
+      };
+
   @override
   Widget build(BuildContext context) {
+    // Figma 35:2213-2253 — Reasons render as flat white cards with a
+    // soft-peach icon container + chevron. Selection highlight is a
+    // 2px primary border (Figma uses the selected state for the
+    // detail step rather than the picker, but we keep visible
+    // selection here so the user can confirm before tapping Next).
     return Material(
-      color: selected ? AppColors.ecoGreen : AppColors.surface,
+      color: const Color(0xFFFFFFFF),
       shape: RoundedRectangleBorder(
         side: BorderSide(
-          color: selected ? AppColors.primary : AppColors.border,
+          color: selected ? AppColors.primary : const Color(0xFFE5E2D8),
           width: selected ? 2 : 1,
         ),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(18),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(18),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 17),
           child: Row(
             children: [
-              Icon(
-                selected
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_unchecked,
-                color: selected ? AppColors.primary : AppColors.textMuted,
-                size: 20,
-              ),
-              const SizedBox(width: 12),
-              Text(
-                reason.label,
-                style: AppTypography.bodyL.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.primary,
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: const Color(0x4DFFDBCF), // rgba(255,219,207,0.3)
+                  shape: BoxShape.circle,
                 ),
+                alignment: Alignment.center,
+                child: Icon(_icon, size: 20, color: AppColors.primary),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  reason.label,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 14,
+                    height: 20 / 14,
+                    letterSpacing: 0.14,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF1C1C15),
+                  ),
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right,
+                size: 18,
+                color: Color(0xFFC1C8C2),
               ),
             ],
           ),
