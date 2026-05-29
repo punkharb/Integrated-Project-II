@@ -46,33 +46,35 @@ Architecture: Clean Architecture per feature. `lib/features/<name>/{data,domain,
 
 ## Project state
 
-**Done — foundation ready for feature work:**
+**Done — feature-complete for MVP demo (as of 2026-05-30):**
 
-- Flutter scaffold with 8 empty feature folders (`auth`, `posts`, `jobs`, `chat`, `profile`, `ratings`, `eco`, `ai_estimator`)
-- `lib/core/` with Hive services, theme tokens, GoRouter skeleton, Riverpod provider stubs
+- 9 feature modules built with full clean-architecture layering (`auth`, `posts`, `jobs`, `chat`, `profile`, `ratings`, `eco`, `reports`, `ai_estimator`)
+- **Auth** — login, signup, role picker; Firebase Email/Password + biometric gates (mobile `local_auth`, web WebAuthn ceremony with password fallback)
+- **Feed + post detail + new-post** screens (post `sell` or `repair_request`, photos, price, category, location)
+- **Jobs** — quote, accept, mutual completion confirm
+- **Chat** — list + detail
+- **Profile + portfolio** + edit profile
+- **Ratings** — mutual rating after job done
+- **Eco dashboard + leaderboard** — values derived on-read from `posts` + `jobs` streams (no backend aggregation, no persisted counters)
+- **AI estimator** — feature-flagged (`ai_cost_estimator_enabled`); client-side stub returning `{min, max, confidence}` (Edge Function not yet built — see below)
+- `lib/core/` with Hive cache services, theme tokens, GoRouter (auth + role guards), Riverpod providers (posts feature uses `@riverpod` codegen)
 - Firebase project provisioned + Auth (Email/Password) enabled
-- Firestore rules + 5 composite indexes deployed
+- Firestore rules (hardened + emulator-verified) + 15 composite indexes deployed
 - Supabase bucket `photo` (public) created
 - Web build deployed to Firebase Hosting (live at https://integrated-project-ii-group-iv.web.app)
-- 3 GitHub Actions workflows verified end-to-end on 2026-05-12:
-  - **PR Checks** (analyze + test + functions-lint + deps-audit) — green
-  - **Build** (APK + web artifacts on push to main) — green
-  - **Deploy** (manual dispatch: hosting / rules / all, both using `FIREBASE_TOKEN` auth) — green
-- Golden tests tagged `golden` and excluded from CI runs via `--exclude-tags golden` (cross-OS font drift between Windows-generated PNGs and Linux runners). `dart_test.yaml` declares the tag.
-- `flutter analyze` clean, `flutter test` green
+- 3 GitHub Actions workflows green end-to-end:
+  - **PR Checks** — analyze + format + test + functions-lint + deps-audit + `gitleaks` secret scan + `web-smoke` (headless Chrome integration)
+  - **Build** — APK + web artifacts on push to main
+  - **Deploy** — manual dispatch (hosting / rules / all) via `FIREBASE_TOKEN`
+- Tests: `flutter analyze` clean · `flutter test` **182 pass / 0 skip / 0 fail** · Android emulator e2e (`signup → publish → accept → confirm → rating` + negative deny tests) · all 21 screen-level widgets covered
+- Golden tests tagged `golden`, excluded from CI via `--exclude-tags golden` (cross-OS font drift). `dart_test.yaml` declares the tag.
 
-**Not yet built — feature work:**
+**Remaining / deferred (non-gating, demo scope):**
 
-- Auth UI (login, signup, role picker)
-- Feed + post detail + new post screens
-- Jobs (quote, accept, confirm)
-- Chat
-- Profile + portfolio
-- Ratings
-- Eco dashboard + leaderboard (eco values derived on-read from `posts` + `jobs` streams — no backend aggregation)
-- AI estimator wiring — **Supabase Edge Function** `estimate-repair-cost` + Gemini key in Supabase env. Currently stubbed client-side. Plan can change (Cloudflare Workers / Vercel / Cloud Functions if Blaze later).
-- Supabase RLS policies for the `photo` bucket (currently open until Firebase UID claim bridge is built — bridge itself can be an Edge Function, also planned)
-- Cloud Functions = **dropped from active scope**. `functions/` scaffold kept only so `functions-lint` CI job has something to lint; safe to delete if scope shrinks further.
+- **Supabase Edge Function** `estimate-repair-cost` not yet built — AI estimator is stubbed client-side. Gemini key will live in Supabase env, never in Dart. Plan can change (Cloudflare Workers / Vercel / Cloud Functions if Blaze later).
+- **Supabase RLS policies** for the `photo` bucket — currently open until the Firebase UID-claim bridge is built (the bridge itself can be an Edge Function).
+- **Cloud Functions** = dropped from active scope (Spark plan). `functions/` scaffold kept only so the `functions-lint` CI job has something to lint; safe to delete if scope shrinks further.
+- See § *Requirements Compliance Report → Remaining follow-ups* for the full non-gating list (`@riverpod` rollout, `leaderboardProvider` repository pattern, accept-race transaction, `updatedAt` server-timestamp guard).
 
 ---
 
