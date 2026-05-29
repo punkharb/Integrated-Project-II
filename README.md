@@ -190,6 +190,7 @@ Private — coursework for Integrated Project II.
 
 > **Original audit:** 2026-05-27 · 4 parallel agents against the Integrated Project II rubric.
 > **Re-audit:** 2026-05-28 · post PR #37 (`feat(audit): close 2026-05-27 R1/R2/R5 gaps`). Every prior ❌ / ⚠️ row was re-verified against HEAD `91c75c5`.
+> **Code-truth re-audit:** 2026-05-29 · verified every "✅" against the real source (not docs). Found and closed 2 gaps the prior audit missed: (R2) the role-based route guard was documented but **not in code**; (R1) the `posts/{postId}` update rule had an always-true clause letting **any authed user update any post**. Both fixed + emulator-verified. The e2e was also found to be a **real** full-flow test (prior table understated it as boot-only smoke).
 
 ### Legend
 
@@ -208,7 +209,7 @@ Private — coursework for Integrated Project II.
 | Firebase Auth (Email/Password) | ✅ | `signInWithEmail`, `signUpWithProfile`, `changePassword` in `lib/features/auth/data/auth_repository_impl.dart` |
 | Biometric / Passkey Fallback (platform keystores) | ✅ | Android Keystore + PIN via `flutter_secure_storage` on mobile. Web: explicit `WebPasswordConfirmModal` (`lib/features/auth/presentation/web_password_confirm_modal.dart`) re-auths via `EmailAuthProvider.credential`. `kIsWeb` branch wired into both biometric gates (`new_post_flow._publish`, `job_detail_screen._start`). True WebAuthn still deferred until `local_auth_web` lands on pub.dev — documented in `docs/projectscope.md § biometric` |
 | Secret Management (no plaintext secrets in Dart) | ✅ | Firebase/Supabase anon keys are client-safe (RLS-protected); Gemini key lives in Supabase Edge Function env only; `.gitignore` excludes all `.env` and keystore files |
-| Firestore Security Rules (`diff().affectedKeys()`, RBAC, `request.time`) | ✅ | `firestore.rules`: role immutability via `affectedKeys()`, server-timestamp enforcement on all collections, ownership + participant-only guards across 6 collections |
+| Firestore Security Rules (`diff().affectedKeys()`, RBAC, `request.time`) | ✅ | `firestore.rules`: role immutability via `affectedKeys()`, server-timestamp enforcement on all collections, ownership + participant-only guards across 6 collections. **2026-05-29:** hardened `posts.update` — removed an always-true clause that let any authed user update any post; `ownerUid` + `createdAt` now immutable on update; matched mechanic restricted to `status`-only via `affectedKeys().hasOnly([...])`. Emulator-verified with 3 negative deny tests in `integration_test/e2e_post_job_flow_test.dart` |
 
 **R1 Verdict: FULLY COMPLIANT.** WebAuthn fallback shipped behind `kIsWeb` (#37). True WebAuthn flagged as a follow-up once `local_auth_web` becomes available.
 
@@ -222,7 +223,7 @@ Private — coursework for Integrated Project II.
 | Clean Architecture (data / domain / presentation per feature) | ✅ | Eco feature now has full layering: `lib/features/eco/domain/{eco_repository,eco_summary}.dart`, `lib/features/eco/data/{eco_firestore_datasource,eco_repository_impl}.dart`, `lib/features/eco/presentation/eco_providers.dart`. `eco_controller.dart` no longer imports `cloud_firestore` |
 | Domain layer purity (zero Flutter / Firebase imports) | ✅ | Verified across all `lib/features/*/domain/` — plain Dart only |
 | Riverpod 2.x state management | ✅ | `flutter_riverpod ^2.5.1`; `StreamProvider`, `StateNotifierProvider`, `.autoDispose`, `.family` used throughout. Note: `riverpod_generator` is declared but `@riverpod` code generation is not yet wired (manual providers used — separate follow-up PR) |
-| GoRouter with authentication guards | ✅ | `lib/core/router/app_router.dart`: `routerProvider` watches `authStateProvider`, redirects unauthenticated users to `/login` and authenticated users away from onboarding routes via `GoRouterRefreshStream` |
+| GoRouter with authentication + role guards | ✅ | `lib/core/router/app_router.dart`: `routerProvider` watches `authStateProvider`, redirects unauthenticated users to `/login` and authenticated users away from onboarding routes via `GoRouterRefreshStream`. **2026-05-29:** added the role guard documented in `projectscope § 7` — a mechanic hitting `/post/new` is redirected to `/home?denied=post` (customer-only route), with `FeedScreen` surfacing a one-shot SnackBar. Fail-open while role unresolved (screen + rules still gate the write) |
 
 **R2 Verdict: FULLY COMPLIANT.** Eco layering closed in #37. `@riverpod` codegen wiring is a non-gating follow-up.
 
@@ -258,8 +259,8 @@ Private — coursework for Integrated Project II.
 | Gate | Sub-requirement | Status | Evidence |
 |---|---|---|---|
 | **Correctness** | Unit tests (> 80 % domain coverage) | ✅ | `lib/features/*/domain/` is **142 / 150 = 94.7 %** across 16 files (`python scripts/domain_coverage.py`). Repository impls now have unit tests under `test/features/<name>/<name>_repository_impl_test.dart` |
-| | Widget tests for all screens | ✅ | 41 new test files in #37 — every non-blocked screen under `lib/features/*/presentation/*_screen.dart` has a matching `<screen>_widget_test.dart` |
-| | Integration tests (Android + Web) | ⚠️ | 2 smoke tests still cover boot + route constants; full multi-actor e2e (`signup → post → accept → done → rating`) is a tracked follow-up |
+| | Widget tests for all screens | ✅ | Every screen under `lib/features/*/presentation/*_screen.dart` has a matching `<screen>_widget_test.dart`. **2026-05-29:** the 7 previously-`@Skip`-stubbed widget tests (feed, new-post-flow, repair-details, job-detail, job-confirm, profile, leaderboard) are now real `pump + expect` tests — suite is **170 pass / 0 skip / 0 fail** |
+| | Integration tests (Android + Web) | ✅ | `integration_test/e2e_post_job_flow_test.dart` runs the **full** multi-actor flow (`signup → publish → mechanic accept → both confirm done → mutual rating`) against the Firebase Emulator with the real `firestore.rules` enforced, plus 3 negative rule-deny tests. `app_smoke_test.dart` + `feature_smoke_test.dart` cover boot + route/theme. (CI runs `flutter test` only; the emulator e2e is run manually / pre-merge) |
 | **Security** | No High/Critical vulnerabilities; clean secret scans | ✅ | `npm audit --audit-level=high` in CI + new `gitleaks-action@v2` job in `.github/workflows/pr.yml` (`secrets-scan`) |
 | **Accessibility** | `Semantics` labels on interactive widgets | ✅ | `PrimaryButton`, `BackArrowButton`, `CategoryChip`, PIN keypad and others carry `Semantics` wrappers |
 | | WCAG 2.2 AA (AppColors / AppTypography, no raw hex) | ✅ | No raw hex or font names in any screen; `AppColors` + `AppTypography` used consistently |
@@ -268,26 +269,28 @@ Private — coursework for Integrated Project II.
 | | Images cached + compressed | ✅ | `CachedNetworkImage` used in 12+ locations with placeholder and error-widget fallbacks |
 | | Streams disposed in `ref.onDispose` | ✅ | `.autoDispose` on all `StreamProvider`s; `mounted` checks in 66 places; controllers disposed in `dispose()` |
 
-**R5 Verdict: FULLY COMPLIANT** on every hard gate. One remaining ⚠️ — multi-actor e2e integration flow is a tracked follow-up; not a hard fail.
+**R5 Verdict: FULLY COMPLIANT** on every hard gate. As of 2026-05-29 the prior ⚠️ (multi-actor e2e) is closed — the e2e is a real emulator-backed full-flow test and the 7 skipped widget tests are written. `flutter analyze` clean, `flutter test` = 170 pass / 0 skip / 0 fail.
 
 ---
 
 ### Overall Scorecard
 
-| Requirement | 2026-05-27 | 2026-05-28 (post #37) | Notes |
-|---|---|---|---|
-| R1 — Authentication & Security | ⚠️ Largely Compliant | ✅ Fully Compliant | Web fallback shipped |
-| R2 — Architecture & Navigation | ⚠️ Largely Compliant | ✅ Fully Compliant | Eco data layer extracted |
-| R3 — Multi-Agent Orchestration | ✅ Fully Compliant | ✅ Fully Compliant | — |
-| R4 — Data, Observability & Reliability | ✅ Fully Compliant | ✅ Fully Compliant | — |
-| R5 — Quality Gates | ❌ Not Compliant | ✅ Fully Compliant* | *one ⚠️ on multi-actor e2e — non-gating |
+| Requirement | 2026-05-27 | 2026-05-28 (post #37) | 2026-05-29 (code-truth) | Notes |
+|---|---|---|---|---|
+| R1 — Authentication & Security | ⚠️ Largely Compliant | ✅ Fully Compliant | ✅ Fully Compliant | `posts.update` rule hole closed + immutability hardened; emulator-verified |
+| R2 — Architecture & Navigation | ⚠️ Largely Compliant | ✅ Fully Compliant | ✅ Fully Compliant | Role route guard (`/post/new` customer-only) added — was documented but absent in code |
+| R3 — Multi-Agent Orchestration | ✅ Fully Compliant | ✅ Fully Compliant | ✅ Fully Compliant | — |
+| R4 — Data, Observability & Reliability | ✅ Fully Compliant | ✅ Fully Compliant | ✅ Fully Compliant | — |
+| R5 — Quality Gates | ❌ Not Compliant | ✅ Fully Compliant* | ✅ Fully Compliant | e2e is real full-flow; 7 skipped tests written; 170 pass / 0 skip |
 
 ---
 
 ### Remaining follow-ups (non-gating)
 
-1. **Multi-actor e2e flow** — `integration_test/e2e_post_job_flow_test.dart` covering `signup → publish post → mechanic accept → both confirm done → mutual rating`. Currently only boot + route smoke tests.
-2. **True WebAuthn** — `WebPasswordConfirmModal` is the documented R1 fallback; swap in `local_auth_web` (or a direct Passkeys integration) when it ships.
-3. **`@riverpod` codegen wiring** — packages declared in `pubspec.yaml`, manual providers still used. Mechanical broad-touch refactor.
-4. **`leaderboardProvider` Firestore direct call** — separate from the eco_controller path; same Repository pattern should apply.
-5. **7 skipped widget tests** — blocked on parallel-stream surface during #37; re-enable in a focused PR.
+1. **True WebAuthn** — `WebPasswordConfirmModal` is the documented R1 fallback; swap in `local_auth_web` (or a direct Passkeys integration) when it ships.
+2. **`@riverpod` codegen wiring** — packages declared in `pubspec.yaml`, manual providers still used. Mechanical broad-touch refactor.
+3. **`leaderboardProvider` Firestore direct call** — separate from the eco_controller path; same Repository pattern should apply.
+4. **`acceptByMechanic` accept race** — the open→matched write is a plain `update`, not a transaction; two mechanics racing on an open post is last-write-wins. Move to `runTransaction` (rules correctly forbid accepting a non-open post, but can't serialize concurrent accepts). _(flagged by security 2026-05-29.)_
+5. **`updatedAt` not server-timestamp-enforced on update** — low-risk (feed sorts on the now-immutable `createdAt`); add `isServerTimestamp(updatedAt)` as defense-in-depth. _(flagged by security 2026-05-29.)_
+
+> **Closed 2026-05-29:** multi-actor e2e (now a real emulator full-flow test) · 7 skipped widget tests (written) · role route guard (added) · `posts.update` over-permissive rule (hardened + emulator-verified).

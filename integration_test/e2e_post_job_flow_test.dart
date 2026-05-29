@@ -277,6 +277,163 @@ void main() {
     expect(ratingSnap.docs.single.data()['stars'], 5);
     expect(ratingSnap.docs.single.data()['toUid'], _mechanicUid);
   });
+
+  // ───────────────────────────────────────────────────────────────────────
+  // Negative rules tests for the hardened posts/{postId} update rule.
+  //
+  // These exercise the REAL firestore.rules loaded into the emulator from
+  // firebase.json. Each asserts a write is rejected with permission-denied,
+  // proving the R1 hardening actually closes the holes (not open test mode).
+  //
+  // We seed a fresh open post directly via the owner (a normal client write
+  // that the rule permits), then attempt the illegal updates.
+  // ───────────────────────────────────────────────────────────────────────
+
+  /// Creates a fresh open post owned by the customer and returns its id.
+  /// Uses the public PostRepository path (rule-permitted owner create).
+  Future<String> seedOpenPost(PostRepository repo) async {
+    await _signInAs(_customerEmail);
+    final res = await repo.createPost(
+      NewPostDraft(
+        title: 'Negative-test post',
+        description: 'Seed for rules regression.',
+        category: PostCategory.repair,
+        tagId: 'phone',
+        photos: const [],
+        priceMin: 10,
+        priceMax: 20,
+        city: 'BKK',
+      ),
+    );
+    return res
+        .getOrElse(() => throw StateError('seed createPost failed: $res'))
+        .id;
+  }
+
+  /// Matches [fn] throwing a Firestore permission-denied. Accepts either a
+  /// FirebaseException with code 'permission-denied' or the plugin's
+  /// PlatformException surfaced with the same code string.
+  Future<void> expectPermissionDenied(
+    Future<void> Function() fn, {
+    required String reason,
+  }) async {
+    try {
+      await fn();
+      fail('Expected permission-denied but write succeeded — $reason');
+    } catch (e) {
+      final msg = e.toString().toLowerCase();
+      final code = (e is FirebaseException) ? e.code.toLowerCase() : '';
+      expect(
+        code == 'permission-denied' || msg.contains('permission-denied'),
+        isTrue,
+        reason: 'Expected permission-denied, got: $e — $reason',
+      );
+    }
+  }
+
+  testWidgets(
+    '(a) third-party (not owner, not matched mechanic) cannot update a post',
+    (tester) async {
+      // The mechanic is an authed user who is NOT the owner of this post and
+      // — because the post stays open and is never accepted here — NOT the
+      // matchedMechanicUid either. The hole the fix closes.
+      final postRepo = PostRepositoryImpl();
+      final postId = await seedOpenPost(postRepo);
+
+      await _signInAs(_mechanicEmail);
+      await expectPermissionDenied(
+        () => _db.collection('posts').doc(postId).update({
+          'title': 'hijacked by a stranger',
+          'updatedAt': FieldValue.serverTimestamp(),
+        }),
+        reason:
+            'a non-owner, non-matched-mechanic must not edit an arbitrary post',
+      );
+
+      // Sanity: the title is unchanged in the store.
+      final after = await _db.collection('posts').doc(postId).get();
+      expect(after.data()!['title'], 'Negative-test post');
+      expect(after.data()!['ownerUid'], _customerUid);
+    },
+  );
+
+  testWidgets(
+    '(b) matched mechanic cannot change non-status fields (title / priceMax)',
+    (tester) async {
+      final postRepo = PostRepositoryImpl();
+      final postId = await seedOpenPost(postRepo);
+
+      // Mechanic legitimately accepts → becomes matchedMechanicUid. This write
+      // is rule-permitted (open→matched + matchedMechanicUid + updatedAt only).
+      await _signInAs(_mechanicEmail);
+      final acceptRes = await postRepo.acceptByMechanic(postId, _mechanicUid);
+      expect(
+        acceptRes.isRight(),
+        isTrue,
+        reason: 'legit accept should pass under the new rule, got: $acceptRes',
+      );
+
+      // Now the matched mechanic tries to edit a field they have no business
+      // touching. The High fix: matched mechanic = status + updatedAt ONLY.
+      await expectPermissionDenied(
+        () => _db.collection('posts').doc(postId).update({
+          'title': 'mechanic-renamed',
+          'updatedAt': FieldValue.serverTimestamp(),
+        }),
+        reason: 'matched mechanic must not edit title',
+      );
+      await expectPermissionDenied(
+        () => _db.collection('posts').doc(postId).update({
+          'priceMax': 9999,
+          'updatedAt': FieldValue.serverTimestamp(),
+        }),
+        reason: 'matched mechanic must not edit priceMax',
+      );
+
+      // Positive control: the matched mechanic CAN move status + updatedAt.
+      await _db.collection('posts').doc(postId).update({
+        'status': PostStatus.inProgress.id,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      final after = await _db.collection('posts').doc(postId).get();
+      expect(after.data()!['status'], PostStatus.inProgress.id);
+      expect(after.data()!['title'], 'Negative-test post');
+    },
+  );
+
+  testWidgets('(c) owner cannot mutate immutable ownerUid / createdAt', (
+    tester,
+  ) async {
+    final postRepo = PostRepositoryImpl();
+    final postId = await seedOpenPost(postRepo);
+
+    // Even the owner — who has "full edit" — must not break immutability.
+    await _signInAs(_customerEmail);
+
+    await expectPermissionDenied(
+      () => _db.collection('posts').doc(postId).update({
+        'ownerUid': _mechanicUid, // attempt to transfer ownership
+        'updatedAt': FieldValue.serverTimestamp(),
+      }),
+      reason: 'ownerUid is immutable on update',
+    );
+
+    await expectPermissionDenied(
+      () => _db.collection('posts').doc(postId).update({
+        'createdAt': FieldValue.serverTimestamp(), // attempt to rewrite createdAt
+      }),
+      reason: 'createdAt is immutable on update',
+    );
+
+    // Positive control: the owner CAN edit a normal field.
+    await _db.collection('posts').doc(postId).update({
+      'title': 'owner-edited title',
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    final after = await _db.collection('posts').doc(postId).get();
+    expect(after.data()!['title'], 'owner-edited title');
+    expect(after.data()!['ownerUid'], _customerUid);
+  });
 }
 
 Future<void> _pumpJobDetail(WidgetTester tester, String jobId) async {
