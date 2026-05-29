@@ -48,6 +48,11 @@ dependencies:
   flutter_secure_storage: ^10.3.0
   crypto: ^3.0.5
 
+  # Web WebAuthn ceremony (R1). Promotes the transitively-available `web`
+  # package to a direct dep so webauthn_service_web.dart can import it. Only
+  # compiled into the web build via conditional import.
+  web: ^1.1.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

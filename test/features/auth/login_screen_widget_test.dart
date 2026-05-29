@@ -46,6 +46,9 @@ class _FakeAuthRepo implements AuthRepository {
     required String currentPassword,
     required String newPassword,
   }) async => const Right(unit);
+
+  @override
+  Future<void> addWebAuthnCredential(String uid, String credentialId) async {}
 }
 
 Widget _wrap(Widget child, _FakeAuthRepo fake) {

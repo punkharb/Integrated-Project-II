@@ -40,6 +40,7 @@ class AuthRepositoryImpl implements AuthRepository {
               avatarId: data['avatarId'] as String? ?? 'food',
               city: data['city'] as String? ?? '',
               bio: data['bio'] as String? ?? '',
+              webAuthnCredentialIds: _webAuthnIds(data),
             );
           })
           .transform(
@@ -72,6 +73,7 @@ class AuthRepositoryImpl implements AuthRepository {
           avatarId: data['avatarId'] as String? ?? 'food',
           city: data['city'] as String? ?? '',
           bio: data['bio'] as String? ?? '',
+          webAuthnCredentialIds: _webAuthnIds(data),
         ),
       );
     } on FirebaseAuthException catch (e) {
@@ -79,6 +81,12 @@ class AuthRepositoryImpl implements AuthRepository {
     } catch (e) {
       return Left(Failure(friendlyError(e)));
     }
+  }
+
+  List<String> _webAuthnIds(Map<String, dynamic> data) {
+    final raw = data['webauthnCredentialIds'];
+    if (raw is! List) return const [];
+    return raw.whereType<String>().toList(growable: false);
   }
 
   @override
@@ -155,5 +163,12 @@ class AuthRepositoryImpl implements AuthRepository {
     } catch (e) {
       return Left(Failure(friendlyError(e)));
     }
+  }
+
+  @override
+  Future<void> addWebAuthnCredential(String uid, String credentialId) {
+    return _db.collection('users').doc(uid).update({
+      'webauthnCredentialIds': FieldValue.arrayUnion([credentialId]),
+    });
   }
 }

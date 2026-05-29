@@ -10,7 +10,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../auth/presentation/auth_providers.dart';
-import '../../auth/presentation/web_password_confirm_modal.dart';
+import '../../auth/presentation/web_confirm_gate.dart';
 import '../../chat/data/chat_firestore_datasource.dart';
 import '../../posts/presentation/post_providers.dart';
 import '../domain/job.dart';
@@ -22,13 +22,18 @@ class JobDetailScreen extends ConsumerWidget {
   final String jobId;
 
   Future<void> _start(BuildContext context, WidgetRef ref, Job j) async {
-    // Biometric gate for matched -> in_progress. Web falls back to password
-    // re-auth via showWebPasswordConfirm (R1 — local_auth_web not on pub.dev).
+    // Biometric gate for matched -> in_progress. Mobile uses local_auth; web
+    // runs a real WebAuthn ceremony (R1 "Web WebAuthn") with password re-auth
+    // as the fallback, both via showWebConfirmGate.
     if (kIsWeb) {
       final email = ref.read(authStateProvider).asData?.value?.email ?? '';
       if (email.isEmpty) return;
       if (!context.mounted) return;
-      final ok = await showWebPasswordConfirm(context, email: email);
+      final ok = await showWebConfirmGate(
+        context,
+        ref,
+        reason: 'Confirm to start work',
+      );
       if (!ok) return;
     } else {
       final biometric = ref.read(biometricServiceProvider);

@@ -12,7 +12,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../ai_estimator/presentation/estimate_button.dart';
 import '../../auth/presentation/auth_providers.dart';
-import '../../auth/presentation/web_password_confirm_modal.dart';
+import '../../auth/presentation/web_confirm_gate.dart';
 import '../../eco/domain/eco_impact.dart';
 import '../domain/post_status.dart';
 import 'market_insight_provider.dart';
@@ -69,8 +69,9 @@ class _NewPostFlowState extends ConsumerState<NewPostFlow> {
   }
 
   Future<void> _publish() async {
-    // Biometric gate: mobile uses local_auth, web falls back to password
-    // re-auth via showWebPasswordConfirm (R1 — local_auth_web not on pub.dev).
+    // Biometric gate: mobile uses local_auth, web runs a real WebAuthn
+    // ceremony (R1 "Web WebAuthn") with password re-auth as the fallback,
+    // both via showWebConfirmGate.
     if (kIsWeb) {
       final email = ref.read(authStateProvider).asData?.value?.email ?? '';
       if (email.isEmpty) {
@@ -80,7 +81,11 @@ class _NewPostFlowState extends ConsumerState<NewPostFlow> {
         );
         return;
       }
-      final ok = await showWebPasswordConfirm(context, email: email);
+      final ok = await showWebConfirmGate(
+        context,
+        ref,
+        reason: 'Confirm to publish',
+      );
       if (!ok) {
         if (!mounted) return;
         return;
@@ -1099,8 +1104,9 @@ class _ReviewStep extends ConsumerWidget {
           if (kIsWeb) ...[
             const SizedBox(height: 16),
             Text(
-              'On web, biometric is unavailable. You will be asked to re-enter '
-              'your password to confirm.',
+              'On web, you will confirm with your device passkey '
+              '(fingerprint / face / PIN). If unavailable, you can re-enter '
+              'your password instead.',
               style: AppTypography.bodyS,
               textAlign: TextAlign.center,
             ),

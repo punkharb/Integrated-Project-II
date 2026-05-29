@@ -25,7 +25,7 @@
 | UI | Flutter (Android + Web) |
 | State | Riverpod 2.x (`riverpod_generator` for typed providers) |
 | Nav | GoRouter with `routerProvider` watching `authStateProvider` |
-| Auth | Firebase Authentication (Email/Password) + biometric confirmation (`local_auth` + Android Keystore on mobile; web = password re-auth, true WebAuthn deferred — see § 8) |
+| Auth | Firebase Authentication (Email/Password) + biometric confirmation (`local_auth` + Android Keystore on mobile; real WebAuthn ceremony on web with password fallback — client-side gesture, see § 8) |
 | DB | Cloud Firestore (denormalized NoSQL, composite indexes) |
 | File storage | Supabase Storage (post photos, mechanic portfolio) — architectural override 2026-05-11; Firebase Storage NOT used |
 | Functions | Firebase Cloud Functions (TypeScript) — AI estimator proxy, eco-stat aggregation |
@@ -257,16 +257,17 @@ jobs.status:     matched ── in_progress ── done
 
 **Storage:**
 - Mobile: Android Keystore via `local_auth` — auth token cached in encrypted prefs, key never leaves keystore.
-- Web: **password re-auth** via `reauthenticateWithCredential` (`WebPasswordConfirmModal`). True WebAuthn/passkey is deferred — no mature Flutter web passkey package (`local_auth_web` unpublished). Functional intent (secure re-auth before sensitive action) is met; see README § Known limitations.
-- `kIsWeb` branch in `BiometricAuthService`.
+- Web: **real WebAuthn ceremony** (`WebAuthnService`, `navigator.credentials.create/get`, `userVerification:'required'`) via `dart:js_interop` + `package:web` (conditional import → mobile never compiles js_interop). Credential ids stored in `users/{uid}.webauthnCredentialIds`. **Client-side user-verification gesture only** — same trust model as mobile `local_auth`, NOT server-verified (no backend relying-party verifier; challenge client-generated). Falls back to password re-auth when unsupported/cancelled.
+- `kIsWeb` branch in `BiometricAuthService`; web gate orchestrated by `showWebConfirmGate`.
 
-**Web fallback (R1).** When `kIsWeb`, both biometric gates show `WebPasswordConfirmModal`
-(`lib/features/auth/presentation/web_password_confirm_modal.dart`) which re-authenticates
-via `EmailAuthProvider.credential` + `currentUser.reauthenticateWithCredential` instead of
-`local_auth`. The modal returns `true` on successful re-auth and `false` on cancel/failure;
-the password value lives in a disposed `TextEditingController` and is never logged. This
-satisfies the R1 fallback requirement until `local_auth_web` lands on pub.dev or we adopt
-WebAuthn directly.
+**Web gate (R1).** When `kIsWeb`, both confirmation gates call `showWebConfirmGate`
+(`lib/features/auth/presentation/web_confirm_gate.dart`): it runs the WebAuthn ceremony via
+`WebAuthnService` (lazy-registering the platform passkey on first use), and on
+unsupported/cancel falls back to `WebPasswordConfirmModal`
+(`reauthenticateWithCredential`). Returns `true` only on a verified gesture or successful
+re-auth; `false` on not-signed-in/cancel/failure. Passwords/assertions are never logged.
+Remaining ceiling: full server-side WebAuthn (RP assertion verification) needs a backend
+verifier (Blaze Cloud Function or Supabase Edge Function) — out of scope for the Spark-plan MVP.
 
 **No profile-level biometric toggle.** Biometric scoped to the two confirmation gates above.
 
