@@ -42,9 +42,17 @@ service cloud.firestore {
         && request.resource.data.status == 'open'
         && isServerTimestamp(request.resource.data.createdAt);
       allow update: if isAuthed()
-        && (resource.data.ownerUid == request.auth.uid
-            || resource.data.matchedMechanicUid == request.auth.uid
-            || request.auth.uid != null);
+        && request.resource.data.ownerUid == resource.data.ownerUid          // ownerUid immutable
+        && request.resource.data.createdAt == resource.data.createdAt        // createdAt immutable
+        && (
+             resource.data.ownerUid == request.auth.uid                      // owner: full edit
+          || (resource.data.matchedMechanicUid == request.auth.uid           // matched mechanic: status only
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']))
+          || (resource.data.status == 'open'                                 // mechanic accepting open post
+              && request.resource.data.status == 'matched'
+              && request.resource.data.matchedMechanicUid == request.auth.uid
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'matchedMechanicUid', 'updatedAt']))
+        );
       allow delete: if isAuthed() && resource.data.ownerUid == request.auth.uid;
     }
 

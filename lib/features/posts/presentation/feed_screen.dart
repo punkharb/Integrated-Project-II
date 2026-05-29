@@ -60,6 +60,29 @@ class FeedScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authStateProvider).asData?.value;
     final isMechanic = auth?.role == UserRole.mechanic;
+
+    // Surface a one-shot route-denial message carried by the router's role
+    // guard via `?denied=post` (e.g. a mechanic redirected away from
+    // /post/new). Show the SnackBar after the first frame, then consume the
+    // intent by navigating to the bare /home so it can't re-fire on rebuild.
+    if (GoRouterState.of(context).uri.queryParameters['denied'] == 'post') {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                "Mechanics can't publish posts.",
+                style: AppTypography.bodyM.copyWith(
+                  color: AppColors.textInverse,
+                ),
+              ),
+            ),
+          );
+        context.go(AppRoutes.home);
+      });
+    }
     final feed = ref.watch(feedStreamProvider);
     final tab = ref.watch(_feedTabProvider);
     final category = ref.watch(_feedCategoryProvider);

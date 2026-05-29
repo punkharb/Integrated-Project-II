@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/auth/domain/user_role.dart';
 import '../../features/auth/presentation/auth_providers.dart';
 import '../../features/auth/presentation/intro_screens.dart';
 import '../../features/auth/presentation/login_screen.dart';
@@ -51,6 +52,20 @@ final routerProvider = Provider<GoRouter>((ref) {
           loc.startsWith('/onboarding');
       if (!loggedIn && !isUnauthRoute) return AppRoutes.login;
       if (loggedIn && isUnauthRoute) return AppRoutes.home;
+      // Role guard (R2 / projectscope § 7): `/post/new` is customer-only.
+      // Fail-open if the role isn't resolved yet (null / loading / unknown) —
+      // the NewPostFlow screen + Firestore rules still gate the actual write.
+      // Carry the denial intent in the destination URL (`?denied=post`) rather
+      // than mutating a provider from inside `redirect`: redirect can fire
+      // multiple times via refreshListenable, so out-of-band provider state is
+      // fragile. FeedScreen reads the query param, shows the SnackBar once, then
+      // consumes it by navigating to the bare `/home`.
+      if (loc == AppRoutes.postNew) {
+        final role = auth.asData?.value?.role;
+        if (role == UserRole.mechanic) {
+          return '${AppRoutes.home}?denied=post';
+        }
+      }
       return null;
     },
     routes: [
