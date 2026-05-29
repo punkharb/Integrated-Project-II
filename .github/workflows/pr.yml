@@ -73,10 +73,13 @@ jobs:
       # straight from checkout (smoke targets reach posts providers via
       # app_router transitively).
 
-      - name: Set up Chrome
-        uses: browser-actions/setup-chrome@v1
-        with:
-          install-chromedriver: true
+      # Install a chromedriver that MATCHES the runner's pre-installed Chrome.
+      # browser-actions/setup-chrome + install-chromedriver skewed to a newer
+      # driver than the runner's Chrome (driver 150 vs Chrome 148) →
+      # SessionNotCreatedException. nanasess detects the installed Chrome and
+      # installs the matching driver.
+      - name: Set up matching chromedriver
+        uses: nanasess/setup-chromedriver@v2
 
       - name: Start chromedriver (port 4444)
         run: |
