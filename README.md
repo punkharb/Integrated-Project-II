@@ -207,11 +207,11 @@ Private — coursework for Integrated Project II.
 | Sub-requirement | Status | Evidence |
 |---|---|---|
 | Firebase Auth (Email/Password) | ✅ | `signInWithEmail`, `signUpWithProfile`, `changePassword` in `lib/features/auth/data/auth_repository_impl.dart` |
-| Biometric / Passkey Fallback (platform keystores) | ⚠️ | **Mobile = full biometric** (Android Keystore + PIN via `flutter_secure_storage`, `local_auth`). **Web = password re-auth, NOT WebAuthn** — `WebPasswordConfirmModal` re-authenticates via Firebase `reauthenticateWithCredential(EmailAuthProvider.credential)`. `kIsWeb` branch wired into both gates (`new_post_flow._publish`, `job_detail_screen._start`). **Known limitation:** true Web WebAuthn/passkeys is deferred — no mature Flutter web passkey package exists (`local_auth_web` unpublished; Firebase JS SDK has no passkey path), so we meet the *functional* intent (secure re-auth before a sensitive action) without the literal WebAuthn API. See § Known limitations |
+| Biometric / Passkey Fallback (platform keystores) | ✅ | **Mobile = full biometric** (Android Keystore + PIN via `flutter_secure_storage`, `local_auth`). **Web = real WebAuthn** (2026-05-30) — `WebAuthnService` runs `navigator.credentials.create/get` with `userVerification:'required'` (platform passkey), lazy-registers the credential id into `users/{uid}.webauthnCredentialIds`, and gates both flows via `showWebConfirmGate` (`new_post_flow._publish`, `job_detail_screen._start`). Hand-written via `dart:js_interop` + `package:web` (conditional import → mobile never compiles js_interop). **Honest scope:** this is a *client-side* user-verification gesture — same trust model as mobile `local_auth`, **not** server-verified login (no backend relying-party verifier; challenge is client-generated). Falls back to password re-auth (`reauthenticateWithCredential`) when the browser lacks WebAuthn or the ceremony is cancelled. See § Known limitations |
 | Secret Management (no plaintext secrets in Dart) | ✅ | Firebase/Supabase anon keys are client-safe (RLS-protected); Gemini key lives in Supabase Edge Function env only; `.gitignore` excludes all `.env` and keystore files |
 | Firestore Security Rules (`diff().affectedKeys()`, RBAC, `request.time`) | ✅ | `firestore.rules`: role immutability via `affectedKeys()`, server-timestamp enforcement on all collections, ownership + participant-only guards across 6 collections. **2026-05-29:** hardened `posts.update` — removed an always-true clause that let any authed user update any post; `ownerUid` + `createdAt` now immutable on update; matched mechanic restricted to `status`-only via `affectedKeys().hasOnly([...])`. Emulator-verified with 3 negative deny tests in `integration_test/e2e_post_job_flow_test.dart` |
 
-**R1 Verdict: COMPLIANT with one documented limitation.** Auth, secret management, and Firestore rules are fully met (rules hardened + emulator-verified 2026-05-29). Biometric is full on mobile; **web uses password re-auth, not literal WebAuthn** — an honest ecosystem-blocked deferral (no Flutter web passkey package), tracked in § Known limitations, not silently claimed as ✅.
+**R1 Verdict: FULLY COMPLIANT.** Auth, secret management, and Firestore rules are fully met (rules hardened + emulator-verified). Biometric is full on mobile; **web now runs a real WebAuthn ceremony** (`navigator.credentials`, `userVerification:'required'`) with password re-auth fallback. The honest caveat: the web ceremony is a client-side user-verification gesture (same as mobile `local_auth`), not server-verified session resumption — full RP verification would need a backend verifier (Blaze/Edge Function), tracked in § Known limitations.
 
 ---
 
@@ -278,7 +278,7 @@ Private — coursework for Integrated Project II.
 
 | Requirement | 2026-05-27 | post #37 | 2026-05-29 | 2026-05-30 (rubric-literal) | Notes |
 |---|---|---|---|---|---|
-| R1 — Authentication & Security | ⚠️ | ✅ | ✅ | ⚠️ documented limit | Rules hardened + verified; biometric full on mobile, **web = password re-auth not WebAuthn** (ecosystem-blocked, see Known limitations) |
+| R1 — Authentication & Security | ⚠️ | ✅ | ✅ | ✅ | Rules hardened + verified; mobile biometric; **web now runs real WebAuthn** (`navigator.credentials`, client-side gesture, password fallback). Only residual: no server-side RP verifier (see Known limitations) |
 | R2 — Architecture & Navigation | ⚠️ | ✅ | ✅ | ✅ | Role guard added; **Riverpod codegen now demonstrated** (posts feature, `@riverpod` + committed `.g.dart`) |
 | R3 — Multi-Agent Orchestration | ✅ | ✅ | ✅ | ✅ | — |
 | R4 — Data, Observability & Reliability | ✅ | ✅ | ✅ | ✅ | Crashlytics deliberate-crash trigger added (debug-gated) for the DoD |
@@ -286,9 +286,9 @@ Private — coursework for Integrated Project II.
 
 ---
 
-### Known limitations (honest, ecosystem-blocked)
+### Known limitations (honest)
 
-- **Web WebAuthn (R1).** The rubric asks for "Web WebAuthn" as the biometric fallback. Flutter web has **no mature passkey/WebAuthn package** (`local_auth_web` is unpublished; the Firebase JS SDK exposes no passkey API), so building it would mean hand-rolling a `navigator.credentials` wrapper via `dart:js_interop` — out of scope and risky for this MVP. Instead, web meets the **functional intent** — a secure credential re-prompt (`reauthenticateWithCredential`) before the two sensitive gates — and mobile gets full platform biometrics. This is a deliberate, documented deferral, not an oversight.
+- **Web WebAuthn is client-side only (R1).** Web now runs a **real** WebAuthn ceremony (hand-rolled `navigator.credentials.create/get` via `dart:js_interop` + `package:web`, `userVerification:'required'`, credential ids in `users/{uid}.webauthnCredentialIds`) — there is no Flutter web passkey package, so it's hand-built. The remaining limitation: it is a **client-side user-verification gesture** (identical trust model to mobile `local_auth`), **not server-verified** login/session resumption. The challenge is client-generated and the assertion is never sent to a relying-party verifier — doing that would need a backend (Blaze Cloud Function or Supabase Edge Function running a WebAuthn RP library), which is out of scope for this Spark-plan MVP. Password re-auth (`reauthenticateWithCredential`) is the fallback when WebAuthn is unsupported or cancelled. Honestly scoped, not silently overclaimed.
 
 ### Remaining follow-ups (non-gating)
 
@@ -297,4 +297,4 @@ Private — coursework for Integrated Project II.
 3. **`acceptByMechanic` accept race** — open→matched is a plain `update`, not a transaction; concurrent accepts are last-write-wins. Move to `runTransaction`. _(flagged by security 2026-05-29.)_
 4. **`updatedAt` not server-timestamp-enforced on update** — low-risk (feed sorts on the now-immutable `createdAt`); add `isServerTimestamp(updatedAt)` as defense-in-depth. _(flagged by security 2026-05-29.)_
 
-> **Closed 2026-05-30 (rubric-literal pass):** Riverpod codegen demonstrated · 3 remaining screens + scaling test written (all 21 covered, 182 pass) · web integration smoke in CI · image downscale + ≤2 MB guard · dynamic-type bounded scaling · Crashlytics deliberate-crash trigger. **Closed 2026-05-29:** real emulator e2e · 7 skipped widget tests · role route guard · `posts.update` rule hardened.
+> **Closed 2026-05-30 (WebAuthn pass):** real Web WebAuthn ceremony (`navigator.credentials`, client-side gesture, password fallback) + self-only Firestore rule for `webauthnCredentialIds` (emulator-verified). **Closed 2026-05-30 (rubric-literal pass):** Riverpod codegen demonstrated · 3 remaining screens + scaling test written (all 21 covered) · web integration smoke in CI · image downscale + ≤2 MB guard · dynamic-type bounded scaling · Crashlytics deliberate-crash trigger. **Closed 2026-05-29:** real emulator e2e · 7 skipped widget tests · role route guard · `posts.update` rule hardened.

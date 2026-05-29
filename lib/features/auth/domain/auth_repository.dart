@@ -16,6 +16,11 @@ class AppUser {
   final String city;
   final String bio;
 
+  /// base64url (unpadded) WebAuthn credential ids registered for this user.
+  /// Used by the web confirmation gate to authenticate against an existing
+  /// passkey instead of re-registering. Empty until the first registration.
+  final List<String> webAuthnCredentialIds;
+
   const AppUser({
     required this.uid,
     required this.email,
@@ -24,6 +29,7 @@ class AppUser {
     this.avatarId = 'food',
     this.city = '',
     this.bio = '',
+    this.webAuthnCredentialIds = const [],
   });
 
   AppUser copyWith({
@@ -34,6 +40,7 @@ class AppUser {
     String? avatarId,
     String? city,
     String? bio,
+    List<String>? webAuthnCredentialIds,
   }) => AppUser(
     uid: uid ?? this.uid,
     email: email ?? this.email,
@@ -42,6 +49,7 @@ class AppUser {
     avatarId: avatarId ?? this.avatarId,
     city: city ?? this.city,
     bio: bio ?? this.bio,
+    webAuthnCredentialIds: webAuthnCredentialIds ?? this.webAuthnCredentialIds,
   );
 }
 
@@ -78,4 +86,8 @@ abstract class AuthRepository {
     required String currentPassword,
     required String newPassword,
   });
+
+  /// Appends a freshly-registered WebAuthn credential id (base64url, unpadded)
+  /// to `users/{uid}.webauthnCredentialIds` via `arrayUnion`.
+  Future<void> addWebAuthnCredential(String uid, String credentialId);
 }

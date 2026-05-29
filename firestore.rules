@@ -20,7 +20,9 @@ service cloud.firestore {
         && isServerTimestamp(request.resource.data.createdAt);
       allow update: if isSelf(uid)
         && (!('role' in request.resource.data.diff(resource.data).affectedKeys())
-            || request.resource.data.role == resource.data.role);
+            || request.resource.data.role == resource.data.role)
+        && (!('webauthnCredentialIds' in request.resource.data.diff(resource.data).affectedKeys())
+            || request.resource.data.webauthnCredentialIds is list);
       allow delete: if false;
 
       match /mechanicProfile/profile {
