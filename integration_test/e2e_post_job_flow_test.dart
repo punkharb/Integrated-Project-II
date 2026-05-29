@@ -420,7 +420,8 @@ void main() {
 
     await expectPermissionDenied(
       () => _db.collection('posts').doc(postId).update({
-        'createdAt': FieldValue.serverTimestamp(), // attempt to rewrite createdAt
+        'createdAt':
+            FieldValue.serverTimestamp(), // attempt to rewrite createdAt
       }),
       reason: 'createdAt is immutable on update',
     );

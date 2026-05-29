@@ -92,10 +92,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    expect(
-      find.text('No completed posts yet — be the first.'),
-      findsOneWidget,
-    );
+    expect(find.text('No completed posts yet — be the first.'), findsOneWidget);
   });
 
   testWidgets('loaded leaderboard renders heading + ranked entries', (
