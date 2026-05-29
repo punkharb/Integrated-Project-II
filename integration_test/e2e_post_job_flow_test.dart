@@ -1,0 +1,310 @@
+// End-to-end multi-actor flow exercising the full state machine:
+//   customer publishes post → mechanic accepts → mechanic starts work →
+//   both confirm done → customer rates mechanic.
+//
+// Drives the real repository implementations against the Firebase Local
+// Emulator Suite (auth :9099, firestore :8080). Run with:
+//
+//   firebase emulators:start --only auth,firestore        # terminal 1
+//   flutter test integration_test/e2e_post_job_flow_test.dart \
+//     --dart-define=USE_FIREBASE_EMULATOR=true \
+//     -d emulator-5554                                    # terminal 2
+//
+// Setup is idempotent — re-running the test clears its own seeded data
+// before each run so the assertions remain deterministic.
+//
+// Closes the last 2026-05-27 audit row (R5 / Correctness / Integration tests).
+
+import 'dart:io' show HttpClient, HttpClientRequest;
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:repairapp/features/auth/domain/auth_repository.dart';
+import 'package:repairapp/features/auth/domain/user_role.dart';
+import 'package:repairapp/features/auth/presentation/auth_providers.dart';
+import 'package:repairapp/features/jobs/data/job_repository_impl.dart';
+import 'package:repairapp/features/jobs/domain/job.dart';
+import 'package:repairapp/features/jobs/domain/job_status.dart';
+import 'package:repairapp/features/jobs/presentation/job_detail_screen.dart';
+import 'package:repairapp/features/posts/data/post_repository_impl.dart';
+import 'package:repairapp/features/posts/domain/post_repository.dart';
+import 'package:repairapp/features/posts/domain/post_status.dart';
+import 'package:repairapp/features/ratings/data/rating_firestore_datasource.dart';
+import 'package:repairapp/firebase_options.dart';
+import 'package:repairapp/main.dart' as app;
+
+// Stable, namespaced UIDs / emails so re-runs are deterministic. Real
+// emulator Auth UIDs are generated, so we sign up with these emails and
+// resolve the actual uid via `currentUser.uid` after sign-in.
+const _customerEmail = 'e2e-customer@refix.test';
+const _mechanicEmail = 'e2e-mechanic@refix.test';
+const _password = 'e2e_password_42!';
+
+late String _customerUid;
+late String _mechanicUid;
+late FirebaseAuth _auth;
+late FirebaseFirestore _db;
+
+/// Hostname for the emulator REST admin endpoints. Mirrors the runtime
+/// hostname used by `useFirebaseEmulatorsIfConfigured` in `lib/main.dart`.
+String get _emulatorHost =>
+    (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
+    ? '10.0.2.2'
+    : 'localhost';
+
+Future<void> _emulatorDelete(Uri uri) async {
+  final client = HttpClient();
+  try {
+    final HttpClientRequest req = await client.deleteUrl(uri);
+    final res = await req.close();
+    // Drain so the connection releases.
+    await res.drain<void>();
+  } finally {
+    client.close(force: true);
+  }
+}
+
+/// Wipes the Firestore + Auth emulators between runs. Uses each emulator's
+/// admin REST endpoint, which bypasses security rules — necessary because
+/// `jobs` and `ratings` security rules deny client deletes by design.
+Future<void> _resetEmulators() async {
+  const project = 'integrated-project-ii-group-iv';
+  await _emulatorDelete(
+    Uri.parse(
+      'http://$_emulatorHost:8080/emulator/v1/projects/$project/databases/(default)/documents',
+    ),
+  );
+  await _emulatorDelete(
+    Uri.parse(
+      'http://$_emulatorHost:9099/emulator/v1/projects/$project/accounts',
+    ),
+  );
+}
+
+Future<String> _signUpOrSignIn(String email, String password) async {
+  try {
+    final c = await _auth.createUserWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+    return c.user!.uid;
+  } on FirebaseAuthException catch (e) {
+    if (e.code == 'email-already-in-use') {
+      final c = await _auth.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+      return c.user!.uid;
+    }
+    rethrow;
+  }
+}
+
+Future<void> _signInAs(String email) async {
+  await _auth.signOut();
+  await _auth.signInWithEmailAndPassword(email: email, password: _password);
+}
+
+Future<void> _seedUserDoc(
+  String uid, {
+  required String role,
+  required String displayName,
+}) async {
+  await _db.collection('users').doc(uid).set({
+    'uid': uid,
+    'email': role == 'customer' ? _customerEmail : _mechanicEmail,
+    'role': role,
+    'displayName': displayName,
+    'city': 'BKK',
+    'bio': 'e2e seed',
+    'avatarId': 'food',
+    'createdAt': FieldValue.serverTimestamp(),
+    'updatedAt': FieldValue.serverTimestamp(),
+  }, SetOptions(merge: true));
+}
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    await app.useFirebaseEmulatorsIfConfigured();
+    _auth = FirebaseAuth.instance;
+    _db = FirebaseFirestore.instance;
+
+    // Wipe state from prior runs before provisioning users. Uses the
+    // emulator admin REST endpoints (bypasses rules).
+    await _resetEmulators();
+
+    // Provision both actors on the auth emulator.
+    _customerUid = await _signUpOrSignIn(_customerEmail, _password);
+    _mechanicUid = await _signUpOrSignIn(_mechanicEmail, _password);
+
+    // Seed their /users docs so repo + rule reads succeed.
+    await _signInAs(_customerEmail);
+    await _seedUserDoc(_customerUid, role: 'customer', displayName: 'Mira');
+    await _signInAs(_mechanicEmail);
+    await _seedUserDoc(_mechanicUid, role: 'mechanic', displayName: 'Theo');
+  });
+
+  testWidgets('customer publishes → mechanic accepts → both confirm → rating', (
+    tester,
+  ) async {
+    final postRepo = PostRepositoryImpl();
+    final jobRepo = JobRepositoryImpl();
+    final ratings = RatingFirestoreDatasource();
+
+    // ─── Step 1: customer publishes a post ─────────────────────────────────
+    await _signInAs(_customerEmail);
+    final draft = NewPostDraft(
+      title: 'iPhone 12 — cracked screen',
+      description: 'Dropped on tile. Touch still works.',
+      category: PostCategory.repair,
+      tagId: 'phone',
+      photos: const [],
+      priceMin: 80,
+      priceMax: 120,
+      city: 'BKK',
+    );
+    final createRes = await postRepo.createPost(draft);
+    expect(
+      createRes.isRight(),
+      isTrue,
+      reason: 'createPost should succeed, got: $createRes',
+    );
+    final post = createRes.getOrElse(() => throw StateError('unreachable'));
+    expect(post.ownerUid, _customerUid);
+    expect(post.status, PostStatus.open);
+
+    final postDoc = await _db.collection('posts').doc(post.id).get();
+    expect(postDoc.exists, isTrue);
+    expect(postDoc.data()!['status'], 'open');
+    expect(postDoc.data()!['ownerUid'], _customerUid);
+
+    // ─── Step 2: mechanic accepts the post and creates a matching job ──────
+    await _signInAs(_mechanicEmail);
+    final acceptRes = await postRepo.acceptByMechanic(post.id, _mechanicUid);
+    expect(
+      acceptRes.isRight(),
+      isTrue,
+      reason: 'acceptByMechanic should succeed, got: $acceptRes',
+    );
+
+    final jobRes = await jobRepo.createFromMatch(
+      postId: post.id,
+      customerUid: _customerUid,
+      mechanicUid: _mechanicUid,
+      title: post.title,
+      agreedPrice: 100,
+    );
+    expect(
+      jobRes.isRight(),
+      isTrue,
+      reason: 'createFromMatch should succeed, got: $jobRes',
+    );
+    final Job job = jobRes.getOrElse(() => throw StateError('unreachable'));
+    expect(job.status, JobStatus.matched);
+    expect(job.customerUid, _customerUid);
+    expect(job.mechanicUid, _mechanicUid);
+
+    // ─── Step 3: mechanic starts work (matched → in_progress) ──────────────
+    final startRes = await jobRepo.startWork(job.id);
+    expect(startRes.isRight(), isTrue);
+    final afterStart = await _db.collection('jobs').doc(job.id).get();
+    expect(afterStart.data()!['status'], 'in_progress');
+
+    // ─── Step 4a: mechanic confirms done ───────────────────────────────────
+    final mechConfirmRes = await jobRepo.confirmDone(
+      id: job.id,
+      isCustomer: false,
+    );
+    expect(mechConfirmRes.isRight(), isTrue);
+    final afterMechConfirm = await _db.collection('jobs').doc(job.id).get();
+    expect(afterMechConfirm.data()!['mechanicConfirmedDone'], isTrue);
+    expect(
+      afterMechConfirm.data()!['status'],
+      'in_progress',
+      reason: 'job stays in_progress until BOTH parties confirm',
+    );
+
+    // ─── UI smoke: pump JobDetailScreen as the mechanic; verify it renders
+    // the seeded job. Catches contract drift between Firestore schema and
+    // the screen's stream consumption.
+    await _pumpJobDetail(tester, job.id);
+    expect(find.text(job.title), findsOneWidget);
+    expect(find.textContaining(r'$100'), findsWidgets);
+    expect(find.text('Mechanic'), findsOneWidget);
+    expect(find.text('Customer'), findsOneWidget);
+
+    // ─── Step 4b: customer confirms done → job transitions to done ─────────
+    await _signInAs(_customerEmail);
+    final custConfirmRes = await jobRepo.confirmDone(
+      id: job.id,
+      isCustomer: true,
+    );
+    expect(custConfirmRes.isRight(), isTrue);
+    final afterCustConfirm = await _db.collection('jobs').doc(job.id).get();
+    expect(afterCustConfirm.data()!['customerConfirmedDone'], isTrue);
+    expect(
+      afterCustConfirm.data()!['status'],
+      'done',
+      reason: 'job should auto-flip to done once both parties confirm',
+    );
+
+    // ─── Step 5: customer rates the mechanic ───────────────────────────────
+    await ratings.submit(
+      jobId: job.id,
+      fromUid: _customerUid,
+      toUid: _mechanicUid,
+      stars: 5,
+      comment: 'Quick, neat work.',
+      tags: const ['fast', 'on_time'],
+    );
+    final ratingSnap = await _db
+        .collection('ratings')
+        .where('jobId', isEqualTo: job.id)
+        .where('fromUid', isEqualTo: _customerUid)
+        .get();
+    expect(ratingSnap.docs.length, 1);
+    expect(ratingSnap.docs.single.data()['stars'], 5);
+    expect(ratingSnap.docs.single.data()['toUid'], _mechanicUid);
+  });
+}
+
+Future<void> _pumpJobDetail(WidgetTester tester, String jobId) async {
+  // Pump a minimal MaterialApp around JobDetailScreen with no provider
+  // overrides — real repos talk to the emulator. authStateProvider is
+  // overridden to short-circuit the auth stream to the currently-signed-in
+  // FirebaseAuth user so the screen knows isMechanic/isCustomer.
+  final me = FirebaseAuth.instance.currentUser!;
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        authStateProvider.overrideWith(
+          (_) => Stream.value(
+            AppUser(
+              uid: me.uid,
+              email: me.email ?? '',
+              role: me.uid == _customerUid
+                  ? UserRole.customer
+                  : UserRole.mechanic,
+              displayName: me.uid == _customerUid ? 'Mira' : 'Theo',
+            ),
+          ),
+        ),
+      ],
+      child: MaterialApp(home: JobDetailScreen(jobId: jobId)),
+    ),
+  );
+  // Let the Firestore stream emit at least once.
+  await tester.pump(const Duration(milliseconds: 800));
+  await tester.pump(const Duration(milliseconds: 400));
+}

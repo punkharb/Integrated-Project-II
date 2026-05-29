@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
@@ -16,6 +17,21 @@ import 'core/theme/app_typography.dart';
 import 'firebase_options.dart';
 import 'shared/widgets/phone_frame.dart';
 
+/// Routes Firebase Auth + Firestore to the local Emulator Suite when the
+/// `USE_FIREBASE_EMULATOR=true` dart-define is set. No-op otherwise so
+/// production builds are unaffected. Exposed so integration tests can call
+/// it from `setUpAll` without booting `main()`.
+Future<void> useFirebaseEmulatorsIfConfigured() async {
+  const enabled = bool.fromEnvironment('USE_FIREBASE_EMULATOR');
+  if (!enabled) return;
+  // Android emulator reaches host via 10.0.2.2; iOS sim + desktop use localhost.
+  final host = (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
+      ? '10.0.2.2'
+      : 'localhost';
+  await FirebaseAuth.instance.useAuthEmulator(host, 9099);
+  FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -23,6 +39,7 @@ Future<void> main() async {
   await Hive.openBox('app_prefs');
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await useFirebaseEmulatorsIfConfigured();
   if (kIsWeb) {
     await FirebaseAuth.instance.setPersistence(Persistence.LOCAL);
   }
