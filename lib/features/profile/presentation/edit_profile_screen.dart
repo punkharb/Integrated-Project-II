@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/observability/log.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
@@ -309,6 +311,39 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               label: 'Change PIN',
               onTap: _openChangePinDialog,
             ),
+            // Debug-only Crashlytics smoke-test rows. Stripped from release
+            // builds via kDebugMode so they never ship to users.
+            if (kDebugMode) ...[
+              const SizedBox(height: AppSpacing.s),
+              _NavRowCompact(
+                icon: Icons.bug_report_outlined,
+                label: 'Debug: test crash (fatal)',
+                onTap: () {
+                  Log.error(
+                    'Manual test crash',
+                    error: Exception('test-crash'),
+                    stackTrace: StackTrace.current,
+                    fatal: true,
+                  );
+                },
+              ),
+              const SizedBox(height: AppSpacing.s),
+              _NavRowCompact(
+                icon: Icons.warning_amber_outlined,
+                label: 'Debug: log non-fatal',
+                onTap: () {
+                  Log.error(
+                    'Manual non-fatal log',
+                    error: Exception('test-nonfatal'),
+                    stackTrace: StackTrace.current,
+                    fatal: false,
+                  );
+                  if (mounted) {
+                    setState(() => _info = 'Non-fatal logged to Crashlytics');
+                  }
+                },
+              ),
+            ],
             if (_error != null) ...[
               const SizedBox(height: AppSpacing.l),
               Text(

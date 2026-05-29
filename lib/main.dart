@@ -101,7 +101,19 @@ class RepairApp extends ConsumerWidget {
         ),
       ),
       routerConfig: router,
-      builder: (context, child) => PhoneFrame(child: child ?? const SizedBox()),
+      builder: (context, child) {
+        // Dynamic type (R5 a11y): honour the OS text-scale setting but clamp it
+        // so extreme values can't shatter the fixed-size PhoneFrame layout.
+        // PhoneFrame's inner MediaQuery copyWith only overrides size/padding,
+        // so the clamped textScaler set here propagates through unchanged.
+        final clamped = MediaQuery.textScalerOf(
+          context,
+        ).clamp(minScaleFactor: 1.0, maxScaleFactor: 1.3);
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: clamped),
+          child: PhoneFrame(child: child ?? const SizedBox()),
+        );
+      },
     );
   }
 }

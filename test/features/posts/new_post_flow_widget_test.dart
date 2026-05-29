@@ -97,11 +97,13 @@ final _png = Uint8List.fromList(const [
 ]);
 
 /// Seeds [NewPostController] with a starting state so we can exercise the
-/// validation gates without an image picker or Supabase.
+/// validation gates without an image picker or Supabase. Codegen Notifiers
+/// seed via a `build()` override (no constructor ref param).
 class _SeededNewPostController extends NewPostController {
-  _SeededNewPostController(super.ref, NewPostFormState initial) {
-    state = initial;
-  }
+  _SeededNewPostController(this._initial);
+  final NewPostFormState _initial;
+  @override
+  NewPostFormState build() => _initial;
 }
 
 Widget _wrap(List<Override> overrides) {
@@ -156,7 +158,7 @@ void main() {
       _wrap([
         authStateProvider.overrideWith((_) => Stream.value(_me)),
         newPostControllerProvider.overrideWith(
-          (ref) => _SeededNewPostController(ref, twoPhotos),
+          () => _SeededNewPostController(twoPhotos),
         ),
       ]),
     );

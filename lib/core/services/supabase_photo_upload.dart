@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/supabase_config.dart';
+import '../observability/log.dart';
 
 class SupabasePhotoUpload {
   SupabasePhotoUpload({SupabaseClient? client})
@@ -13,12 +14,31 @@ class SupabasePhotoUpload {
 
   static const _bucket = 'photo';
 
+  /// Hard client-side cap per CLAUDE.md (≤2 MB per uploaded image). Pickers
+  /// downscale to 1600px first; this guard rejects anything that still exceeds
+  /// the limit so oversize bytes never hit the bucket.
+  static const int _maxBytes = 2 * 1024 * 1024;
+
+  void _guardSize(Uint8List bytes) {
+    if (bytes.lengthInBytes > _maxBytes) {
+      final mb = (bytes.lengthInBytes / (1024 * 1024)).toStringAsFixed(1);
+      Log.warn(
+        'Rejected oversize image upload',
+        context: {'bytes': bytes.lengthInBytes, 'maxBytes': _maxBytes},
+      );
+      throw Exception(
+        'Image is too large ($mb MB). Maximum is 2 MB — please pick a smaller photo.',
+      );
+    }
+  }
+
   Future<String> uploadPostPhoto({
     required String postId,
     required int index,
     required Uint8List bytes,
     String contentType = 'image/jpeg',
   }) async {
+    _guardSize(bytes);
     final path = 'posts/$postId/$index.jpg';
     await _client.storage
         .from(_bucket)
@@ -38,6 +58,7 @@ class SupabasePhotoUpload {
     required Uint8List bytes,
     String contentType = 'image/jpeg',
   }) async {
+    _guardSize(bytes);
     final path =
         'chats/$chatId/${DateTime.now().millisecondsSinceEpoch}-$uid.jpg';
     await _client.storage
