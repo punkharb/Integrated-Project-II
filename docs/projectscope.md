@@ -25,7 +25,7 @@
 | UI | Flutter (Android + Web) |
 | State | Riverpod 2.x (`riverpod_generator` for typed providers) |
 | Nav | GoRouter with `routerProvider` watching `authStateProvider` |
-| Auth | Firebase Authentication (Email/Password) + biometric session resumption (`local_auth` + Android Keystore / WebAuthn) |
+| Auth | Firebase Authentication (Email/Password) + biometric confirmation (`local_auth` + Android Keystore on mobile; web = password re-auth, true WebAuthn deferred — see § 8) |
 | DB | Cloud Firestore (denormalized NoSQL, composite indexes) |
 | File storage | Supabase Storage (post photos, mechanic portfolio) — architectural override 2026-05-11; Firebase Storage NOT used |
 | Functions | Firebase Cloud Functions (TypeScript) — AI estimator proxy, eco-stat aggregation |
@@ -257,7 +257,7 @@ jobs.status:     matched ── in_progress ── done
 
 **Storage:**
 - Mobile: Android Keystore via `local_auth` — auth token cached in encrypted prefs, key never leaves keystore.
-- Web: WebAuthn passkey via `local_auth_web` (fallback to password re-prompt if unsupported).
+- Web: **password re-auth** via `reauthenticateWithCredential` (`WebPasswordConfirmModal`). True WebAuthn/passkey is deferred — no mature Flutter web passkey package (`local_auth_web` unpublished). Functional intent (secure re-auth before sensitive action) is met; see README § Known limitations.
 - `kIsWeb` branch in `BiometricAuthService`.
 
 **Web fallback (R1).** When `kIsWeb`, both biometric gates show `WebPasswordConfirmModal`

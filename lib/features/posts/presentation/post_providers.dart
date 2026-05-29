@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/services/biometric_auth_service.dart';
 import '../../../core/services/supabase_photo_upload.dart';
@@ -6,35 +7,36 @@ import '../data/post_repository_impl.dart';
 import '../domain/post.dart';
 import '../domain/post_repository.dart';
 
-final postRepositoryProvider = Provider<PostRepository>(
-  (_) => PostRepositoryImpl(),
-);
+part 'post_providers.g.dart';
 
-final biometricServiceProvider = Provider<BiometricAuthService>(
-  (_) => BiometricAuthService(),
-);
+@Riverpod(keepAlive: true)
+PostRepository postRepository(Ref ref) => PostRepositoryImpl();
 
-final supabasePhotoUploadProvider = Provider<SupabasePhotoUpload>(
-  (_) => SupabasePhotoUpload(),
-);
+@Riverpod(keepAlive: true)
+BiometricAuthService biometricService(Ref ref) => BiometricAuthService();
 
+@Riverpod(keepAlive: true)
+SupabasePhotoUpload supabasePhotoUpload(Ref ref) => SupabasePhotoUpload();
+
+// Hand-written StateProvider (kept un-generated): riverpod_generator has no
+// equivalent that exposes an externally-settable `.state`, so leaving it as a
+// StateProvider keeps `ref.read(feedFilterProvider.notifier).state = ...`
+// available for future filter-mutation call sites. Codegen and manual
+// providers coexist fine.
 final feedFilterProvider = StateProvider<FeedFilter>((_) => const FeedFilter());
 
-final feedStreamProvider = StreamProvider.autoDispose<List<Post>>((ref) {
+@riverpod
+Stream<List<Post>> feedStream(Ref ref) {
   final filter = ref.watch(feedFilterProvider);
   return ref.watch(postRepositoryProvider).watchFeed(filter);
-});
+}
 
-final postByIdProvider = StreamProvider.autoDispose.family<Post?, String>((
-  ref,
-  id,
-) {
+@riverpod
+Stream<Post?> postById(Ref ref, String id) {
   return ref.watch(postRepositoryProvider).watchPost(id);
-});
+}
 
-final myPostsProvider = StreamProvider.autoDispose.family<List<Post>, String>((
-  ref,
-  uid,
-) {
+@riverpod
+Stream<List<Post>> myPosts(Ref ref, String uid) {
   return ref.watch(postRepositoryProvider).watchMyPosts(uid);
-});
+}

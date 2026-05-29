@@ -1,12 +1,14 @@
 import 'dart:typed_data';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../auth/domain/auth_repository.dart' show Failure;
 import '../domain/post_repository.dart';
 import '../domain/post_status.dart';
 import 'post_providers.dart';
+
+part 'new_post_controller.g.dart';
 
 class NewPostFormState {
   final List<Uint8List> photoBytes;
@@ -68,10 +70,10 @@ class NewPostFormState {
   );
 }
 
-class NewPostController extends StateNotifier<NewPostFormState> {
-  NewPostController(this._ref) : super(const NewPostFormState());
-
-  final Ref _ref;
+@riverpod
+class NewPostController extends _$NewPostController {
+  @override
+  NewPostFormState build() => const NewPostFormState();
 
   void addPhoto(Uint8List bytes) {
     if (state.photoBytes.length >= 5) return;
@@ -95,7 +97,7 @@ class NewPostController extends StateNotifier<NewPostFormState> {
     if (!state.readyToSubmit) return 'Form incomplete';
     state = state.copyWith(submitting: true, error: null);
     try {
-      final repo = _ref.read(postRepositoryProvider);
+      final repo = ref.read(postRepositoryProvider);
       final created = await repo.createPost(
         NewPostDraft(
           title: state.title.trim(),
@@ -117,7 +119,7 @@ class NewPostController extends StateNotifier<NewPostFormState> {
         return state.error;
       }
 
-      final uploader = _ref.read(supabasePhotoUploadProvider);
+      final uploader = ref.read(supabasePhotoUploadProvider);
       final urls = <String>[];
       for (var i = 0; i < state.photoBytes.length; i++) {
         final url = await uploader.uploadPostPhoto(
@@ -142,11 +144,6 @@ class NewPostController extends StateNotifier<NewPostFormState> {
 
   void reset() => state = const NewPostFormState();
 }
-
-final newPostControllerProvider =
-    StateNotifierProvider.autoDispose<NewPostController, NewPostFormState>(
-      NewPostController.new,
-    );
 
 final currentUidProvider = Provider<String?>(
   (_) => FirebaseAuth.instance.currentUser?.uid,

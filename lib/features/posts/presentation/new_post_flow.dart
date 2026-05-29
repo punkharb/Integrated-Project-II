@@ -175,7 +175,11 @@ class _NewPostFlowState extends ConsumerState<NewPostFlow> {
 class _PhotosStep extends ConsumerWidget {
   Future<void> _pick(WidgetRef ref) async {
     final picker = ImagePicker();
-    final files = await picker.pickMultiImage(imageQuality: 75);
+    final files = await picker.pickMultiImage(
+      imageQuality: 75,
+      maxWidth: 1600,
+      maxHeight: 1600,
+    );
     final remaining = 6 - ref.read(newPostControllerProvider).photoBytes.length;
     for (final f in files.take(remaining)) {
       final bytes = await f.readAsBytes();

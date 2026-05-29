@@ -18,6 +18,11 @@ jobs:
       - name: Install Flutter dependencies
         run: flutter pub get
 
+      # The posts feature uses riverpod_generator codegen. The generated
+      # *.g.dart files are committed to the repo (not git-ignored), so a fresh
+      # checkout compiles without a build_runner step — keeps the /smoke
+      # first-run promise intact.
+
       - name: Verify formatting
         run: dart format --set-exit-if-changed .
 
@@ -41,6 +46,70 @@ jobs:
           name: coverage-lcov
           path: coverage/lcov.info
           if-no-files-found: warn
+
+  # No-emulator web smoke: compiles the app for the web target and runs the
+  # web-SAFE integration smokes in a real headless Chrome via chromedriver.
+  # This is the only CI stage that exercises the kIsWeb branches end-to-end
+  # (Crashlytics/path_provider guards, web router wiring).
+  #
+  # NOTE: `flutter test -d chrome` does NOT support integration_test on web —
+  # the supported path is `flutter drive` against chromedriver on :4444 with a
+  # web-server device. e2e_post_job_flow_test.dart is EXCLUDED here: it imports
+  # dart:io (Firebase Emulator process control) and cannot compile to JS.
+  web-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      # Generated codegen part files are committed, so the web build compiles
+      # straight from checkout (smoke targets reach posts providers via
+      # app_router transitively).
+
+      # Install a chromedriver that MATCHES the runner's pre-installed Chrome.
+      # browser-actions/setup-chrome + install-chromedriver skewed to a newer
+      # driver than the runner's Chrome (driver 150 vs Chrome 148) →
+      # SessionNotCreatedException. nanasess detects the installed Chrome and
+      # installs the matching driver.
+      - name: Set up matching chromedriver
+        uses: nanasess/setup-chromedriver@v2
+
+      - name: Start chromedriver (port 4444)
+        run: |
+          chromedriver --port=4444 &
+          # Give the driver a moment to bind the port before flutter drive
+          # tries to connect.
+          for i in $(seq 1 10); do
+            if curl -sSf http://localhost:4444/status >/dev/null 2>&1; then
+              echo "chromedriver is up"; break
+            fi
+            sleep 1
+          done
+
+      - name: Web smoke — feature_smoke_test (headless Chrome)
+        run: >
+          flutter drive
+          --driver=test_driver/integration_test.dart
+          --target=integration_test/feature_smoke_test.dart
+          -d web-server
+          --browser-name=chrome
+          --headless
+
+      - name: Web smoke — app_smoke_test (headless Chrome)
+        run: >
+          flutter drive
+          --driver=test_driver/integration_test.dart
+          --target=integration_test/app_smoke_test.dart
+          -d web-server
+          --browser-name=chrome
+          --headless
 
   functions-lint:
     runs-on: ubuntu-latest

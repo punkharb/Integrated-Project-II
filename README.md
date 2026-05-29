@@ -207,11 +207,11 @@ Private — coursework for Integrated Project II.
 | Sub-requirement | Status | Evidence |
 |---|---|---|
 | Firebase Auth (Email/Password) | ✅ | `signInWithEmail`, `signUpWithProfile`, `changePassword` in `lib/features/auth/data/auth_repository_impl.dart` |
-| Biometric / Passkey Fallback (platform keystores) | ✅ | Android Keystore + PIN via `flutter_secure_storage` on mobile. Web: explicit `WebPasswordConfirmModal` (`lib/features/auth/presentation/web_password_confirm_modal.dart`) re-auths via `EmailAuthProvider.credential`. `kIsWeb` branch wired into both biometric gates (`new_post_flow._publish`, `job_detail_screen._start`). True WebAuthn still deferred until `local_auth_web` lands on pub.dev — documented in `docs/projectscope.md § biometric` |
+| Biometric / Passkey Fallback (platform keystores) | ⚠️ | **Mobile = full biometric** (Android Keystore + PIN via `flutter_secure_storage`, `local_auth`). **Web = password re-auth, NOT WebAuthn** — `WebPasswordConfirmModal` re-authenticates via Firebase `reauthenticateWithCredential(EmailAuthProvider.credential)`. `kIsWeb` branch wired into both gates (`new_post_flow._publish`, `job_detail_screen._start`). **Known limitation:** true Web WebAuthn/passkeys is deferred — no mature Flutter web passkey package exists (`local_auth_web` unpublished; Firebase JS SDK has no passkey path), so we meet the *functional* intent (secure re-auth before a sensitive action) without the literal WebAuthn API. See § Known limitations |
 | Secret Management (no plaintext secrets in Dart) | ✅ | Firebase/Supabase anon keys are client-safe (RLS-protected); Gemini key lives in Supabase Edge Function env only; `.gitignore` excludes all `.env` and keystore files |
 | Firestore Security Rules (`diff().affectedKeys()`, RBAC, `request.time`) | ✅ | `firestore.rules`: role immutability via `affectedKeys()`, server-timestamp enforcement on all collections, ownership + participant-only guards across 6 collections. **2026-05-29:** hardened `posts.update` — removed an always-true clause that let any authed user update any post; `ownerUid` + `createdAt` now immutable on update; matched mechanic restricted to `status`-only via `affectedKeys().hasOnly([...])`. Emulator-verified with 3 negative deny tests in `integration_test/e2e_post_job_flow_test.dart` |
 
-**R1 Verdict: FULLY COMPLIANT.** WebAuthn fallback shipped behind `kIsWeb` (#37). True WebAuthn flagged as a follow-up once `local_auth_web` becomes available.
+**R1 Verdict: COMPLIANT with one documented limitation.** Auth, secret management, and Firestore rules are fully met (rules hardened + emulator-verified 2026-05-29). Biometric is full on mobile; **web uses password re-auth, not literal WebAuthn** — an honest ecosystem-blocked deferral (no Flutter web passkey package), tracked in § Known limitations, not silently claimed as ✅.
 
 ---
 
@@ -222,7 +222,7 @@ Private — coursework for Integrated Project II.
 | 5+ distinct functional flows / screens | ✅ | 9 features, 16+ screens: auth (5), posts (4), jobs (3), chat (2), profile (3), eco, ratings, reports, AI estimator |
 | Clean Architecture (data / domain / presentation per feature) | ✅ | Eco feature now has full layering: `lib/features/eco/domain/{eco_repository,eco_summary}.dart`, `lib/features/eco/data/{eco_firestore_datasource,eco_repository_impl}.dart`, `lib/features/eco/presentation/eco_providers.dart`. `eco_controller.dart` no longer imports `cloud_firestore` |
 | Domain layer purity (zero Flutter / Firebase imports) | ✅ | Verified across all `lib/features/*/domain/` — plain Dart only |
-| Riverpod 2.x state management | ✅ | `flutter_riverpod ^2.5.1`; `StreamProvider`, `StateNotifierProvider`, `.autoDispose`, `.family` used throughout. Note: `riverpod_generator` is declared but `@riverpod` code generation is not yet wired (manual providers used — separate follow-up PR) |
+| Riverpod 2.x state management (with code generation) | ✅ | `flutter_riverpod ^2.5.1`. **Code generation demonstrated:** the `posts` feature uses `@riverpod` / `@Riverpod(keepAlive:true)` with generated `post_providers.g.dart` + `new_post_controller.g.dart` (build.yaml + `riverpod_generator`, committed). Remaining features use hand-written providers (valid Riverpod 2.x); codegen + manual coexist. `StreamProvider`, `Notifier`, `.autoDispose`, `.family` patterns all present |
 | GoRouter with authentication + role guards | ✅ | `lib/core/router/app_router.dart`: `routerProvider` watches `authStateProvider`, redirects unauthenticated users to `/login` and authenticated users away from onboarding routes via `GoRouterRefreshStream`. **2026-05-29:** added the role guard documented in `projectscope § 7` — a mechanic hitting `/post/new` is redirected to `/home?denied=post` (customer-only route), with `FeedScreen` surfacing a one-shot SnackBar. Fail-open while role unresolved (screen + rules still gate the write) |
 
 **R2 Verdict: FULLY COMPLIANT.** Eco layering closed in #37. `@riverpod` codegen wiring is a non-gating follow-up.
@@ -247,7 +247,7 @@ Private — coursework for Integrated Project II.
 |---|---|---|
 | Firestore with optimised NoSQL schema | ✅ | 8 collections, **15 composite indexes** in `firestore.indexes.json`, denormalised fields (`ownerName`, `co2SavedKg`); full schema in `docs/projectscope.md § 4` |
 | Offline-first (Hive) | ✅ | 3 dedicated cache services in `lib/core/local/`: `FeedCacheService` (50-item cap, 1 h TTL), `DraftPostService`, `RecentChatsService` (LRU-20); Hive writes gated to owning service only |
-| Firebase Crashlytics (structured logging) | ✅ | `lib/main.dart` records `FlutterError` + `PlatformDispatcher` errors; guarded behind `kIsWeb` (mobile only) |
+| Firebase Crashlytics (structured logging) | ✅ | `lib/main.dart` records `FlutterError` + `PlatformDispatcher` errors (guarded `!kIsWeb`); `lib/core/observability/log.dart` routes `Log.warn/error` to Crashlytics breadcrumbs + `recordError`. **2026-05-30:** added a `kDebugMode`-gated "test crash (fatal)" + "log non-fatal" trigger in Edit Profile so the **deliberate-crash DoD** can be demonstrated on the Crashlytics dashboard (debug builds only — stripped from release) |
 | Feature flag + documented rollback plan | ✅ | `ai_cost_estimator_enabled` via Remote Config (1 h TTL); rollback = flip flag off → button hidden within ≤ 1 h, no redeploy required |
 
 **R4 Verdict: FULLY COMPLIANT.**
@@ -259,38 +259,42 @@ Private — coursework for Integrated Project II.
 | Gate | Sub-requirement | Status | Evidence |
 |---|---|---|---|
 | **Correctness** | Unit tests (> 80 % domain coverage) | ✅ | `lib/features/*/domain/` is **142 / 150 = 94.7 %** across 16 files (`python scripts/domain_coverage.py`). Repository impls now have unit tests under `test/features/<name>/<name>_repository_impl_test.dart` |
-| | Widget tests for all screens | ✅ | Every screen under `lib/features/*/presentation/*_screen.dart` has a matching `<screen>_widget_test.dart`. **2026-05-29:** the 7 previously-`@Skip`-stubbed widget tests (feed, new-post-flow, repair-details, job-detail, job-confirm, profile, leaderboard) are now real `pump + expect` tests — suite is **170 pass / 0 skip / 0 fail** |
-| | Integration tests (Android + Web) | ✅ | `integration_test/e2e_post_job_flow_test.dart` runs the **full** multi-actor flow (`signup → publish → mechanic accept → both confirm done → mutual rating`) against the Firebase Emulator with the real `firestore.rules` enforced, plus 3 negative rule-deny tests. `app_smoke_test.dart` + `feature_smoke_test.dart` cover boot + route/theme. (CI runs `flutter test` only; the emulator e2e is run manually / pre-merge) |
+| | Widget tests for all screens | ✅ | Every screen has a matching `<screen>_widget_test.dart`. **2026-05-30:** added the last 3 (`chat_detail_screen`, `rating_dialog`/_RatingForm, `report_sheets`/ReportFlow) + a typography text-scaling test — all 21 screen-level widgets now covered. Suite **182 pass / 0 skip / 0 fail** |
+| | Integration tests (Android + Web) | ✅ | **Android:** `integration_test/e2e_post_job_flow_test.dart` runs the **full** multi-actor flow (`signup → publish → accept → both confirm → rating`) against the Firebase Emulator with real `firestore.rules` + 3 negative deny tests. **Web:** new `web-smoke` CI job (`.github/workflows/pr.yml`) runs `app_smoke_test` + `feature_smoke_test` in headless Chrome via `flutter drive` + chromedriver (exercises the `kIsWeb` branches). e2e stays Android-only (uses `dart:io` for emulator control) |
 | **Security** | No High/Critical vulnerabilities; clean secret scans | ✅ | `npm audit --audit-level=high` in CI + new `gitleaks-action@v2` job in `.github/workflows/pr.yml` (`secrets-scan`) |
 | **Accessibility** | `Semantics` labels on interactive widgets | ✅ | `PrimaryButton`, `BackArrowButton`, `CategoryChip`, PIN keypad and others carry `Semantics` wrappers |
 | | WCAG 2.2 AA (AppColors / AppTypography, no raw hex) | ✅ | No raw hex or font names in any screen; `AppColors` + `AppTypography` used consistently |
+| | Dynamic type / text scaling | ✅ | **2026-05-30:** `main.dart` builder clamps `textScaler` to a bounded range (≥1.0, ≤1.3) so OS text-size settings scale the UI without breaking the phone-frame layout — supported, not disabled. `test/core/theme/typography_scaling_widget_test.dart` pumps all AppTypography styles at 1.5× and 2.0× asserting no overflow |
 | | Tap targets ≥ 48 × 48 dp | ✅ | `CategoryChips` + `FilterTabs` wrapped to 48 × 48 dp in #37; production CTAs already compliant |
 | **Performance** | No unbounded `ListView` (use `.builder` + key) | ✅ | All 5 flagged screens rewritten to `ListView.builder` or `CustomScrollView` + slivers with `PageStorageKey`: `feed_screen.dart`, `repair_details_screen.dart`, `job_detail_screen.dart`, `profile_screen.dart`, `leaderboard_screen.dart` |
-| | Images cached + compressed | ✅ | `CachedNetworkImage` used in 12+ locations with placeholder and error-widget fallbacks |
+| | Images cached + compressed | ✅ | **Cached:** `CachedNetworkImage` in 12+ locations with placeholder/error fallbacks. **Compressed (2026-05-30):** both `image_picker` calls (new-post + chat) use `imageQuality: 75` **+ `maxWidth/maxHeight: 1600`** (real downscale); `SupabasePhotoUpload` enforces a client-side **≤ 2 MB** guard before upload (rejects oversize bytes) |
 | | Streams disposed in `ref.onDispose` | ✅ | `.autoDispose` on all `StreamProvider`s; `mounted` checks in 66 places; controllers disposed in `dispose()` |
 
-**R5 Verdict: FULLY COMPLIANT** on every hard gate. As of 2026-05-29 the prior ⚠️ (multi-actor e2e) is closed — the e2e is a real emulator-backed full-flow test and the 7 skipped widget tests are written. `flutter analyze` clean, `flutter test` = 170 pass / 0 skip / 0 fail.
+**R5 Verdict: FULLY COMPLIANT** on every hard gate. As of 2026-05-30: all 21 screens have widget tests, web integration runs in CI (headless Chrome) alongside the Android emulator e2e, images are downscaled + ≤2 MB-guarded, and dynamic type is bounded-scaled with a scaling test. `flutter analyze` clean, `flutter test` = **182 pass / 0 skip / 0 fail**.
 
 ---
 
 ### Overall Scorecard
 
-| Requirement | 2026-05-27 | 2026-05-28 (post #37) | 2026-05-29 (code-truth) | Notes |
-|---|---|---|---|---|
-| R1 — Authentication & Security | ⚠️ Largely Compliant | ✅ Fully Compliant | ✅ Fully Compliant | `posts.update` rule hole closed + immutability hardened; emulator-verified |
-| R2 — Architecture & Navigation | ⚠️ Largely Compliant | ✅ Fully Compliant | ✅ Fully Compliant | Role route guard (`/post/new` customer-only) added — was documented but absent in code |
-| R3 — Multi-Agent Orchestration | ✅ Fully Compliant | ✅ Fully Compliant | ✅ Fully Compliant | — |
-| R4 — Data, Observability & Reliability | ✅ Fully Compliant | ✅ Fully Compliant | ✅ Fully Compliant | — |
-| R5 — Quality Gates | ❌ Not Compliant | ✅ Fully Compliant* | ✅ Fully Compliant | e2e is real full-flow; 7 skipped tests written; 170 pass / 0 skip |
+| Requirement | 2026-05-27 | post #37 | 2026-05-29 | 2026-05-30 (rubric-literal) | Notes |
+|---|---|---|---|---|---|
+| R1 — Authentication & Security | ⚠️ | ✅ | ✅ | ⚠️ documented limit | Rules hardened + verified; biometric full on mobile, **web = password re-auth not WebAuthn** (ecosystem-blocked, see Known limitations) |
+| R2 — Architecture & Navigation | ⚠️ | ✅ | ✅ | ✅ | Role guard added; **Riverpod codegen now demonstrated** (posts feature, `@riverpod` + committed `.g.dart`) |
+| R3 — Multi-Agent Orchestration | ✅ | ✅ | ✅ | ✅ | — |
+| R4 — Data, Observability & Reliability | ✅ | ✅ | ✅ | ✅ | Crashlytics deliberate-crash trigger added (debug-gated) for the DoD |
+| R5 — Quality Gates | ❌ | ✅* | ✅ | ✅ | All 21 screens tested; web integ in CI; images downscaled+≤2 MB; dynamic-type bounded + tested; **182 pass / 0 skip** |
 
 ---
 
+### Known limitations (honest, ecosystem-blocked)
+
+- **Web WebAuthn (R1).** The rubric asks for "Web WebAuthn" as the biometric fallback. Flutter web has **no mature passkey/WebAuthn package** (`local_auth_web` is unpublished; the Firebase JS SDK exposes no passkey API), so building it would mean hand-rolling a `navigator.credentials` wrapper via `dart:js_interop` — out of scope and risky for this MVP. Instead, web meets the **functional intent** — a secure credential re-prompt (`reauthenticateWithCredential`) before the two sensitive gates — and mobile gets full platform biometrics. This is a deliberate, documented deferral, not an oversight.
+
 ### Remaining follow-ups (non-gating)
 
-1. **True WebAuthn** — `WebPasswordConfirmModal` is the documented R1 fallback; swap in `local_auth_web` (or a direct Passkeys integration) when it ships.
-2. **`@riverpod` codegen wiring** — packages declared in `pubspec.yaml`, manual providers still used. Mechanical broad-touch refactor.
-3. **`leaderboardProvider` Firestore direct call** — separate from the eco_controller path; same Repository pattern should apply.
-4. **`acceptByMechanic` accept race** — the open→matched write is a plain `update`, not a transaction; two mechanics racing on an open post is last-write-wins. Move to `runTransaction` (rules correctly forbid accepting a non-open post, but can't serialize concurrent accepts). _(flagged by security 2026-05-29.)_
-5. **`updatedAt` not server-timestamp-enforced on update** — low-risk (feed sorts on the now-immutable `createdAt`); add `isServerTimestamp(updatedAt)` as defense-in-depth. _(flagged by security 2026-05-29.)_
+1. **Full `@riverpod` codegen rollout** — posts feature demonstrates codegen; remaining features still use hand-written providers (valid Riverpod 2.x). Mechanical conversion when desired.
+2. **`leaderboardProvider` Firestore direct call** — should follow the Repository pattern like the eco_controller path.
+3. **`acceptByMechanic` accept race** — open→matched is a plain `update`, not a transaction; concurrent accepts are last-write-wins. Move to `runTransaction`. _(flagged by security 2026-05-29.)_
+4. **`updatedAt` not server-timestamp-enforced on update** — low-risk (feed sorts on the now-immutable `createdAt`); add `isServerTimestamp(updatedAt)` as defense-in-depth. _(flagged by security 2026-05-29.)_
 
-> **Closed 2026-05-29:** multi-actor e2e (now a real emulator full-flow test) · 7 skipped widget tests (written) · role route guard (added) · `posts.update` over-permissive rule (hardened + emulator-verified).
+> **Closed 2026-05-30 (rubric-literal pass):** Riverpod codegen demonstrated · 3 remaining screens + scaling test written (all 21 covered, 182 pass) · web integration smoke in CI · image downscale + ≤2 MB guard · dynamic-type bounded scaling · Crashlytics deliberate-crash trigger. **Closed 2026-05-29:** real emulator e2e · 7 skipped widget tests · role route guard · `posts.update` rule hardened.

@@ -225,6 +225,8 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     final file = await picker.pickImage(
       source: ImageSource.gallery,
       imageQuality: 75,
+      maxWidth: 1600,
+      maxHeight: 1600,
     );
     if (file == null) return;
     if (!mounted) return;
