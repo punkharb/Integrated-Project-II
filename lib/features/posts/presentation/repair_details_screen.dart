@@ -314,25 +314,28 @@ class RepairDetailsScreen extends ConsumerWidget {
                       if (p.photos.isNotEmpty) _PhotoGallery(photos: p.photos),
                       SafeArea(
                         bottom: false,
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Row(
-                            children: [
-                              _HeroIconButton(
-                                icon: Icons.arrow_back_ios_new,
-                                onTap: () => context.pop(),
-                              ),
-                              const Spacer(),
-                              _HeroIconButton(
-                                icon: Icons.more_horiz,
-                                onTap: () => _showOverflow(
-                                  context,
-                                  ref,
-                                  p,
-                                  auth?.uid == p.ownerUid,
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Row(
+                              children: [
+                                _HeroIconButton(
+                                  icon: Icons.arrow_back_ios_new,
+                                  onTap: () => context.pop(),
                                 ),
-                              ),
-                            ],
+                                const Spacer(),
+                                _HeroIconButton(
+                                  icon: Icons.more_horiz,
+                                  onTap: () => _showOverflow(
+                                    context,
+                                    ref,
+                                    p,
+                                    auth?.uid == p.ownerUid,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),

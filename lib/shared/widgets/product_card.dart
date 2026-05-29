@@ -146,55 +146,62 @@ class ProductCard extends StatelessWidget {
                     const SizedBox(height: 16),
                     Row(
                       children: [
-                        Container(
-                          width: 24,
-                          height: 24,
-                          decoration: BoxDecoration(
-                            color: isRepair
-                                ? AppColors.ecoGreen
-                                : AppColors.softPink,
-                            shape: BoxShape.circle,
-                          ),
-                          alignment: Alignment.center,
-                          child: Icon(
-                            authorIcon,
-                            size: 14,
-                            color: AppColors.primary,
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 24,
+                                height: 24,
+                                decoration: BoxDecoration(
+                                  color: isRepair
+                                      ? AppColors.ecoGreen
+                                      : AppColors.softPink,
+                                  shape: BoxShape.circle,
+                                ),
+                                alignment: Alignment.center,
+                                child: Icon(
+                                  authorIcon,
+                                  size: 14,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  authorName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.bodyS.copyWith(
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.textMuted,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              const Icon(
+                                Icons.star,
+                                size: 10,
+                                color: AppColors.accent,
+                              ),
+                              const SizedBox(width: 2),
+                              Text(
+                                authorRating != null
+                                    ? authorRating!.toStringAsFixed(1)
+                                    : 'New',
+                                style: AppTypography.caption,
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            authorName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.bodyS.copyWith(
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.textMuted,
-                            ),
-                          ),
-                        ),
-                        if (authorRating != null) ...[
+                        if (timeAgo != null) ...[
                           const SizedBox(width: 8),
-                          const Icon(
-                            Icons.star,
-                            size: 10,
-                            color: AppColors.accent,
-                          ),
-                          const SizedBox(width: 2),
-                          Text(
-                            authorRating!.toStringAsFixed(1),
-                            style: AppTypography.caption,
-                          ),
-                        ],
-                        const Spacer(),
-                        if (timeAgo != null)
                           Text(
                             timeAgo!.toUpperCase(),
                             style: AppTypography.caption.copyWith(
                               fontWeight: FontWeight.w700,
                             ),
                           ),
+                        ],
                       ],
                     ),
                   ],
