@@ -141,7 +141,7 @@ class _ProfileContent extends StatelessWidget {
       const SizedBox(height: 32),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: _ReviewsSection(uid: uid, ratingCount: profile.ratingCount),
+        child: _ReviewsSection(uid: uid),
       ),
       const SizedBox(height: 32),
     ];
@@ -558,13 +558,13 @@ class _BadgeCard extends StatelessWidget {
 }
 
 class _ReviewsSection extends ConsumerWidget {
-  const _ReviewsSection({required this.uid, required this.ratingCount});
+  const _ReviewsSection({required this.uid});
   final String uid;
-  final int ratingCount;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final reviews = ref.watch(ratingsForUidProvider(uid));
+    final count = reviews.asData?.value.length ?? 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -583,7 +583,7 @@ class _ReviewsSection extends ConsumerWidget {
             Opacity(
               opacity: 0.6,
               child: Text(
-                '$ratingCount',
+                '$count',
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 14,
                   height: 20 / 14,
