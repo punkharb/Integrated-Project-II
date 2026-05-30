@@ -7,7 +7,9 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:repairapp/core/local/walkthrough_seen_service.dart';
 import 'package:repairapp/core/router/app_router.dart';
 import 'package:repairapp/core/theme/app_colors.dart';
 import 'package:repairapp/features/auth/domain/auth_repository.dart';
@@ -41,6 +43,13 @@ void main() {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
+    await Hive.initFlutter();
+    if (!Hive.isBoxOpen('app_prefs')) {
+      await Hive.openBox('app_prefs');
+    }
+    // Mark walkthrough seen so the router sends unauthenticated users to
+    // /login instead of /walkthrough.
+    await WalkthroughSeenService().markSeen();
   });
 
   testWidgets('App boots without throwing', (tester) async {
