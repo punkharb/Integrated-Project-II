@@ -21,9 +21,10 @@ class PinConfirmScreen extends ConsumerStatefulWidget {
 class _PinConfirmScreenState extends ConsumerState<PinConfirmScreen> {
   String _entry = '';
   String? _error;
+  bool _submitting = false;
 
   void _add(int d) {
-    if (_entry.length >= 6) return;
+    if (_submitting || _entry.length >= 6) return;
     setState(() {
       _entry = _entry + d.toString();
       _error = null;
@@ -31,9 +32,7 @@ class _PinConfirmScreenState extends ConsumerState<PinConfirmScreen> {
     if (_entry.length == 6) {
       final original = ref.read(onboardingControllerProvider).pin;
       if (_entry == original) {
-        Future.delayed(const Duration(milliseconds: 200), () {
-          if (mounted) context.go(AppRoutes.onboardingIntro);
-        });
+        Future.delayed(const Duration(milliseconds: 200), _commit);
       } else {
         setState(() {
           _error = 'PINs do not match. Try again.';
@@ -41,6 +40,23 @@ class _PinConfirmScreenState extends ConsumerState<PinConfirmScreen> {
         });
       }
     }
+  }
+
+  Future<void> _commit() async {
+    if (!mounted) return;
+    setState(() => _submitting = true);
+    final err = await ref.read(onboardingControllerProvider.notifier).commit();
+    if (!mounted) return;
+    if (err != null) {
+      setState(() {
+        _error = err;
+        _submitting = false;
+        _entry = '';
+      });
+      return;
+    }
+    ref.read(onboardingControllerProvider.notifier).reset();
+    context.go(AppRoutes.home);
   }
 
   void _back() {
@@ -53,6 +69,7 @@ class _PinConfirmScreenState extends ConsumerState<PinConfirmScreen> {
     return PinScaffold(
       title: 'Confirm your PIN',
       subtitle: 'Type the same six digits again.',
+      onBack: () => context.go(AppRoutes.onboardingPinSet),
       stepActive: 1,
       stepCount: 2,
       body: Column(

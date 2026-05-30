@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/local/walkthrough_seen_service.dart';
 import '../../features/auth/domain/user_role.dart';
 import '../../features/auth/presentation/auth_providers.dart';
 import '../../features/auth/presentation/intro_screens.dart';
@@ -30,8 +31,9 @@ import '../../features/posts/presentation/repair_details_screen.dart';
 import 'app_routes.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
+  final seenWalkthrough = WalkthroughSeenService().hasSeen();
   return GoRouter(
-    initialLocation: AppRoutes.login,
+    initialLocation: seenWalkthrough ? AppRoutes.login : AppRoutes.walkthrough,
     refreshListenable: GoRouterRefreshStream(ref),
     redirect: (context, state) {
       final auth = ref.read(authStateProvider);
@@ -47,9 +49,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       final loggedIn = firebaseUser != null;
       final loc = state.matchedLocation;
       final isUnauthRoute =
+          loc == AppRoutes.walkthrough ||
           loc == AppRoutes.login ||
           loc == AppRoutes.signup ||
           loc.startsWith('/onboarding');
+      // Gate: force first-time users through the walkthrough before login/register.
+      // hasSeen() is re-read each call so it reflects the state after _goAndMarkSeen().
+      if (!loggedIn &&
+          !WalkthroughSeenService().hasSeen() &&
+          loc != AppRoutes.walkthrough) {
+        return AppRoutes.walkthrough;
+      }
       if (!loggedIn && !isUnauthRoute) return AppRoutes.login;
       if (loggedIn && isUnauthRoute) return AppRoutes.home;
       // Role guard (R2 / projectscope § 7): `/post/new` is customer-only.
@@ -69,6 +79,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
+      GoRoute(
+        path: AppRoutes.walkthrough,
+        builder: (_, _) => const IntroScreens(),
+      ),
       GoRoute(path: AppRoutes.login, builder: (_, _) => const LoginScreen()),
       GoRoute(
         path: AppRoutes.signup,
@@ -89,10 +103,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.onboardingPinConfirm,
         builder: (_, _) => const PinConfirmScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.onboardingIntro,
-        builder: (_, _) => const IntroScreens(),
       ),
       GoRoute(path: AppRoutes.home, builder: (_, _) => const FeedScreen()),
       GoRoute(path: AppRoutes.postNew, builder: (_, _) => const NewPostFlow()),

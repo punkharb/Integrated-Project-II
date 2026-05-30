@@ -42,6 +42,7 @@ class _PinSetScreenState extends ConsumerState<PinSetScreen> {
       subtitle:
           "You'll use this to sign in and confirm sensitive actions. "
           "Don't reuse a bank PIN.",
+      onBack: () => context.go(AppRoutes.onboardingRole),
       stepActive: 0,
       stepCount: 2,
       body: Column(

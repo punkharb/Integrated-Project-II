@@ -19,7 +19,9 @@ import '../../chat/presentation/chat_providers.dart';
 import '../../eco/domain/eco_impact.dart';
 import '../../eco/presentation/eco_controller.dart';
 import '../../jobs/presentation/job_providers.dart';
+import '../../jobs/presentation/quote_dialog.dart';
 import '../../profile/presentation/profile_providers.dart';
+import '../../ratings/presentation/ratings_providers.dart';
 import '../domain/post.dart';
 import '../domain/post_status.dart';
 import 'new_post_controller.dart';
@@ -41,10 +43,11 @@ class RepairDetailsScreen extends ConsumerWidget {
   Future<void> _requestRepair(
     BuildContext context,
     WidgetRef ref,
-    Post p,
-  ) async {
+    Post p, {
+    double? quotedPrice,
+  }) async {
     try {
-      await _requestRepairInner(context, ref, p);
+      await _requestRepairInner(context, ref, p, quotedPrice: quotedPrice);
     } catch (e, st) {
       debugPrint('rr UNCAUGHT: $e\n$st');
       if (context.mounted) {
@@ -58,8 +61,9 @@ class RepairDetailsScreen extends ConsumerWidget {
   Future<void> _requestRepairInner(
     BuildContext context,
     WidgetRef ref,
-    Post p,
-  ) async {
+    Post p, {
+    double? quotedPrice,
+  }) async {
     final uid = ref.read(currentUidProvider);
     if (uid == null) return;
 
@@ -88,7 +92,8 @@ class RepairDetailsScreen extends ConsumerWidget {
       return;
     }
 
-    final agreedPrice = ((p.priceMin + p.priceMax) / 2).roundToDouble();
+    final agreedPrice =
+        quotedPrice ?? ((p.priceMin + p.priceMax) / 2).roundToDouble();
     final postAlreadyMine = freshMatched == uid;
 
     // PIN only on first ever repair request to this customer.
@@ -482,7 +487,8 @@ class RepairDetailsScreen extends ConsumerWidget {
               post: stream.asData!.value!,
               ref: ref,
               ctx: context,
-              requestRepair: _requestRepair,
+              requestRepair: (ctx, ref, post, {double? quotedPrice}) =>
+                  _requestRepair(ctx, ref, post, quotedPrice: quotedPrice),
               isMechanic: isMechanic,
               isOwner: auth?.uid == stream.asData?.value?.ownerUid,
             ),
@@ -527,7 +533,11 @@ class _OwnerCard extends ConsumerWidget {
       (a) => a.id == (p?.avatarId ?? 'food'),
       orElse: () => kAvatarIcons.first,
     );
-    final rating = (p?.ratingCount ?? 0) > 0 ? p!.avgRating : null;
+    final ratingsList =
+        ref.watch(ratingsForUidProvider(uid)).asData?.value ?? const [];
+    final double? rating = ratingsList.isEmpty
+        ? null
+        : ratingsList.fold<int>(0, (s, r) => s + r.stars) / ratingsList.length;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -732,7 +742,13 @@ class _ActionBar extends StatelessWidget {
   final Post post;
   final WidgetRef ref;
   final BuildContext ctx;
-  final Future<void> Function(BuildContext, WidgetRef, Post) requestRepair;
+  final Future<void> Function(
+    BuildContext,
+    WidgetRef,
+    Post, {
+    double? quotedPrice,
+  })
+  requestRepair;
   final bool isMechanic;
   final bool isOwner;
 
@@ -750,7 +766,7 @@ class _ActionBar extends StatelessWidget {
         post.status == PostStatus.matched ||
         post.status == PostStatus.inProgress;
     if (!showAccept && !showChat) return const SizedBox.shrink();
-    final acceptLabel = isSell ? 'Buy it' : 'Request repair';
+    final acceptLabel = isSell ? 'Buy it' : 'Quote this job';
     const buttonBg = Color(0xFF244535);
     final buttonStyle = GoogleFonts.inter(
       fontSize: 18,
@@ -795,7 +811,24 @@ class _ActionBar extends StatelessWidget {
                       borderRadius: BorderRadius.circular(16),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(16),
-                        onTap: () => requestRepair(ctx, ref, post),
+                        onTap: () async {
+                          if (!isSell) {
+                            final price = await showQuoteSheet(
+                              context: ctx,
+                              post: post,
+                            );
+                            if (price == null) return;
+                            if (!ctx.mounted) return;
+                            await requestRepair(
+                              ctx,
+                              ref,
+                              post,
+                              quotedPrice: price,
+                            );
+                          } else {
+                            await requestRepair(ctx, ref, post);
+                          }
+                        },
                         child: Center(
                           child: Text(acceptLabel, style: buttonStyle),
                         ),

@@ -1,6 +1,7 @@
 class AppRoutes {
   AppRoutes._();
 
+  static const String walkthrough = '/walkthrough';
   static const String login = '/login';
   static const String signup = '/signup';
 
@@ -8,7 +9,6 @@ class AppRoutes {
   static const String onboardingRole = '/onboarding/role';
   static const String onboardingPinSet = '/onboarding/pin-set';
   static const String onboardingPinConfirm = '/onboarding/pin-confirm';
-  static const String onboardingIntro = '/onboarding/intro';
 
   static const String home = '/home';
 

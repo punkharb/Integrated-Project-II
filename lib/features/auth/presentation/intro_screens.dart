@@ -1,26 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../core/local/walkthrough_seen_service.dart';
 import '../../../core/router/app_routes.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/onboarding_theme.dart';
-import 'onboarding_controller.dart';
 
-class IntroScreens extends ConsumerStatefulWidget {
+class IntroScreens extends StatefulWidget {
   const IntroScreens({super.key});
 
   @override
-  ConsumerState<IntroScreens> createState() => _IntroScreensState();
+  State<IntroScreens> createState() => _IntroScreensState();
 }
 
-class _IntroScreensState extends ConsumerState<IntroScreens> {
+class _IntroScreensState extends State<IntroScreens> {
   final _pc = PageController();
   int _i = 0;
-  bool _submitting = false;
-  String? _error;
 
   // Order per Figma indicators: Don't toss it (1) -> Two sides (2) -> Impact (3).
   static const _pages = <_IntroData>[
@@ -50,27 +46,15 @@ class _IntroScreensState extends ConsumerState<IntroScreens> {
     ),
   ];
 
-  Future<void> _finish() async {
-    setState(() {
-      _submitting = true;
-      _error = null;
-    });
-    final err = await ref.read(onboardingControllerProvider.notifier).commit();
+  Future<void> _goAndMarkSeen(String route) async {
+    await WalkthroughSeenService().markSeen();
     if (!mounted) return;
-    if (err != null) {
-      setState(() {
-        _submitting = false;
-        _error = err;
-      });
-      return;
-    }
-    ref.read(onboardingControllerProvider.notifier).reset();
-    context.go(AppRoutes.home);
+    context.go(route);
   }
 
   void _next() {
     if (_i == _pages.length - 1) {
-      _finish();
+      _goAndMarkSeen(AppRoutes.onboardingProfile);
     } else {
       _pc.nextPage(
         duration: const Duration(milliseconds: 250),
@@ -89,7 +73,10 @@ class _IntroScreensState extends ConsumerState<IntroScreens> {
         bottom: false,
         child: Column(
           children: [
-            _Header(showSkip: !isLast, onSkip: _finish),
+            _Header(
+              showSkip: !isLast,
+              onSkip: () => _goAndMarkSeen(AppRoutes.login),
+            ),
             Expanded(
               child: PageView.builder(
                 controller: _pc,
@@ -101,9 +88,8 @@ class _IntroScreensState extends ConsumerState<IntroScreens> {
             _Footer(
               activeIndex: _i,
               totalPages: _pages.length,
-              submitting: _submitting,
-              error: _error,
               onContinue: _next,
+              onSignIn: () => _goAndMarkSeen(AppRoutes.login),
               isLast: isLast,
             ),
           ],
@@ -204,17 +190,15 @@ class _Footer extends StatelessWidget {
   const _Footer({
     required this.activeIndex,
     required this.totalPages,
-    required this.submitting,
-    required this.error,
     required this.onContinue,
+    required this.onSignIn,
     required this.isLast,
   });
 
   final int activeIndex;
   final int totalPages;
-  final bool submitting;
-  final String? error;
   final VoidCallback onContinue;
+  final VoidCallback onSignIn;
   final bool isLast;
 
   @override
@@ -244,32 +228,19 @@ class _Footer extends StatelessWidget {
             }),
           ),
           const SizedBox(height: 32),
-          if (error != null) ...[
-            Text(
-              error!,
-              style: AppTypography.bodyM.copyWith(color: AppColors.error),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 12),
-          ],
           if (isLast) ...[
             _OnboardingCta(
               label: 'Create an account',
-              loading: submitting,
               onPressed: onContinue,
               fontSize: 16,
             ),
             const SizedBox(height: 12),
             _OnboardingSecondaryCta(
               label: 'I have an account · Sign in',
-              onPressed: submitting ? null : () => context.go(AppRoutes.login),
+              onPressed: onSignIn,
             ),
           ] else
-            _OnboardingCta(
-              label: 'Continue',
-              loading: submitting,
-              onPressed: onContinue,
-            ),
+            _OnboardingCta(label: 'Continue', onPressed: onContinue),
         ],
       ),
     );
@@ -321,13 +292,11 @@ class _OnboardingSecondaryCta extends StatelessWidget {
 class _OnboardingCta extends StatelessWidget {
   const _OnboardingCta({
     required this.label,
-    required this.loading,
     required this.onPressed,
     this.fontSize = 18,
   });
 
   final String label;
-  final bool loading;
   final VoidCallback? onPressed;
   final double fontSize;
 
@@ -336,34 +305,25 @@ class _OnboardingCta extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
-      enabled: !loading && onPressed != null,
+      enabled: onPressed != null,
       child: Material(
         color: OnboardingColors.continueButton,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: loading ? null : onPressed,
+          onTap: onPressed,
           child: Container(
             constraints: const BoxConstraints(minHeight: 60, maxWidth: 340),
             width: double.infinity,
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(vertical: 16),
-            child: loading
-                ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                : Text(
-                    label,
-                    style: OnboardingTypography.continueButton.copyWith(
-                      fontSize: fontSize,
-                      height: (fontSize == 16 ? 24 : 28) / fontSize,
-                    ),
-                  ),
+            child: Text(
+              label,
+              style: OnboardingTypography.continueButton.copyWith(
+                fontSize: fontSize,
+                height: (fontSize == 16 ? 24 : 28) / fontSize,
+              ),
+            ),
           ),
         ),
       ),
