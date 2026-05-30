@@ -11,9 +11,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/config/feature_flags.dart';
 import 'core/config/supabase_config.dart';
+import 'core/local/app_lock_service.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_typography.dart';
+import 'features/auth/presentation/app_lock_screen.dart';
+import 'features/auth/presentation/auth_providers.dart';
 import 'firebase_options.dart';
 import 'shared/widgets/phone_frame.dart';
 
@@ -67,11 +70,40 @@ Future<void> main() async {
   );
 }
 
-class RepairApp extends ConsumerWidget {
+class RepairApp extends ConsumerStatefulWidget {
   const RepairApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RepairApp> createState() => _RepairAppState();
+}
+
+class _RepairAppState extends ConsumerState<RepairApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      // Save timestamp so we can detect a long absence on next resume.
+      AppLockService().markActive();
+    } else if (state == AppLifecycleState.resumed) {
+      ref.read(appLockProvider.notifier).checkResume();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
     return MaterialApp.router(
       title: 'Refix',
@@ -111,7 +143,16 @@ class RepairApp extends ConsumerWidget {
         ).clamp(minScaleFactor: 1.0, maxScaleFactor: 1.3);
         return MediaQuery(
           data: MediaQuery.of(context).copyWith(textScaler: clamped),
-          child: PhoneFrame(child: child ?? const SizedBox()),
+          child: Consumer(
+            builder: (ctx, ref, _) {
+              final locked = ref.watch(appLockProvider);
+              return PhoneFrame(
+                child: locked
+                    ? const AppLockScreen()
+                    : (child ?? const SizedBox()),
+              );
+            },
+          ),
         );
       },
     );

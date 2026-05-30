@@ -537,8 +537,7 @@ class _OwnerCard extends ConsumerWidget {
         ref.watch(ratingsForUidProvider(uid)).asData?.value ?? const [];
     final double? rating = ratingsList.isEmpty
         ? null
-        : ratingsList.fold<int>(0, (s, r) => s + r.stars) /
-            ratingsList.length;
+        : ratingsList.fold<int>(0, (s, r) => s + r.stars) / ratingsList.length;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: Colors.white,

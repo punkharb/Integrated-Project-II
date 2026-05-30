@@ -16,6 +16,7 @@ import 'package:repairapp/features/posts/presentation/post_providers.dart';
 import 'package:repairapp/features/posts/presentation/repair_details_screen.dart';
 import 'package:repairapp/features/profile/domain/profile.dart';
 import 'package:repairapp/features/profile/presentation/profile_providers.dart';
+import 'package:repairapp/features/ratings/presentation/ratings_providers.dart';
 
 import '../../support/widget_test_helpers.dart';
 
@@ -75,6 +76,7 @@ List<Override> _ownerOverrides() => [
   ecoForUidProvider(
     'owner1',
   ).overrideWith((_) => Stream.value(EcoSummary.empty)),
+  ratingsForUidProvider('owner1').overrideWith((_) => Stream.value(const [])),
 ];
 
 void main() {
@@ -118,7 +120,7 @@ void main() {
     expect(find.text('Cracked phone screen'), findsWidgets);
     expect(find.text('Dropped it on tile.'), findsOneWidget);
     expect(find.text('DESCRIPTION'), findsOneWidget);
-    // Mechanic on an open repair post → "Request repair" action bar button.
-    expect(find.text('Request repair'), findsOneWidget);
+    // Mechanic on an open repair post → "Quote this job" action bar button.
+    expect(find.text('Quote this job'), findsOneWidget);
   });
 }

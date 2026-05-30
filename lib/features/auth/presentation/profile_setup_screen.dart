@@ -177,19 +177,20 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
 
 class _DoneButton extends StatelessWidget {
   const _DoneButton({required this.onPressed});
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
       label: 'Done',
+      enabled: onPressed != null,
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x1A000000), // 0,0,0,0.1
+              color: Color(0x1A000000),
               offset: Offset(0, 4),
               blurRadius: 6,
               spreadRadius: -1,

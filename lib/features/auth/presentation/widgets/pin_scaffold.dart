@@ -16,6 +16,7 @@ class PinScaffold extends StatelessWidget {
     required this.stepCount,
     required this.body,
     required this.keypad,
+    required this.onBack,
   });
 
   final String title;
@@ -24,6 +25,7 @@ class PinScaffold extends StatelessWidget {
   final int stepCount;
   final Widget body;
   final Widget keypad;
+  final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +40,7 @@ class PinScaffold extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 56, 24, 8),
               child: GestureDetector(
-                onTap: () => Navigator.maybeOf(context)?.maybePop(),
+                onTap: onBack,
                 child: const SizedBox(
                   width: 24,
                   height: 24,
