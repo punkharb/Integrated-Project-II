@@ -28,11 +28,11 @@
 | Auth | Firebase Authentication (Email/Password) + biometric confirmation (`local_auth` + Android Keystore on mobile; real WebAuthn ceremony on web with password fallback — client-side gesture, see § 8) |
 | DB | Cloud Firestore (denormalized NoSQL, composite indexes) |
 | File storage | Supabase Storage (post photos, mechanic portfolio) — architectural override 2026-05-11; Firebase Storage NOT used |
-| Functions | Firebase Cloud Functions (TypeScript) — AI estimator proxy, eco-stat aggregation |
+| Functions | Firebase Cloud Functions (TypeScript) — **scaffolded but NOT deployed** (Spark plan, no Blaze). Folder kept so `functions-lint` CI job stays valid. AI estimator proxy → planned Supabase Edge Function. Eco aggregation → client-side derive (see § 11). |
 | Observability | Firebase Crashlytics (mobile, `kIsWeb` guard) + structured logging |
 | Flags | Firebase Remote Config |
 | Offline cache | Hive (`app_prefs` box, scoped services per key family) |
-| AI | Gemini API — called **only** from Functions, never from client |
+| AI | Gemini API — called **only** from a server-side proxy (planned: Supabase Edge Function `estimate-repair-cost`), never from Dart code. Currently **stubbed** (`StubEstimatorClient`) client-side. |
 | Test | `flutter_test` (unit + widget) · `integration_test` (Android + Web) · `mocktail` |
 | CI | GitHub Actions (analyze + test on PR, build on main) |
 
@@ -43,49 +43,57 @@
 ```
 lib/
   core/
-    config/              feature_flags.dart, env.dart
-    local/               hive services (recent_feed_cache, draft_post_cache)
-    network/             api_client.dart (Functions calls)
-    theme/               AppColors, AppTypography
-    router/              app_router.dart, app_routes.dart, guards
+    config/              feature_flags.dart, env.dart, supabase_config.dart
+    local/               FeedCacheService, DraftPostService, RecentChatsService
+    services/            BiometricAuthService, PinService, SupabasePhotoUpload, WebAuthnService
+    theme/               AppColors, AppTypography, OnboardingTheme
+    router/              app_router.dart, app_routes.dart
   features/
     auth/
       data/              firebase_auth_datasource, auth_repository_impl
       domain/            user.dart, auth_repository.dart (interface), Either<Failure,T>
-      presentation/      login_screen, signup_screen, role_picker_screen, controllers
+      presentation/      login_screen, intro_screens (walkthrough), onboarding flow screens,
+                         onboarding_controller, pin_set_screen, pin_confirm_screen,
+                         profile_setup_screen, role_picker_screen, web_confirm_gate
     posts/               sell + repair posts share this feature
       data/              firestore_posts_datasource, storage_datasource, posts_repository_impl
-      domain/            post.dart, post_repository.dart, PostType enum
-      presentation/      feed_screen, post_detail_screen, new_post_screen, filters
+      domain/            post.dart, post_repository.dart, PostCategory enum
+      presentation/      feed_screen, repair_details_screen, new_post_flow, edit_post_screen,
+                         post_providers, new_post_controller
     jobs/                repair job workflow
       data/              firestore_jobs_datasource, jobs_repository_impl
       domain/            job.dart (state machine), job_repository.dart
-      presentation/      job_detail_screen, my_jobs_screen, quote_dialog
+      presentation/      job_detail_screen, my_jobs_screen, job_confirm_screen, quote_dialog
     chat/
       data/              firestore_chat_datasource, chat_repository_impl
       domain/            message.dart, chat_repository.dart
-      presentation/      chat_screen, chat_list_screen
-    profile/             customer profile, mechanic profile (with portfolio + skill tags)
+      presentation/      chat_detail_screen, chat_list_screen
+    profile/             customer + mechanic profile (portfolio, badges)
       data/              firestore_profile_datasource, profile_repository_impl
-      domain/            customer_profile.dart, mechanic_profile.dart, profile_repository.dart
-      presentation/      profile_screen, edit_profile_screen, portfolio_screen
+      domain/            profile.dart, profile_repository.dart
+      presentation/      profile_screen, edit_profile_screen, badges_screen
     ratings/
       data/              firestore_ratings_datasource, ratings_repository_impl
       domain/            rating.dart, ratings_repository.dart
-      presentation/      rate_dialog (no standalone screen)
-    eco/                 eco-impact aggregation (presentation-only, reads from `posts`/`jobs`)
-      presentation/      eco_dashboard_screen, eco_badge_widget, leaderboard_screen
-    ai_estimator/
-      data/              functions_estimator_datasource, estimator_repository_impl
-      domain/            estimate.dart, estimator_repository.dart
-      presentation/      estimator_dialog (entered from new_post_screen)
+      presentation/      ratings_providers (no standalone screen; rate_dialog inline)
+    eco/                 eco-impact — client-side derive from Firestore `posts` streams
+      data/              eco_firestore_datasource, eco_repository_impl
+      domain/            eco_impact.dart (tag table), eco_summary.dart, eco_repository.dart
+      presentation/      eco_controller (thin alias), eco_providers, eco_summary_card,
+                         leaderboard_screen
+    ai_estimator/        feature-flagged, currently stubbed
+      data/              estimator_client.dart (StubEstimatorClient + EdgeFunctionClient scaffold)
+      domain/            estimate.dart
+      presentation/      estimate_button (entry point from new_post_flow)
+    reports/
+      presentation/      report_sheets (full flow in a bottom-sheet stack)
 ```
 
 **Layer rules:**
 - `domain/` is plain Dart. **Zero** Flutter / Firebase / Storage imports.
 - `data/` implements domain interfaces, returning `Either<Failure, T>` from `dartz`.
 - `presentation/` consumes domain via Riverpod providers. No direct datasource use.
-- `eco/` is presentation-only — derives values from `posts` and `jobs` streams.
+- `eco/` has its own data/domain/presentation layers; `EcoController` is a thin re-export alias kept for call-site compatibility. All real logic is in `EcoFirestoreDatasource` → `EcoRepository`.
 
 ---
 
@@ -96,9 +104,12 @@ users/{uid}
   - email: string
   - displayName: string
   - role: 'customer' | 'mechanic'
+  - avatarId: string                      // icon ID for profile avatar
+  - city: string
+  - bio: string
   - createdAt: serverTimestamp
-  - itemsSavedCount: int (denormalized, updated by Function on job complete)
-  - co2SavedKg: number (denormalized)
+  // NOTE: eco counters (itemsSavedCount, co2SavedKg) are NOT stored here.
+  // They are derived on-read from `posts` by EcoFirestoreDatasource (see § 11).
 
 users/{uid}/mechanicProfile/profile          (only if role=='mechanic')
   - skillTags: array<string>            // ['phone', 'furniture', 'appliances']
@@ -116,13 +127,14 @@ users/{uid}/portfolio/{portfolioId}
 posts/{postId}
   - ownerUid: string
   - ownerName: string                    // denormalized for feed
-  - type: 'sell' | 'repair_request'
+  - category: 'repair' | 'sell'         // PostCategory enum
+  - tagId: string                        // item tag (e.g. 'phone', 'furniture') — drives eco lookup
   - title: string
   - description: string
-  - category: string                     // 'electronics' | 'furniture' | ...
-  - photos: array<string>                // Storage download URLs (≤5)
-  - price: number                        // sell price OR repair budget
-  - location: { lat, lng, label }        // meet-up / on-site location
+  - photos: array<string>                // Supabase public URLs (≤5)
+  - priceMin: number                     // customer budget range min
+  - priceMax: number                     // customer budget range max
+  - city: string
   - status: 'open' | 'matched' | 'in_progress' | 'done' | 'cancelled'
   - matchedMechanicUid: string?
   - createdAt: serverTimestamp
@@ -169,7 +181,7 @@ reports/{reportId}                        // user-submitted reports
 
 **Composite indexes required:**
 - `posts` (status ASC, category ASC, createdAt DESC) — feed filter
-- `posts` (type ASC, status ASC, createdAt DESC) — feed by post type
+- `posts` (category ASC, status ASC, createdAt DESC) — feed by category
 - `jobs` (mechanicUid ASC, status ASC, createdAt DESC) — "my jobs"
 - `jobs` (customerUid ASC, status ASC, createdAt DESC) — customer's job list
 - `ratings` (rateeUid ASC, createdAt DESC) — mechanic profile reviews
@@ -226,26 +238,47 @@ jobs.status:     matched ── in_progress ── done
 
 ## 7. Route table (GoRouter)
 
-| Path | Screen | Guard |
-|---|---|---|
-| `/login` | LoginScreen | redirect to `/home` if auth |
-| `/signup` | SignupScreen → RolePickerScreen | redirect to `/home` if auth |
-| `/home` | FeedScreen (default tab) | requires auth |
-| `/post/new` | NewPostScreen | auth + role==customer |
-| `/post/:id` | PostDetailScreen | auth |
-| `/post/:id/quote` | QuoteDialog | auth + role==mechanic |
-| `/jobs` | MyJobsScreen | auth |
-| `/job/:id` | JobDetailScreen | auth + party of job |
-| `/job/:id/confirm` | BiometricConfirmGate | auth + party of job |
-| `/chats` | ChatListScreen | auth |
-| `/chat/:chatId` | ChatScreen | auth + participant |
-| `/profile` | ProfileScreen (own) | auth |
-| `/profile/:uid` | ProfileScreen (other) | auth |
-| `/profile/edit` | EditProfileScreen | auth |
-| `/eco` | EcoDashboardScreen | auth |
-| `/eco/leaderboard` | LeaderboardScreen | auth |
+### Auth / Onboarding (unauth routes — redirect to `/home` if already logged in)
 
-**Redirect logic in `routerProvider`:** watches `authStateProvider`; unauth on protected route → `/login`; auth on `/login` or `/signup` → `/home`; role mismatch → `/home` with snackbar.
+| Path | Screen | Notes |
+|---|---|---|
+| `/login` | LoginScreen | Cold-start default |
+| `/signup` | — | Permanent redirect → `/onboarding/profile` |
+| `/onboarding/profile` | ProfileSetupScreen | Collects name, email, city, bio, password |
+| `/onboarding/role` | RolePickerScreen | Customer or Mechanic |
+| `/onboarding/pin-set` | PinSetScreen | Choose 6-digit PIN |
+| `/onboarding/pin-confirm` | PinConfirmScreen | Re-enter PIN to confirm |
+| `/onboarding/intro` | IntroScreens | Post-signup 3-page carousel; calls `OnboardingController.commit()` then navigates to `/home` |
+
+### App routes (require auth — unauth redirects to `/login`)
+
+| Path | Screen | Notes |
+|---|---|---|
+| `/home` | FeedScreen | Default after login |
+| `/post/new` | NewPostFlow | Customer-only; mechanic redirected to `/home?denied=post` |
+| `/post/:id` | RepairDetailsScreen | Any authenticated user |
+| `/post/:id/edit` | EditPostScreen | Owner only (enforced in screen) |
+| `/jobs` | MyJobsScreen | Both roles see relevant jobs |
+| `/job/:id` | JobDetailScreen | Parties of the job |
+| `/job/:id/confirm` | JobConfirmScreen | Done-confirmation gate (biometric) |
+| `/chats` | ChatListScreen | — |
+| `/chat/:chatId` | ChatDetailScreen | — |
+| `/profile` | ProfileScreen (own) | — |
+| `/profile/:uid` | ProfileScreen (other) | — |
+| `/profile/edit` | EditProfileScreen | — |
+| `/profile/badges` | BadgesScreen (own) | — |
+| `/profile/:uid/badges` | BadgesScreen (other) | — |
+| `/eco/leaderboard` | LeaderboardScreen | — |
+| `/report` | ReportFlow (bottom-sheet stack) | — |
+
+> **Not a route:** `/post/:id/quote` and the biometric PIN prompt are modal bottom sheets launched from within screens, not GoRouter routes.
+> **No `/eco` route:** the eco dashboard is the `BadgesScreen` / `EcoSummaryCard` embedded in `ProfileScreen`. Only `/eco/leaderboard` has a GoRoute.
+
+**Redirect logic in `routerProvider`:**
+- `auth.isLoading` → pass-through (null)
+- `FirebaseAuth.instance.currentUser == null` and not on an unauth/onboarding route → `/login`
+- Logged in and on an unauth/onboarding route → `/home`
+- Mechanic navigating to `/post/new` → `/home?denied=post` (FeedScreen shows snackbar, then strips the query param)
 
 ---
 
@@ -275,7 +308,7 @@ verifier (Blaze Cloud Function or Supabase Edge Function) — out of scope for t
 
 ## 9. Offline-first strategy (Hive)
 
-Box `app_prefs` opened in `main.dart`. **Only dedicated services may write** to specific key families:
+Box `app_prefs` opened in `main.dart` via `Hive.initFlutter()` + `Hive.openBox('app_prefs')` before `runApp`. **Only dedicated services may write** to specific key families:
 
 | Service | Key family | Purpose |
 |---|---|---|
@@ -283,36 +316,43 @@ Box `app_prefs` opened in `main.dart`. **Only dedicated services may write** to 
 | `DraftPostService` | `draft_post` | Single in-progress new-post draft (survives kill) |
 | `RecentChatsService` | `recent_chat_ids` | LRU chat list, cap 20 |
 
-**Offline degradation:**
-- Feed shows cached posts with "offline — last updated Xm ago" banner.
-- New post → queue write, retry on reconnect.
-- Chat → outbox queue, mark messages "sending" until ack.
-- Crashlytics + structured log on every queue flush.
+New keys require a new service in `lib/core/local/`. Nothing else writes to `app_prefs` directly.
+
+> **Integration tests** that use `routerProvider` must call `Hive.initFlutter()` + `Hive.openBox('app_prefs')` in `setUpAll` before pumping the widget — the router reads Hive at construction time.
 
 ---
 
-## 10. AI cost estimator (feature-flagged)
+## 10. AI cost estimator (feature-flagged, currently stubbed)
 
-**Flow:**
-1. Customer in `NewPostScreen` taps "Get AI estimate"
-2. Photo uploaded to Storage temp path → URL passed to Function
-3. Function calls Gemini with image + category prompt
-4. Returns `{ estimatedRangeMin, estimatedRangeMax, confidence }`
-5. Customer chooses to adopt or override
+**Flow (target):**
+1. Customer in `NewPostFlow` taps the AI estimate button (`estimate_button.dart`)
+2. Photo bytes uploaded to Supabase `photo/tmp/{uid}/{file}.jpg`
+3. Supabase Edge Function `estimate-repair-cost` receives the public URL + category + title
+4. Edge Function calls Gemini API → returns `{ min, max, confidence }`
+5. Customer accepts or overrides the suggested price range
+
+**Current state:** `StubEstimatorClient` (in `estimator_client.dart`) returns randomised mock values after an 800 ms fake delay. Edge Function not yet built.
 
 **Gated by flag `ai_cost_estimator_enabled` (default true, 1h TTL).**
-**Rollback plan:** flip flag off in Remote Config console → client checks on next fetch (≤1h) → UI hides "Get AI estimate" button, shows "Set price manually". No redeploy needed. Documented in audit report.
+**Rollback:** flip flag off in Remote Config console → button disappears within ≤1h, no redeploy.
 
-**Why server-side:** Gemini API key stays in Functions env, never in Dart code (R1 compliance).
+**Key constraint (survives any backend swap):** Gemini API key stays server-side only — in Supabase Edge Function env (`supabase secrets set GEMINI_API_KEY=...`), never in Dart code or `.env` checked into the client. If Blaze plan becomes available, the Edge Function can be ported to Cloud Functions; the no-client-key rule does not change.
 
 ---
 
 ## 11. Eco impact computation
 
-- **Items saved from landfill counter:** `users.itemsSavedCount` — denormalized, incremented by Cloud Function `onJobComplete` trigger.
-- **CO₂ saved estimate:** lookup table by category in Function (e.g. phone repair = 70 kg CO₂ saved vs new). Stored as `jobs.co2SavedKg` + aggregated to `users.co2SavedKg`.
-- **Eco badges:** computed client-side from `itemsSavedCount` thresholds (5, 10, 25, 50).
-- **Leaderboard:** Firestore query `users where role==mechanic order by jobsCompleted desc limit 20`.
+**Derive-on-read (no Cloud Function, no counters on `users` doc):**
+
+`EcoFirestoreDatasource.watchEcoForUid(uid)` merges two Firestore streams:
+- `posts where ownerUid == uid and status == 'done'` (items the customer got repaired)
+- `posts where matchedMechanicUid == uid and status == 'done'` (jobs the mechanic fixed)
+
+It deduplicates by doc ID and computes `EcoSummary` (itemsSavedCount, co2SavedKg, itemsWeightKg) using `ecoCo2For(tagId)` from the domain tag table (`eco_impact.dart`). Exposed via `ecoForUidProvider` (a `StreamProvider.autoDispose.family<EcoSummary, String>`).
+
+- **Eco badges:** thresholds on `itemsSavedCount` (5, 10, 25, 50) computed in `BadgesScreen`.
+- **Leaderboard:** Firestore query over `users` ordered by `jobsCompleted desc limit 20` (field still written manually or via future function).
+- **Reversibility:** if read volume becomes a problem, a Cloud Function (Blaze) or scheduled Supabase Edge Function can write denormalized counters to `users` doc and the repository swaps to reading those — client UI unchanged.
 
 ---
 
@@ -366,13 +406,15 @@ This repo uses **5 scoped subagents** under `.claude/agents/`. Dispatch in paral
 ## 14. CI/CD touch-points
 
 `.github/workflows/`:
-- `pr.yml` — on PR: `flutter pub get` → `dart format --set-exit-if-changed` → `flutter analyze` → `flutter test --coverage` → upload coverage
+- `pr.yml` — on PR: `flutter pub get` → `dart format --set-exit-if-changed` → `flutter analyze` → `flutter test --coverage` → upload coverage → `functions-lint` (TS build, no deploy)
 - `build.yml` — on push to main: build APK + Web bundle, upload artifacts
-- `deploy.yml` — manual trigger: deploy web to Firebase Hosting, deploy Functions
+- `deploy.yml` — manual trigger: `hosting` / `rules` / `all` targets
 
 **Secrets in GitHub:**
 - `FIREBASE_TOKEN` (for hosting deploy)
-- `GEMINI_API_KEY` (passed to Functions runtime config only)
+- `FIREBASE_SERVICE_ACCOUNT` (for CI deploys)
+
+> `GEMINI_API_KEY` is **not** a GitHub secret. It lives in Supabase Edge Function env (`supabase secrets set GEMINI_API_KEY=...`) and is set only when the `estimate-repair-cost` Edge Function is built. Never committed to the repo.
 
 ---
 
