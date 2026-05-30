@@ -28,7 +28,7 @@
 | Auth | Firebase Authentication (Email/Password) + biometric confirmation (`local_auth` + Android Keystore on mobile; real WebAuthn ceremony on web with password fallback — client-side gesture, see § 8) |
 | DB | Cloud Firestore (denormalized NoSQL, composite indexes) |
 | File storage | Supabase Storage (post photos, mechanic portfolio) — architectural override 2026-05-11; Firebase Storage NOT used |
-| Functions | Firebase Cloud Functions (TypeScript) — AI estimator proxy, eco-stat aggregation |
+| Functions | Firebase Cloud Functions (TypeScript) — scaffolded but **not deployed** (Spark plan). Kept so `functions-lint` CI job has something to lint. Original estimator + eco trigger replaced — see § 10 and § 11. |
 | Observability | Firebase Crashlytics (mobile, `kIsWeb` guard) + structured logging |
 | Flags | Firebase Remote Config |
 | Offline cache | Hive (`app_prefs` box, scoped services per key family) |
@@ -97,8 +97,8 @@ users/{uid}
   - displayName: string
   - role: 'customer' | 'mechanic'
   - createdAt: serverTimestamp
-  - itemsSavedCount: int (denormalized, updated by Function on job complete)
-  - co2SavedKg: number (denormalized)
+  - avgRating: number          // maintained by ratings write path
+  - ratingCount: int
 
 users/{uid}/mechanicProfile/profile          (only if role=='mechanic')
   - skillTags: array<string>            // ['phone', 'furniture', 'appliances']
@@ -153,10 +153,11 @@ chats/{chatId}/messages/{msgId}
 
 ratings/{ratingId}                        // mutual, one per job per direction
   - jobId: string
-  - raterUid: string
-  - rateeUid: string
+  - fromUid: string
+  - toUid: string
   - stars: int (1..5)
   - comment: string
+  - tags: array<string>                   // e.g. on_time, fast_work, friendly, would_recommend
   - createdAt: serverTimestamp
 
 reports/{reportId}                        // user-submitted reports
@@ -295,23 +296,31 @@ Box `app_prefs` opened in `main.dart`. **Only dedicated services may write** to 
 
 **Flow:**
 1. Customer in `NewPostScreen` taps "Get AI estimate"
-2. Photo uploaded to Storage temp path → URL passed to Function
-3. Function calls Gemini with image + category prompt
-4. Returns `{ estimatedRangeMin, estimatedRangeMax, confidence }`
+2. Photo uploaded to Supabase Storage temp path (`photo/tmp/{uid}/{file}`) → URL passed to Supabase Edge Function `estimate-repair-cost`
+3. Edge Function calls Gemini with imageUrl + category + title
+4. Returns `{ min, max, confidence }`
 5. Customer chooses to adopt or override
 
-**Gated by flag `ai_cost_estimator_enabled` (default true, 1h TTL).**
-**Rollback plan:** flip flag off in Remote Config console → client checks on next fetch (≤1h) → UI hides "Get AI estimate" button, shows "Set price manually". No redeploy needed. Documented in audit report.
+**Two implementations in `lib/features/ai_estimator/data/estimator_client.dart`:**
+- `SupabaseEstimatorClient` — real path; calls the Edge Function.
+- `StubEstimatorClient` — returns randomized estimates with 800 ms delay; used when flag is off or function unavailable.
 
-**Why server-side:** Gemini API key stays in Functions env, never in Dart code (R1 compliance).
+**Gated by flag `ai_cost_estimator_enabled` (default true, 1h TTL).**
+**Rollback plan:** flip flag off in Remote Config console → client checks on next fetch (≤1h) → UI hides "Get AI estimate" button. No redeploy needed.
+
+**Why server-side:** Gemini API key lives in Supabase Edge Function env vars only (`supabase secrets set GEMINI_API_KEY=...`). Never in Dart code or GitHub secrets (R1 compliance).
 
 ---
 
 ## 11. Eco impact computation
 
-- **Items saved from landfill counter:** `users.itemsSavedCount` — denormalized, incremented by Cloud Function `onJobComplete` trigger.
-- **CO₂ saved estimate:** lookup table by category in Function (e.g. phone repair = 70 kg CO₂ saved vs new). Stored as `jobs.co2SavedKg` + aggregated to `users.co2SavedKg`.
-- **Eco badges:** computed client-side from `itemsSavedCount` thresholds (5, 10, 25, 50).
+**Derive-on-read (no counters, no Cloud Function).** `EcoFirestoreDatasource.watchEcoForUid()` in `lib/features/eco/data/eco_firestore_datasource.dart` streams two Firestore queries and merges/dedupes by post ID:
+- `posts where ownerUid == uid and status == done`
+- `posts where matchedMechanicUid == uid and status == done`
+
+- **CO₂ saved:** `kEcoCo2PerItemKg` tag-based lookup map (e.g. phone = 70 kg, laptop = 200 kg). No writes to Firestore.
+- **No counters on `users` doc** — `itemsSavedCount` and `co2SavedKg` were removed when eco aggregation moved off Cloud Functions.
+- **Eco badges:** computed client-side from item count thresholds (5, 10, 25, 50).
 - **Leaderboard:** Firestore query `users where role==mechanic order by jobsCompleted desc limit 20`.
 
 ---
@@ -366,13 +375,19 @@ This repo uses **5 scoped subagents** under `.claude/agents/`. Dispatch in paral
 ## 14. CI/CD touch-points
 
 `.github/workflows/`:
-- `pr.yml` — on PR: `flutter pub get` → `dart format --set-exit-if-changed` → `flutter analyze` → `flutter test --coverage` → upload coverage
+- `pr.yml` — on PR to main, five parallel jobs:
+  - `analyze-and-test`: `flutter pub get` → `dart format --set-exit-if-changed` → `flutter analyze` → `flutter test --coverage --exclude-tags golden` → `python3 scripts/domain_coverage.py` (domain ≥ 80%) → upload `coverage-lcov` artifact
+  - `web-smoke`: pub get → `nanasess/setup-chromedriver` → chromedriver on :4444 → `flutter drive feature_smoke_test` (headless Chrome) → `flutter drive app_smoke_test` (headless Chrome)
+  - `functions-lint`: `npm ci` → `npm run build` (TypeScript compile check, not deployed)
+  - `deps-audit`: `flutter pub outdated` (warn-only) + `npm audit --audit-level=high`
+  - `secrets-scan`: gitleaks on full history
 - `build.yml` — on push to main: build APK + Web bundle, upload artifacts
-- `deploy.yml` — manual trigger: deploy web to Firebase Hosting, deploy Functions
+- `deploy.yml` — manual trigger: deploy web to Firebase Hosting, deploy Firestore rules + indexes
 
 **Secrets in GitHub:**
 - `FIREBASE_TOKEN` (for hosting deploy)
-- `GEMINI_API_KEY` (passed to Functions runtime config only)
+- `FIREBASE_SERVICE_ACCOUNT` (for Firebase Admin SDK in deploy workflows)
+- Gemini key is **not** a GitHub secret — it lives in Supabase Edge Function env vars (`supabase secrets set GEMINI_API_KEY=...`) when the Edge Function is built
 
 ---
 
