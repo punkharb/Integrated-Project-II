@@ -6,12 +6,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/widgets.dart';
-import '../data/rating_firestore_datasource.dart';
 import '../domain/rating.dart';
-
-final ratingDatasourceProvider = Provider<RatingFirestoreDatasource>(
-  (_) => RatingFirestoreDatasource(),
-);
+import 'ratings_providers.dart';
 
 const _kTagBg = Color(0xFFF7F4E9);
 const _kTagBgSelected = Color(0xFF244535);
@@ -60,8 +56,8 @@ class _RatingFormState extends ConsumerState<_RatingForm> {
 
   Future<void> _submit() async {
     setState(() => _busy = true);
-    await ref
-        .read(ratingDatasourceProvider)
+    final result = await ref
+        .read(ratingRepositoryProvider)
         .submit(
           jobId: widget.jobId,
           fromUid: widget.fromUid,
@@ -71,7 +67,12 @@ class _RatingFormState extends ConsumerState<_RatingForm> {
           tags: _selectedTags.toList(growable: false),
         );
     if (!mounted) return;
-    Navigator.of(context).pop(true);
+    result.fold((failure) {
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(failure.message)));
+    }, (_) => Navigator.of(context).pop(true));
   }
 
   void _toggleTag(String id) {

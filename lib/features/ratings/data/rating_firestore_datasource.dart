@@ -27,6 +27,20 @@ class RatingFirestoreDatasource {
     });
   }
 
+  /// Returns true if [fromUid] has already submitted a rating for [jobId].
+  Future<bool> hasRated({
+    required String jobId,
+    required String fromUid,
+  }) async {
+    final snap = await _db
+        .collection('ratings')
+        .where('jobId', isEqualTo: jobId)
+        .where('fromUid', isEqualTo: fromUid)
+        .limit(1)
+        .get();
+    return snap.docs.isNotEmpty;
+  }
+
   /// Streams the latest 20 reviews this uid has received.
   /// Rules: `ratings.read: if isAuthed()` (public to any signed-in user).
   Stream<List<Rating>> watchForToUid(String uid) {

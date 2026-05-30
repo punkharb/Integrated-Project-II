@@ -32,6 +32,17 @@ jobs:
       - name: Run tests with coverage
         run: flutter test --coverage --exclude-tags golden
 
+      - name: Enforce domain layer coverage ≥ 80%
+        run: |
+          sudo apt-get install -y lcov --quiet
+          lcov --extract coverage/lcov.info '*/lib/features/*/domain/*' \
+               -o coverage/domain.info --quiet
+          PCT=$(lcov --summary coverage/domain.info 2>&1 \
+                | grep -oP '\d+\.\d+(?=%.*lines)')
+          echo "Domain line coverage: ${PCT}%"
+          awk "BEGIN { if (${PCT}+0 < 80) \
+            { print \"FAIL: domain coverage \" ${PCT} \"% < 80%\"; exit 1 } }"
+
       - name: Upload golden failures (if any)
         if: failure()
         uses: actions/upload-artifact@v4
