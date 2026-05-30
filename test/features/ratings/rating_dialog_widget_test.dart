@@ -15,6 +15,7 @@ import 'package:repairapp/features/auth/domain/user_role.dart';
 import 'package:repairapp/features/auth/presentation/auth_providers.dart';
 import 'package:repairapp/features/ratings/data/rating_firestore_datasource.dart';
 import 'package:repairapp/features/ratings/presentation/rating_dialog.dart';
+import 'package:repairapp/features/ratings/presentation/ratings_providers.dart';
 
 import '../../support/widget_test_helpers.dart';
 

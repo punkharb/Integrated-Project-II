@@ -13,6 +13,7 @@ import 'package:repairapp/features/jobs/domain/job.dart';
 import 'package:repairapp/features/jobs/domain/job_status.dart';
 import 'package:repairapp/features/jobs/presentation/job_detail_screen.dart';
 import 'package:repairapp/features/jobs/presentation/job_providers.dart';
+import 'package:repairapp/features/ratings/presentation/ratings_providers.dart';
 
 import '../../support/widget_test_helpers.dart';
 
@@ -36,6 +37,12 @@ Job _job({JobStatus status = JobStatus.matched}) => Job(
   createdAt: DateTime(2026),
   updatedAt: DateTime(2026),
 );
+
+// Override hasRatedProvider for a known (jobId, fromUid) pair.
+Override _hasRatedOverride({required bool alreadyRated}) => hasRatedProvider((
+  jobId: 'j1',
+  fromUid: 'mech',
+)).overrideWith((_) async => alreadyRated);
 
 Widget _wrap(List<Override> overrides) {
   final router = GoRouter(
@@ -98,6 +105,50 @@ void main() {
       expect(find.text('Mechanic'), findsOneWidget);
       expect(find.text('Start work'), findsOneWidget);
       expect(find.text('Open chat'), findsOneWidget);
+    },
+  );
+
+  // ---------------------------------------------------------------------------
+  // Rate button — done jobs
+  // ---------------------------------------------------------------------------
+  testWidgets(
+    'done job shows "Rate this job" when the user has not yet rated',
+    (tester) async {
+      setPhoneSurface(tester);
+      await tester.pumpWidget(
+        _wrap([
+          authStateProvider.overrideWith((_) => Stream.value(_mechanic)),
+          jobByIdProvider(
+            'j1',
+          ).overrideWith((_) => Stream.value(_job(status: JobStatus.done))),
+          _hasRatedOverride(alreadyRated: false),
+        ]),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('Rate this job'), findsOneWidget);
+      // Action buttons for other statuses must not appear.
+      expect(find.text('Start work'), findsNothing);
+      expect(find.text('Confirm done'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'done job hides "Rate this job" when the user has already rated',
+    (tester) async {
+      setPhoneSurface(tester);
+      await tester.pumpWidget(
+        _wrap([
+          authStateProvider.overrideWith((_) => Stream.value(_mechanic)),
+          jobByIdProvider(
+            'j1',
+          ).overrideWith((_) => Stream.value(_job(status: JobStatus.done))),
+          _hasRatedOverride(alreadyRated: true),
+        ]),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('Rate this job'), findsNothing);
     },
   );
 }

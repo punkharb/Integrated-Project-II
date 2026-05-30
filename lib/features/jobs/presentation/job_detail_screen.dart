@@ -13,6 +13,8 @@ import '../../auth/presentation/auth_providers.dart';
 import '../../auth/presentation/web_confirm_gate.dart';
 import '../../chat/data/chat_firestore_datasource.dart';
 import '../../posts/presentation/post_providers.dart';
+import '../../ratings/presentation/rating_dialog.dart';
+import '../../ratings/presentation/ratings_providers.dart';
 import '../domain/job.dart';
 import '../domain/job_status.dart';
 import 'job_providers.dart';
@@ -95,6 +97,8 @@ class JobDetailScreen extends ConsumerWidget {
                     ? () => context.push('/job/${j.id}/confirm')
                     : null,
               ),
+            if (j.status == JobStatus.done && me != null)
+              _RateButton(job: j, myUid: me.uid),
             const SizedBox(height: AppSpacing.l),
             SecondaryButton(
               label: 'Open chat',
@@ -116,7 +120,7 @@ class JobDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _confirmBadge(String label, bool done) {
+  static Widget _confirmBadge(String label, bool done) {
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.m,
@@ -139,6 +143,46 @@ class JobDetailScreen extends ConsumerWidget {
           Text(label, style: AppTypography.bodyM),
         ],
       ),
+    );
+  }
+}
+
+class _RateButton extends ConsumerWidget {
+  const _RateButton({required this.job, required this.myUid});
+  final Job job;
+  final String myUid;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final alreadyRated =
+        ref
+            .watch(hasRatedProvider((jobId: job.id, fromUid: myUid)))
+            .valueOrNull ??
+        true; // default true so button stays hidden while loading
+
+    if (alreadyRated) return const SizedBox.shrink();
+
+    final toUid = myUid == job.mechanicUid ? job.customerUid : job.mechanicUid;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: AppSpacing.l),
+        PrimaryButton(
+          label: 'Rate this job',
+          onPressed: () async {
+            final submitted = await showRatingSheet(
+              context: context,
+              jobId: job.id,
+              fromUid: myUid,
+              toUid: toUid,
+            );
+            if (submitted) {
+              ref.invalidate(hasRatedProvider((jobId: job.id, fromUid: myUid)));
+            }
+          },
+        ),
+      ],
     );
   }
 }
