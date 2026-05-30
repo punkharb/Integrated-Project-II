@@ -1,4 +1,4 @@
-import re
+import re, sys
 
 with open('coverage/lcov.info') as f:
     data = f.read()
@@ -23,8 +23,13 @@ for r in records:
     files += 1
     per_file.append((p, lh, lf))
 
-print(f'lib/features/*/domain/ overall: {total_lh}/{total_lf} = {(total_lh/total_lf*100 if total_lf else 0):.1f}% across {files} files')
+pct = total_lh / total_lf * 100 if total_lf else 0
+print(f'lib/features/*/domain/ overall: {total_lh}/{total_lf} = {pct:.1f}% across {files} files')
 print('---per file---')
 for p, lh, lf in sorted(per_file, key=lambda x: x[1]/x[2] if x[2] else 0):
-    pct = lh / lf * 100 if lf else 0
-    print(f'  {pct:5.1f}%  {lh:3d}/{lf:3d}  {p}')
+    file_pct = lh / lf * 100 if lf else 0
+    print(f'  {file_pct:5.1f}%  {lh:3d}/{lf:3d}  {p}')
+
+if pct < 80:
+    print(f'FAIL: domain coverage {pct:.1f}% < 80%')
+    sys.exit(1)

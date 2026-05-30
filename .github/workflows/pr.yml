@@ -33,17 +33,7 @@ jobs:
         run: flutter test --coverage --exclude-tags golden
 
       - name: Enforce domain layer coverage ≥ 80%
-        run: |
-          sudo apt-get install -y lcov --quiet
-          lcov --extract coverage/lcov.info '*/lib/features/*/domain/*' \
-               -o coverage/domain.info --quiet \
-               --ignore-errors empty,inconsistent
-          PCT=$(lcov --summary coverage/domain.info --ignore-errors empty,inconsistent 2>&1 \
-                | grep -oP '\d+\.\d+(?=%.*lines)')
-          PCT=${PCT:-0}
-          echo "Domain line coverage: ${PCT}%"
-          awk "BEGIN { if (${PCT}+0 < 80) \
-            { print \"FAIL: domain coverage \" ${PCT} \"% < 80%\"; exit 1 } }"
+        run: python3 scripts/domain_coverage.py
 
       - name: Upload golden failures (if any)
         if: failure()
