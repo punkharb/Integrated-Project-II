@@ -78,7 +78,9 @@ class _WebPasswordConfirmDialogState extends State<_WebPasswordConfirmDialog> {
       // Do not log `pwd`. Surface a generic friendly message.
       setState(() {
         _busy = false;
-        _error = e.code == 'wrong-password' || e.code == 'invalid-credential'
+        _error = e.code == 'wrong-password' ||
+                e.code == 'invalid-credential' ||
+                e.code == 'invalid-login-credentials'
             ? 'Wrong password — try again.'
             : 'Could not verify — try again.';
       });
