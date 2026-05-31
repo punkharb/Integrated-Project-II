@@ -28,11 +28,11 @@
 | Auth | Firebase Authentication (Email/Password) + biometric confirmation (`local_auth` + Android Keystore on mobile; real WebAuthn ceremony on web with password fallback — client-side gesture, see § 8) |
 | DB | Cloud Firestore (denormalized NoSQL, composite indexes) |
 | File storage | Supabase Storage (post photos, mechanic portfolio) — architectural override 2026-05-11; Firebase Storage NOT used |
-| Functions | Firebase Cloud Functions (TypeScript) — **scaffolded but NOT deployed** (Spark plan, no Blaze). Folder kept so `functions-lint` CI job stays valid. AI estimator proxy → planned Supabase Edge Function. Eco aggregation → client-side derive (see § 11). |
+| Functions | Firebase Cloud Functions (TypeScript) — **scaffolded but NOT deployed** (Spark plan, no Blaze). Folder kept so `functions-lint` CI job stays valid. Eco aggregation → client-side derive (see § 11). |
 | Observability | Firebase Crashlytics (mobile, `kIsWeb` guard) + structured logging |
 | Flags | Firebase Remote Config |
 | Offline cache | Hive (`app_prefs` box, scoped services per key family) |
-| AI | Gemini API — called **only** from a server-side proxy (planned: Supabase Edge Function `estimate-repair-cost`), never from Dart code. Currently **stubbed** (`StubEstimatorClient`) client-side. |
+| AI | Gemini API — called **only** from Supabase Edge Function `estimate-repair-cost` (deployed PR #47, Gemini 2.5 Flash, SSRF-guarded, JWT-verified). `estimatorClientProvider` → `SupabaseEstimatorClient`. Key in Supabase env, never in Dart. |
 | Test | `flutter_test` (unit + widget) · `integration_test` (Android + Web) · `mocktail` |
 | CI | GitHub Actions (analyze + test on PR, build on main) |
 
@@ -70,7 +70,7 @@ lib/
       presentation/      chat_detail_screen, chat_list_screen
     profile/             customer + mechanic profile (portfolio, badges)
       data/              firestore_profile_datasource, profile_repository_impl
-      domain/            profile.dart, profile_repository.dart
+      domain/            profile.dart, portfolio_item.dart, profile_repository.dart
       presentation/      profile_screen, edit_profile_screen, badges_screen
     ratings/
       data/              firestore_ratings_datasource, ratings_repository_impl
@@ -81,8 +81,8 @@ lib/
       domain/            eco_impact.dart (tag table), eco_summary.dart, eco_repository.dart
       presentation/      eco_controller (thin alias), eco_providers, eco_summary_card,
                          leaderboard_screen
-    ai_estimator/        feature-flagged, currently stubbed
-      data/              estimator_client.dart (StubEstimatorClient + EdgeFunctionClient scaffold)
+    ai_estimator/        feature-flagged, deployed (PR #47)
+      data/              estimator_client.dart (SupabaseEstimatorClient → Edge Function; StubEstimatorClient kept for test injection)
       domain/            estimate.dart
       presentation/      estimate_button (entry point from new_post_flow)
     reports/
@@ -120,8 +120,7 @@ users/{uid}/mechanicProfile/profile          (only if role=='mechanic')
   - jobsCompleted: int
 
 users/{uid}/portfolio/{portfolioId}
-  - imageUrl: string
-  - caption: string
+  - photoUrl: string
   - createdAt: serverTimestamp
 
 posts/{postId}
@@ -179,7 +178,7 @@ reports/{reportId}                        // user-submitted reports
   - createdAt: serverTimestamp
 ```
 
-**Composite indexes required:**
+**Composite indexes — 15 deployed** (see `firestore.indexes.json` for the full list). Minimum required set:
 - `posts` (status ASC, category ASC, createdAt DESC) — feed filter
 - `posts` (category ASC, status ASC, createdAt DESC) — feed by category
 - `jobs` (mechanicUid ASC, status ASC, createdAt DESC) — "my jobs"
@@ -322,7 +321,7 @@ New keys require a new service in `lib/core/local/`. Nothing else writes to `app
 
 ---
 
-## 10. AI cost estimator (feature-flagged, currently stubbed)
+## 10. AI cost estimator (feature-flagged, deployed)
 
 **Flow (target):**
 1. Customer in `NewPostFlow` taps the AI estimate button (`estimate_button.dart`)
@@ -331,7 +330,7 @@ New keys require a new service in `lib/core/local/`. Nothing else writes to `app
 4. Edge Function calls Gemini API → returns `{ min, max, confidence }`
 5. Customer accepts or overrides the suggested price range
 
-**Current state:** `StubEstimatorClient` (in `estimator_client.dart`) returns randomised mock values after an 800 ms fake delay. Edge Function code lives at `supabase/functions/estimate-repair-cost/index.ts` (production-ready: Gemini 2.5 Flash, SSRF-guarded, JWT-verified) but is not yet deployed to Supabase. To deploy: `supabase secrets set GEMINI_API_KEY=... && supabase functions deploy estimate-repair-cost`. Unit tests for both `StubEstimatorClient` and `SupabaseEstimatorClient` are at `test/features/ai_estimator/`.
+**Current state:** `estimatorClientProvider` returns `SupabaseEstimatorClient` (deployed PR #47). Edge Function `supabase/functions/estimate-repair-cost/index.ts` is live (Gemini 2.5 Flash, SSRF-guarded, JWT-verified). `StubEstimatorClient` is kept in `estimator_client.dart` for test injection only — not used at runtime. Unit tests at `test/features/ai_estimator/`.
 
 **Gated by flag `ai_cost_estimator_enabled` (default true, 1h TTL).**
 **Rollback:** flip flag off in Remote Config console → button disappears within ≤1h, no redeploy.

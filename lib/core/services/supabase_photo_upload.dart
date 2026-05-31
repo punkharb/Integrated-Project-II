@@ -71,6 +71,32 @@ class SupabasePhotoUpload {
     return _client.storage.from(_bucket).getPublicUrl(path);
   }
 
+  Future<String> uploadPortfolioPhoto({
+    required String uid,
+    required String filename,
+    required Uint8List bytes,
+    String contentType = 'image/jpeg',
+  }) async {
+    _guardSize(bytes);
+    final path = 'portfolio/$uid/$filename';
+    await _client.storage
+        .from(_bucket)
+        .uploadBinary(
+          path,
+          bytes,
+          fileOptions: FileOptions(contentType: contentType, upsert: false),
+        );
+    return _client.storage.from(_bucket).getPublicUrl(path);
+  }
+
+  Future<void> deletePortfolioPhoto({
+    required String uid,
+    required String filename,
+  }) async {
+    final path = 'portfolio/$uid/$filename';
+    await _client.storage.from(_bucket).remove([path]);
+  }
+
   Future<String> uploadTmp({
     required String uid,
     required String filename,

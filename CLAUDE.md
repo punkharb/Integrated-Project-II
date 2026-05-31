@@ -62,7 +62,7 @@ firebase deploy --only firestore:rules,firestore:indexes    # security rules + i
 1. Customer publishing a post (`/post/new` submit gate)
 2. Mechanic accepting a job (`matched → in_progress` transition)
 
-No profile-level biometric toggle. `BiometricAuthService` is the single entry; mobile uses `local_auth` + Android Keystore. Web fallback = password re-prompt (WebAuthn deferred; `local_auth_web` is not on pub.dev). Always `kIsWeb`-branch in service code.
+No profile-level biometric toggle. `BiometricAuthService` is the single entry; mobile uses `local_auth` + Android Keystore. Web runs a real WebAuthn ceremony (`web_confirm_gate.dart` + `WebAuthnService` via `dart:js_interop` + `package:web`); falls back to password re-auth when WebAuthn is unsupported or cancelled. Always `kIsWeb`-branch in service code.
 
 **Offline-first (Hive).** Box `app_prefs` opened in `main.dart`. **Dedicated services own key families, nothing else writes:**
 - `FeedCacheService` → `feed_v1_{filterHash}` (last fetched feed, cap 50, 1h TTL)

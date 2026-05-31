@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -17,6 +18,7 @@ import '../../ratings/domain/rating.dart';
 import '../../ratings/presentation/ratings_providers.dart';
 import '../domain/badges.dart';
 import '../domain/profile.dart';
+import '../../auth/domain/user_role.dart';
 import 'profile_providers.dart';
 
 const _kHeroBg = Color(0xFF1A3A2A);
@@ -139,6 +141,13 @@ class _ProfileContent extends StatelessWidget {
         child: _BadgesSection(profile: profile, uid: uid),
       ),
       const SizedBox(height: 32),
+      if (profile.role == UserRole.mechanic) ...[
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: _PortfolioGrid(uid: uid),
+        ),
+        const SizedBox(height: 32),
+      ],
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
         child: _ReviewsSection(uid: uid),
@@ -744,6 +753,51 @@ class _ReviewCard extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _PortfolioGrid extends ConsumerWidget {
+  const _PortfolioGrid({required this.uid});
+  final String uid;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = ref.watch(portfolioProvider(uid)).asData?.value ?? [];
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'PORTFOLIO',
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 16,
+            height: 24 / 16,
+            letterSpacing: 0.8,
+            color: ChatColors.label,
+          ),
+        ),
+        const SizedBox(height: 16),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: items.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+          ),
+          itemBuilder: (_, i) => ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: CachedNetworkImage(
+              imageUrl: items[i].photoUrl,
+              fit: BoxFit.cover,
+              placeholder: (_, _) => Container(color: AppColors.surfaceAlt),
+              errorWidget: (_, _, _) => Container(color: AppColors.surfaceAlt),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

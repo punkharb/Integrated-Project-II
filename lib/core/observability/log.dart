@@ -17,9 +17,11 @@ class Log {
   static void warn(String message, {Map<String, Object?>? context}) {
     _emit(LogLevel.warn, message, context);
     if (!kIsWeb) {
-      FirebaseCrashlytics.instance.log(
-        _format(LogLevel.warn, message, context),
-      );
+      try {
+        FirebaseCrashlytics.instance.log(
+          _format(LogLevel.warn, message, context),
+        );
+      } catch (_) {}
     }
   }
 
