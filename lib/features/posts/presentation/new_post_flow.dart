@@ -489,20 +489,21 @@ class _DetailsStepState extends ConsumerState<_DetailsStep> {
             ],
           ),
           const SizedBox(height: 32),
-          const SectionLabel('Category'),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 10,
-            runSpacing: 12,
-            children: _categoryOptions
-                .map(
-                  (c) => _CategoryChip(
-                    label: c.label,
-                    selected: s.tagId == c.id,
-                    onTap: () => ctrl.setTagId(c.id),
-                  ),
-                )
+          DropdownButtonFormField<String>(
+            initialValue: s.tagId.isEmpty ? null : s.tagId,
+            hint: const Text('Select a category'),
+            decoration: const InputDecoration(
+              labelText: 'Category',
+              border: OutlineInputBorder(),
+            ),
+            items: _categoryOptions
+                .map((c) => DropdownMenuItem(value: c.id, child: Text(c.label)))
                 .toList(),
+            onChanged: (v) {
+              if (v != null) ctrl.setTagId(v);
+            },
+            validator: (v) =>
+                (v == null || v.isEmpty) ? 'Please select a category' : null,
           ),
           const SizedBox(height: 32),
           const SectionLabel('Title'),
@@ -580,46 +581,6 @@ class _TagButton extends StatelessWidget {
   }
 }
 
-class _CategoryChip extends StatelessWidget {
-  const _CategoryChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.primary : AppColors.surface,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(
-          color: selected ? AppColors.primary : const Color(0xFFE5E7EB),
-        ),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: onTap,
-        child: Container(
-          height: 40,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: GoogleFonts.inter(
-              fontSize: 14,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
-              color: selected ? AppColors.primaryOn : AppColors.textPrimary,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _BigInput extends StatelessWidget {
   const _BigInput({
