@@ -331,7 +331,7 @@ New keys require a new service in `lib/core/local/`. Nothing else writes to `app
 4. Edge Function calls Gemini API → returns `{ min, max, confidence }`
 5. Customer accepts or overrides the suggested price range
 
-**Current state:** `StubEstimatorClient` (in `estimator_client.dart`) returns randomised mock values after an 800 ms fake delay. Edge Function not yet built.
+**Current state:** `StubEstimatorClient` (in `estimator_client.dart`) returns randomised mock values after an 800 ms fake delay. Edge Function code lives at `supabase/functions/estimate-repair-cost/index.ts` (production-ready: Gemini 2.5 Flash, SSRF-guarded, JWT-verified) but is not yet deployed to Supabase. To deploy: `supabase secrets set GEMINI_API_KEY=... && supabase functions deploy estimate-repair-cost`. Unit tests for both `StubEstimatorClient` and `SupabaseEstimatorClient` are at `test/features/ai_estimator/`.
 
 **Gated by flag `ai_cost_estimator_enabled` (default true, 1h TTL).**
 **Rollback:** flip flag off in Remote Config console → button disappears within ≤1h, no redeploy.
@@ -414,7 +414,7 @@ This repo uses **5 scoped subagents** under `.claude/agents/`. Dispatch in paral
 - `FIREBASE_TOKEN` (for hosting deploy)
 - `FIREBASE_SERVICE_ACCOUNT` (for CI deploys)
 
-> `GEMINI_API_KEY` is **not** a GitHub secret. It lives in Supabase Edge Function env (`supabase secrets set GEMINI_API_KEY=...`) and is set only when the `estimate-repair-cost` Edge Function is built. Never committed to the repo.
+> `GEMINI_API_KEY` is **not** a GitHub secret. It lives in Supabase Edge Function env (`supabase secrets set GEMINI_API_KEY=...`) and is set when the `estimate-repair-cost` Edge Function is deployed. Never committed to the repo.
 
 ---
 

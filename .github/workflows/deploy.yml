@@ -8,7 +8,7 @@ on:
         required: true
         default: 'all'
         type: choice
-        options: [all, hosting, rules]
+        options: [all, hosting, rules, edge-function]
 
 env:
   FIREBASE_PROJECT_ID: integrated-project-ii-group-iv
@@ -31,6 +31,19 @@ jobs:
         env:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
         run: firebase deploy --only hosting --project ${{ env.FIREBASE_PROJECT_ID }} --non-interactive
+
+  deploy-edge-function:
+    if: ${{ inputs.target == 'all' || inputs.target == 'edge-function' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Deploy estimate-repair-cost
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase functions deploy estimate-repair-cost --project-ref ocyoevgeawjelaxlqhmm
 
   deploy-rules:
     if: ${{ inputs.target == 'all' || inputs.target == 'rules' }}

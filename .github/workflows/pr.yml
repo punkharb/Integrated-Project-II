@@ -152,6 +152,16 @@ jobs:
         run: npm audit --audit-level=high
         working-directory: functions
 
+  edge-fn-typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Edge Function
+        run: deno check supabase/functions/estimate-repair-cost/index.ts
+
   secrets-scan:
     name: gitleaks
     runs-on: ubuntu-latest
