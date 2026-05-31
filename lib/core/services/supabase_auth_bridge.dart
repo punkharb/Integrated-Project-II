@@ -44,9 +44,9 @@ class SupabaseAuthBridge {
   /// Starts listening to Firebase ID-token changes and syncing to Supabase.
   /// Call once in main() after both Firebase and Supabase are initialized.
   void startSync() {
-    _sub ??= fb.FirebaseAuth.instance
-        .idTokenChanges()
-        .listen((fb.User? user) async {
+    _sub ??= fb.FirebaseAuth.instance.idTokenChanges().listen((
+      fb.User? user,
+    ) async {
       await handleUserChange(user);
     });
   }

@@ -61,37 +61,39 @@ void main() {
       expect(job['status'], 'matched');
     });
 
-    test('throws StateError when post is already matched (concurrent accept)',
-        () async {
-      final postId = await _seedOpenPost(db);
+    test(
+      'throws StateError when post is already matched (concurrent accept)',
+      () async {
+        final postId = await _seedOpenPost(db);
 
-      // First mechanic accepts successfully.
-      await ds.acceptAndCreateJob(
-        postId: postId,
-        mechanicUid: 'mech-1',
-        customerUid: 'customer-1',
-        title: 'Fix my phone',
-        agreedPrice: 150,
-      );
-
-      // Second mechanic's attempt: post is now 'matched', must be rejected.
-      expect(
-        () => ds.acceptAndCreateJob(
+        // First mechanic accepts successfully.
+        await ds.acceptAndCreateJob(
           postId: postId,
-          mechanicUid: 'mech-2',
+          mechanicUid: 'mech-1',
           customerUid: 'customer-1',
           title: 'Fix my phone',
-          agreedPrice: 120,
-        ),
-        throwsA(
-          isA<StateError>().having(
-            (e) => e.message,
-            'message',
-            contains('no longer open'),
+          agreedPrice: 150,
+        );
+
+        // Second mechanic's attempt: post is now 'matched', must be rejected.
+        expect(
+          () => ds.acceptAndCreateJob(
+            postId: postId,
+            mechanicUid: 'mech-2',
+            customerUid: 'customer-1',
+            title: 'Fix my phone',
+            agreedPrice: 120,
           ),
-        ),
-      );
-    });
+          throwsA(
+            isA<StateError>().having(
+              (e) => e.message,
+              'message',
+              contains('no longer open'),
+            ),
+          ),
+        );
+      },
+    );
 
     test('only one job doc is created even when called twice', () async {
       final postId = await _seedOpenPost(db);
@@ -119,8 +121,11 @@ void main() {
           .collection('jobs')
           .where('postId', isEqualTo: postId)
           .get();
-      expect(jobsSnap.docs, hasLength(1),
-          reason: 'only the first mechanic should have a job doc');
+      expect(
+        jobsSnap.docs,
+        hasLength(1),
+        reason: 'only the first mechanic should have a job doc',
+      );
       expect(jobsSnap.docs.first.data()['mechanicUid'], 'mech-1');
     });
   });

@@ -30,7 +30,6 @@ const _kHighlightText = Color(0xFF244535);
 const _kListTextHeading = Color(0xFF032416);
 const _kCO2Color = Color(0xFF984627);
 
-
 class LeaderboardScreen extends ConsumerWidget {
   const LeaderboardScreen({super.key});
 

@@ -46,7 +46,7 @@ supabase functions deploy estimate-repair-cost --project-ref ocyoevgeawjelaxlqhm
 **Single backend, distinct services:**
 - **Firebase Auth** = Email/Password + biometric session resumption (Android Keystore / WebAuthn).
 - **Firestore** = `users`, `posts`, `jobs`, `chats`, `ratings`, `reports` (dates as `serverTimestamp`).
-- **Supabase Storage** = post photos + mechanic portfolio. Single public bucket `photo` with path prefixes (`photo/posts/{postId}/{idx}.jpg`, `photo/portfolio/{uid}/{id}.jpg`, `photo/tmp/{uid}/{file}.jpg`). Uploads gated by RLS on path prefix + Firebase UID claim (TBD with feature work). **Firebase Storage is NOT used.**
+- **Supabase Storage** = post photos + mechanic portfolio. Single public bucket `photo` with path prefixes (`photo/posts/{postId}/{idx}.jpg`, `photo/portfolio/{uid}/{id}.jpg`, `photo/tmp/{uid}/{file}.jpg`). Uploads gated by RLS on path prefix + Firebase UID claim (enforced — `SupabaseAuthBridge` exchanges Firebase ID tokens for Supabase JWTs). **Firebase Storage is NOT used.**
 - **Cloud Functions (TS)** = scaffolded but **not deployed** (Spark plan, no Blaze). Original plan was AI estimator proxy + eco aggregation triggers — replaced (see below). Folder kept so `functions-lint` CI job stays meaningful; safe to delete if scope shrinks further. No client-side AI keys regardless of backend.
 - **Supabase Edge Function** `estimate-repair-cost` (deployed PR #47) = serverless proxy for Gemini in the AI estimator flow. Runs in Supabase free tier (500K invocations/mo), keeps Gemini API key in Supabase env, no Blaze needed. Backend can be swapped (Cloud Functions, Workers) — the no-direct-Gemini-from-Dart rule does not change.
 - **Crashlytics** = mobile only, `kIsWeb` guard in `main.dart`.
@@ -123,7 +123,7 @@ Companion commands (in `.claude/commands/`): `/flutter-review`, `/flutter-build`
 - No CSP / COEP / COOP headers on the web build.
 - Hive `app_prefs` cache is unencrypted.
 - Admin moderation of `reports` is via Firestore console, not in-app UI.
-- Supabase `photo` bucket is **public-read**, **public-write** until RLS policies wired. Anyone with anon key can upload until policies enforce Firebase UID-claim check.
+- Supabase `photo` bucket is **public-read**, **write gated by RLS** (path-prefix + Firebase UID-claim via `SupabaseAuthBridge`) — deployed `ab5b320`.
 - Cloud Functions not deployed (Spark plan). `estimateRepairCost` replaced by Supabase Edge Function `estimate-repair-cost` (deployed PR #47; `estimatorClientProvider` → `SupabaseEstimatorClient`). `onJobComplete` eco aggregation replaced by client-side derive-on-read in `EcoController` — no counters persisted on `users`. Both replacements explicitly chosen to avoid Blaze; reversible later.
 
 ---

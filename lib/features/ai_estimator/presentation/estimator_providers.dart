@@ -8,6 +8,5 @@ part 'estimator_providers.g.dart';
 @Riverpod(keepAlive: true)
 EstimatorClient estimatorClient(EstimatorClientRef ref) =>
     SupabaseEstimatorClient(
-      uidProvider: () =>
-          ref.read(authStateProvider).asData?.value?.uid ?? '',
+      uidProvider: () => ref.read(authStateProvider).asData?.value?.uid ?? '',
     );

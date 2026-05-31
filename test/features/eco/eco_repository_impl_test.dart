@@ -29,8 +29,9 @@ void main() {
         co2SavedKg: 12.5,
         itemsWeightKg: 4.0,
       );
-      when(() => ds.watchEcoForUid('uid1'))
-          .thenAnswer((_) => Stream.value(summary));
+      when(
+        () => ds.watchEcoForUid('uid1'),
+      ).thenAnswer((_) => Stream.value(summary));
 
       final stream = repo.watchEcoForUid('uid1');
 
@@ -48,8 +49,9 @@ void main() {
           co2SavedKg: 50,
         ),
       ];
-      when(() => ds.watchLeaderboard())
-          .thenAnswer((_) => Stream.value(entries));
+      when(
+        () => ds.watchLeaderboard(),
+      ).thenAnswer((_) => Stream.value(entries));
 
       final stream = repo.watchLeaderboard();
 
@@ -57,8 +59,9 @@ void main() {
     });
 
     test('empty list is passed through', () {
-      when(() => ds.watchLeaderboard())
-          .thenAnswer((_) => Stream.value(const []));
+      when(
+        () => ds.watchLeaderboard(),
+      ).thenAnswer((_) => Stream.value(const []));
 
       expect(repo.watchLeaderboard(), emits(isEmpty));
     });

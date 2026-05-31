@@ -50,5 +50,5 @@ final blockedUsersProvider = StateProvider<Set<String>>((_) => <String>{});
 /// Per-chat search query. Empty string means the search bar is closed /
 /// inactive — the chat list shows everything. `autoDispose.family` so each
 /// chat screen gets its own scoped state that's cleaned up on pop.
-final chatSearchQueryProvider =
-    StateProvider.autoDispose.family<String, String>((ref, id) => '');
+final chatSearchQueryProvider = StateProvider.autoDispose
+    .family<String, String>((ref, id) => '');

@@ -23,7 +23,7 @@
 | Layer | Choice |
 |---|---|
 | UI | Flutter (Android + Web) |
-| State | Riverpod 2.x (`riverpod_generator` for typed providers) |
+| State | Riverpod 2.x (`riverpod_generator` for typed providers — codegen used across all 9 features) |
 | Nav | GoRouter with `routerProvider` watching `authStateProvider` |
 | Auth | Firebase Authentication (Email/Password) + biometric confirmation (`local_auth` + Android Keystore on mobile; real WebAuthn ceremony on web with password fallback — client-side gesture, see § 8) |
 | DB | Cloud Firestore (denormalized NoSQL, composite indexes) |
@@ -45,7 +45,8 @@ lib/
   core/
     config/              feature_flags.dart, env.dart, supabase_config.dart
     local/               FeedCacheService, DraftPostService, RecentChatsService
-    services/            BiometricAuthService, PinService, SupabasePhotoUpload, WebAuthnService
+    services/            BiometricAuthService, PinService, SupabasePhotoUpload, WebAuthnService,
+                         SupabaseAuthBridge (exchanges Firebase ID tokens for Supabase JWTs → Storage RLS)
     theme/               AppColors, AppTypography, OnboardingTheme
     router/              app_router.dart, app_routes.dart
   features/
@@ -84,9 +85,9 @@ lib/
     ai_estimator/        feature-flagged, deployed (PR #47)
       data/              estimator_client.dart (SupabaseEstimatorClient → Edge Function; StubEstimatorClient kept for test injection)
       domain/            estimate.dart
-      presentation/      estimate_button (entry point from new_post_flow)
+      presentation/      estimate_button (entry point from new_post_flow), estimator_providers
     reports/
-      presentation/      report_sheets (full flow in a bottom-sheet stack)
+      presentation/      report_sheets (full flow in a bottom-sheet stack), report_providers
 ```
 
 **Layer rules:**
@@ -350,7 +351,7 @@ New keys require a new service in `lib/core/local/`. Nothing else writes to `app
 It deduplicates by doc ID and computes `EcoSummary` (itemsSavedCount, co2SavedKg, itemsWeightKg) using `ecoCo2For(tagId)` from the domain tag table (`eco_impact.dart`). Exposed via `ecoForUidProvider` (a `StreamProvider.autoDispose.family<EcoSummary, String>`).
 
 - **Eco badges:** thresholds on `itemsSavedCount` (5, 10, 25, 50) computed in `BadgesScreen`.
-- **Leaderboard:** Firestore query over `users` ordered by `jobsCompleted desc limit 20` (field still written manually or via future function).
+- **Leaderboard:** `leaderboardProvider` streams top-20 from Firestore `users` collection ordered by `jobsCompleted desc`, limit 20.
 - **Reversibility:** if read volume becomes a problem, a Cloud Function (Blaze) or scheduled Supabase Edge Function can write denormalized counters to `users` doc and the repository swaps to reading those — client UI unchanged.
 
 ---

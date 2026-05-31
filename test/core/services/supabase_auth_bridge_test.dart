@@ -20,9 +20,7 @@ void main() {
 
     test('successful exchange caches the returned token', () async {
       final user = MockUser(uid: 'u1', email: 'u@test.com');
-      final bridge = SupabaseAuthBridge.forTesting(
-        (_) async => 'supabase-jwt',
-      );
+      final bridge = SupabaseAuthBridge.forTesting((_) async => 'supabase-jwt');
 
       await bridge.handleUserChange(user);
 
