@@ -46,6 +46,7 @@ service cloud.firestore {
       allow update: if isAuthed()
         && request.resource.data.ownerUid == resource.data.ownerUid          // ownerUid immutable
         && request.resource.data.createdAt == resource.data.createdAt        // createdAt immutable
+        && isServerTimestamp(request.resource.data.updatedAt)                // updatedAt must be server time
         && (
              resource.data.ownerUid == request.auth.uid                      // owner: full edit
           || (resource.data.matchedMechanicUid == request.auth.uid           // matched mechanic: status only
