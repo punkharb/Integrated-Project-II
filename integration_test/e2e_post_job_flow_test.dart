@@ -208,7 +208,11 @@ void main() {
         .where('postId', isEqualTo: post.id)
         .limit(1)
         .get();
-    expect(jobSnap.docs, isNotEmpty, reason: 'job should have been created atomically');
+    expect(
+      jobSnap.docs,
+      isNotEmpty,
+      reason: 'job should have been created atomically',
+    );
     final jobId = jobSnap.docs.first.id;
     final jobData = jobSnap.docs.first.data();
     expect(jobData['status'], 'matched');
