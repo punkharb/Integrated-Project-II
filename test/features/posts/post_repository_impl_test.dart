@@ -178,16 +178,44 @@ void main() {
     });
   });
 
-  group('acceptByMechanic', () {
+  group('acceptAndCreateJob', () {
     test('right on success', () async {
-      when(() => ds.acceptByMechanic('p1', 'mech')).thenAnswer((_) async {});
-      final res = await repo.acceptByMechanic('p1', 'mech');
+      when(
+        () => ds.acceptAndCreateJob(
+          postId: any(named: 'postId'),
+          mechanicUid: any(named: 'mechanicUid'),
+          customerUid: any(named: 'customerUid'),
+          title: any(named: 'title'),
+          agreedPrice: any(named: 'agreedPrice'),
+        ),
+      ).thenAnswer((_) async {});
+      final res = await repo.acceptAndCreateJob(
+        postId: 'p1',
+        mechanicUid: 'mech',
+        customerUid: 'cust',
+        title: 'Fix phone',
+        agreedPrice: 100,
+      );
       expect(res.isRight(), true);
     });
 
     test('left on failure', () async {
-      when(() => ds.acceptByMechanic(any(), any())).thenThrow(Exception('x'));
-      final res = await repo.acceptByMechanic('p1', 'mech');
+      when(
+        () => ds.acceptAndCreateJob(
+          postId: any(named: 'postId'),
+          mechanicUid: any(named: 'mechanicUid'),
+          customerUid: any(named: 'customerUid'),
+          title: any(named: 'title'),
+          agreedPrice: any(named: 'agreedPrice'),
+        ),
+      ).thenThrow(Exception('x'));
+      final res = await repo.acceptAndCreateJob(
+        postId: 'p1',
+        mechanicUid: 'mech',
+        customerUid: 'cust',
+        title: 'Fix phone',
+        agreedPrice: 100,
+      );
       expect(res.isLeft(), true);
     });
   });

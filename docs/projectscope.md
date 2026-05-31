@@ -405,13 +405,23 @@ This repo uses **5 scoped subagents** under `.claude/agents/`. Dispatch in paral
 ## 14. CI/CD touch-points
 
 `.github/workflows/`:
-- `pr.yml` — on PR: `flutter pub get` → `dart format --set-exit-if-changed` → `flutter analyze` → `flutter test --coverage` → upload coverage → `functions-lint` (TS build, no deploy)
-- `build.yml` — on push to main: build APK + Web bundle, upload artifacts
-- `deploy.yml` — manual trigger: `hosting` / `rules` / `all` targets
+- `pr.yml` — on PR, 6 parallel jobs:
+  - `analyze-and-test` — `flutter pub get` → `dart format --set-exit-if-changed` → `flutter analyze` → `flutter test --coverage --exclude-tags golden` → domain coverage ≥80% check → upload coverage artifact
+  - `web-smoke` — start chromedriver → `flutter drive` (headless Chrome) running `feature_smoke_test` + `app_smoke_test`
+  - `functions-lint` — TS build of `functions/` (no deploy, scaffold only)
+  - `edge-fn-typecheck` — Deno type-check of `supabase/functions/estimate-repair-cost/`
+  - `deps-audit` — `pub outdated` (warn-only) + `npm audit --audit-level=high` (fail on high+)
+  - `secrets-scan` — `gitleaks/gitleaks-action@v2`
+- `build.yml` — on push to main: `build-apk` + `build-web` jobs, upload artifacts
+- `deploy.yml` — manual trigger: `hosting` / `rules` / `edge-function` / `all` targets
+  - `deploy-hosting` — `flutter build web --release` + `firebase deploy --only hosting`
+  - `deploy-rules` — `firebase deploy --only firestore:rules,firestore:indexes`
+  - `deploy-edge-function` — `supabase functions deploy estimate-repair-cost` (uses `SUPABASE_ACCESS_TOKEN`)
 
 **Secrets in GitHub:**
-- `FIREBASE_TOKEN` (for hosting deploy)
-- `FIREBASE_SERVICE_ACCOUNT` (for CI deploys)
+- `FIREBASE_TOKEN` — hosting + rules deploy (`firebase deploy`)
+- `FIREBASE_SERVICE_ACCOUNT` — legacy, kept for fallback
+- `SUPABASE_ACCESS_TOKEN` — edge function deploy (`supabase functions deploy`)
 
 > `GEMINI_API_KEY` is **not** a GitHub secret. It lives in Supabase Edge Function env (`supabase secrets set GEMINI_API_KEY=...`) and is set when the `estimate-repair-cost` Edge Function is deployed. Never committed to the repo.
 

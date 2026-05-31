@@ -18,7 +18,6 @@ import '../../chat/data/chat_firestore_datasource.dart';
 import '../../chat/presentation/chat_providers.dart';
 import '../../eco/domain/eco_impact.dart';
 import '../../eco/presentation/eco_controller.dart';
-import '../../jobs/presentation/job_providers.dart';
 import '../../jobs/presentation/quote_dialog.dart';
 import '../../profile/presentation/profile_providers.dart';
 import '../../ratings/presentation/ratings_providers.dart';
@@ -111,39 +110,23 @@ class RepairDetailsScreen extends ConsumerWidget {
       if (!context.mounted) return;
     }
 
-    // Always claim THIS post + create THIS job, unless we already own it.
+    // Atomically claim this post + create the job in one transaction.
     if (!postAlreadyMine) {
       final acceptRes = await ref
           .read(postRepositoryProvider)
-          .acceptByMechanic(p.id, uid);
-      if (!context.mounted) return;
-      final acceptErr = acceptRes.fold<String?>((f) => f.message, (_) => null);
-      if (acceptErr != null) {
-        // ignore: avoid_print
-        print('repair_details: acceptByMechanic failure: $acceptErr');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not request repair: $acceptErr')),
-        );
-        return;
-      }
-
-      final jobRes = await ref
-          .read(jobRepositoryProvider)
-          .createFromMatch(
+          .acceptAndCreateJob(
             postId: p.id,
-            customerUid: p.ownerUid,
             mechanicUid: uid,
+            customerUid: p.ownerUid,
             title: p.title,
             agreedPrice: agreedPrice,
           );
       if (!context.mounted) return;
-      final jobErr = jobRes.fold<String?>((f) => f.message, (_) => null);
-      if (jobErr != null) {
-        // ignore: avoid_print
-        print('repair_details: createFromMatch failure: $jobErr');
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(jobErr)));
+      final acceptErr = acceptRes.fold<String?>((f) => f.message, (_) => null);
+      if (acceptErr != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not request repair: $acceptErr')),
+        );
         return;
       }
     }
