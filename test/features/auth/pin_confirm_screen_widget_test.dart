@@ -44,6 +44,18 @@ class _OkAuthRepo implements AuthRepository {
 
   @override
   Future<void> addWebAuthnCredential(String uid, String credentialId) async {}
+
+  @override
+  Future<Either<Failure, String>> createAuthUser(
+    String email,
+    String password,
+  ) async => const Right('u1');
+
+  @override
+  Future<Either<Failure, AppUser>> writeUserProfile(
+    String uid,
+    SignupRequest req,
+  ) async => Right(AppUser(uid: uid, email: req.email, role: req.role));
 }
 
 class _FailAuthRepo extends _OkAuthRepo {
@@ -53,6 +65,12 @@ class _FailAuthRepo extends _OkAuthRepo {
   @override
   Future<Either<Failure, AppUser>> signUpWithProfile(SignupRequest req) async =>
       Left(Failure(_message));
+
+  @override
+  Future<Either<Failure, AppUser>> writeUserProfile(
+    String uid,
+    SignupRequest req,
+  ) async => Left(Failure(_message));
 }
 
 // PinService is injectable — override setPin so no secure-storage plugin needed.

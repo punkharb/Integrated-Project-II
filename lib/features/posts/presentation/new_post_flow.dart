@@ -581,7 +581,6 @@ class _TagButton extends StatelessWidget {
   }
 }
 
-
 class _BigInput extends StatelessWidget {
   const _BigInput({
     required this.controller,

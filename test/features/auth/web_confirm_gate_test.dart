@@ -94,6 +94,18 @@ class _FakeAuthRepo implements AuthRepository {
     required String currentPassword,
     required String newPassword,
   }) async => const Right(unit);
+
+  @override
+  Future<Either<Failure, String>> createAuthUser(
+    String email,
+    String password,
+  ) async => const Left(Failure('unused'));
+
+  @override
+  Future<Either<Failure, AppUser>> writeUserProfile(
+    String uid,
+    SignupRequest req,
+  ) async => const Left(Failure('unused'));
 }
 
 const _signedInUser = AppUser(

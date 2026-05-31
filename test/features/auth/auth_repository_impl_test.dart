@@ -151,6 +151,68 @@ void main() {
     });
   });
 
+  group('createAuthUser', () {
+    test('creates Firebase Auth account and returns uid', () async {
+      final auth = MockFirebaseAuth(signedIn: true);
+      final repo = AuthRepositoryImpl(auth: auth, firestore: db);
+      final res = await repo.createAuthUser('new@x.com', 'pass1234');
+      expect(res.isRight(), true);
+      res.fold((_) => fail('expected right'), (uid) {
+        expect(uid, isNotEmpty);
+        expect(auth.currentUser, isNotNull);
+      });
+    });
+  });
+
+  group('writeUserProfile', () {
+    test('writes Firestore doc with specialities for mechanic', () async {
+      final auth = MockFirebaseAuth(
+        signedIn: true,
+        mockUser: MockUser(uid: 'u1', email: 'm@b.com'),
+      );
+      final repo = AuthRepositoryImpl(auth: auth, firestore: db);
+      const req = SignupRequest(
+        email: 'm@b.com',
+        password: 'pass1234',
+        displayName: 'M',
+        avatarId: 'cat',
+        city: 'BKK',
+        bio: 'pro',
+        role: UserRole.mechanic,
+        specialities: ['phone', 'laptop'],
+      );
+      final res = await repo.writeUserProfile('u1', req);
+      expect(res.isRight(), true);
+      final doc = await db.collection('users').doc('u1').get();
+      expect(doc.exists, true);
+      expect(doc.data()!['role'], 'mechanic');
+      expect(doc.data()!['specialities'], ['phone', 'laptop']);
+      expect(doc.data()!['displayName'], 'M');
+    });
+
+    test('omits specialities for customer', () async {
+      final auth = MockFirebaseAuth(
+        signedIn: true,
+        mockUser: MockUser(uid: 'u2', email: 'c@b.com'),
+      );
+      final repo = AuthRepositoryImpl(auth: auth, firestore: db);
+      const req = SignupRequest(
+        email: 'c@b.com',
+        password: 'pass1234',
+        displayName: 'C',
+        avatarId: 'food',
+        city: 'BKK',
+        bio: '',
+        role: UserRole.customer,
+      );
+      final res = await repo.writeUserProfile('u2', req);
+      expect(res.isRight(), true);
+      final doc = await db.collection('users').doc('u2').get();
+      expect(doc.data()!.containsKey('specialities'), false);
+      expect(doc.data()!['role'], 'customer');
+    });
+  });
+
   group('authStateChanges', () {
     test('emits null when not signed in', () async {
       final auth = MockFirebaseAuth();

@@ -53,6 +53,10 @@ dependencies:
   # compiled into the web build via conditional import.
   web: ^1.1.0
 
+  # HTTP client for Firebase Auth REST API calls (email existence check).
+  # Already a transitive dep (1.6.0); promoted to direct so the import is explicit.
+  http: ^1.0.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
