@@ -42,6 +42,17 @@ void main() {
     expect(find.text('Done'), findsOneWidget);
   });
 
+  testWidgets('back arrow navigates to /login', (tester) async {
+    setPhoneSurface(tester);
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await tester.pumpWidget(_wrap(container));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    expect(find.text('login-stub'), findsOneWidget);
+  });
+
   testWidgets('typing valid fields commits to onboarding draft on Done', (
     tester,
   ) async {

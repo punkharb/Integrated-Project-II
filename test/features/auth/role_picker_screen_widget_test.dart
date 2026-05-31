@@ -17,6 +17,10 @@ Widget _wrap(ProviderContainer container) {
     routes: [
       GoRoute(path: '/', builder: (_, _) => const RolePickerScreen()),
       GoRoute(
+        path: '/onboarding/profile',
+        builder: (_, _) => const Scaffold(body: Text('profile-stub')),
+      ),
+      GoRoute(
         path: '/onboarding/pin-set',
         builder: (_, _) => const Scaffold(body: Text('pin-set-stub')),
       ),
@@ -29,6 +33,17 @@ Widget _wrap(ProviderContainer container) {
 }
 
 void main() {
+  testWidgets('back arrow navigates to /onboarding/profile', (tester) async {
+    setPhoneSurface(tester);
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await tester.pumpWidget(_wrap(container));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    expect(find.text('profile-stub'), findsOneWidget);
+  });
+
   testWidgets('renders heading + both role cards', (tester) async {
     setPhoneSurface(tester);
     final container = ProviderContainer();

@@ -94,6 +94,10 @@ Widget _wrap(ProviderContainer container) {
     routes: [
       GoRoute(path: '/', builder: (_, _) => const PinConfirmScreen()),
       GoRoute(
+        path: '/onboarding/pin-set',
+        builder: (_, _) => const Scaffold(body: Text('pin-set-stub')),
+      ),
+      GoRoute(
         path: '/home',
         builder: (_, _) => const Scaffold(body: Text('home-stub')),
       ),
@@ -110,6 +114,17 @@ Widget _wrap(ProviderContainer container) {
 // ---------------------------------------------------------------------------
 
 void main() {
+  testWidgets('back arrow navigates to /onboarding/pin-set', (tester) async {
+    setPhoneSurface(tester);
+    final container = _container();
+    addTearDown(container.dispose);
+    await tester.pumpWidget(_wrap(container));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    expect(find.text('pin-set-stub'), findsOneWidget);
+  });
+
   testWidgets('renders confirm title + subtitle', (tester) async {
     setPhoneSurface(tester);
     final container = _container();
