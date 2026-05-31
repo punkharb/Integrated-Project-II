@@ -134,7 +134,11 @@ class _ProfileContent extends StatelessWidget {
       const SizedBox(height: 26),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: _ImpactCard(uid: uid, isMe: isMe),
+        child: _ImpactCard(
+          uid: uid,
+          isMe: isMe,
+          showHistory: profile.showHistory,
+        ),
       ),
       const SizedBox(height: 32),
       Padding(
@@ -344,9 +348,14 @@ class _HeroButton extends StatelessWidget {
 }
 
 class _ImpactCard extends ConsumerWidget {
-  const _ImpactCard({required this.uid, required this.isMe});
+  const _ImpactCard({
+    required this.uid,
+    required this.isMe,
+    required this.showHistory,
+  });
   final String uid;
   final bool isMe;
+  final bool showHistory;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -418,7 +427,12 @@ class _ImpactCard extends ConsumerWidget {
             const SizedBox(height: 20),
             Container(height: 1, color: _kCardBorder),
             const SizedBox(height: 25),
-            _DealsDoneRow(count: itemsSaved, isMe: isMe),
+            _DealsDoneRow(
+              count: itemsSaved,
+              uid: uid,
+              isMe: isMe,
+              showHistory: showHistory,
+            ),
           ],
         ),
       ),
@@ -427,9 +441,20 @@ class _ImpactCard extends ConsumerWidget {
 }
 
 class _DealsDoneRow extends StatelessWidget {
-  const _DealsDoneRow({required this.count, required this.isMe});
+  const _DealsDoneRow({
+    required this.count,
+    required this.uid,
+    required this.isMe,
+    required this.showHistory,
+  });
   final int count;
+  final String uid;
   final bool isMe;
+  final bool showHistory;
+
+  // My own history is always reachable; another user's only when they allow it
+  // via the "Show my history" privacy toggle.
+  bool get _canViewHistory => isMe || showHistory;
 
   @override
   Widget build(BuildContext context) {
@@ -446,7 +471,7 @@ class _DealsDoneRow extends StatelessWidget {
                 color: _kImpactNumber,
               ),
             ),
-            if (isMe) ...[
+            if (_canViewHistory) ...[
               const SizedBox(width: 6),
               const Icon(Icons.chevron_right, size: 18, color: _kViewAllLink),
             ],
@@ -462,14 +487,15 @@ class _DealsDoneRow extends StatelessWidget {
         ),
       ],
     );
-    // Only my own profile links through to my deal History.
-    if (!isMe) return row;
+    if (!_canViewHistory) return row;
     return Semantics(
       button: true,
       label: 'Deals done, $count. View history',
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
-        onTap: () => context.push(AppRoutes.profileHistory),
+        onTap: () => context.push(
+          isMe ? AppRoutes.profileHistory : '/profile/$uid/history',
+        ),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: row,

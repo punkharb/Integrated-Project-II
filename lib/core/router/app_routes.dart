@@ -28,6 +28,7 @@ class AppRoutes {
   static const String profileOther = '/profile/:uid';
   static const String profileEdit = '/profile/edit';
   static const String profileHistory = '/profile/history';
+  static const String profileHistoryOther = '/profile/:uid/history';
   static const String profileBadges = '/profile/badges';
   static const String profileBadgesOther = '/profile/:uid/badges';
 

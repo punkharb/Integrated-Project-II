@@ -153,6 +153,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const HistoryScreen(),
       ),
       GoRoute(
+        path: AppRoutes.profileHistoryOther,
+        builder: (_, state) =>
+            HistoryScreen(uidOverride: state.pathParameters['uid']),
+      ),
+      GoRoute(
         path: AppRoutes.profileBadges,
         builder: (_, _) => const BadgesScreen(),
       ),

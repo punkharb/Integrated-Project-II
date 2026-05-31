@@ -12,25 +12,67 @@ import '../../auth/presentation/auth_providers.dart';
 import '../../posts/domain/post.dart';
 import '../../posts/domain/post_status.dart';
 import '../../posts/presentation/post_providers.dart';
+import 'profile_providers.dart';
 
-/// Lists the current user's completed deals — posts marked `done` where they
-/// were the owner (customer) or the matched mechanic. Mirrors the
-/// "deals done" count on the profile impact card and is reached from it.
+/// Lists a user's completed deals — posts marked `done` where they were the
+/// owner or the matched party. Mirrors the "deals done" count on the profile
+/// impact card and is reached from it. Pass [uidOverride] to view another
+/// user's history; without it, shows the signed-in user's own.
 class HistoryScreen extends ConsumerWidget {
-  const HistoryScreen({super.key});
+  const HistoryScreen({super.key, this.uidOverride});
+
+  final String? uidOverride;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(authStateProvider).asData?.value;
-    final uid = me?.uid;
+    final uid = uidOverride ?? me?.uid;
     if (uid == null) {
       return const Scaffold(body: Center(child: Text('Sign in')));
     }
+    final isMe = uid == me?.uid;
+    final profile = ref.watch(profileByUidProvider(uid)).asData?.value;
+    final name = (profile?.displayName.trim().isNotEmpty ?? false)
+        ? profile!.displayName
+        : 'This user';
+    final title = isMe ? 'History' : '$name’s history';
+
+    // Honor the owner's "Show my history" privacy toggle for other viewers.
+    // Your own history is always visible to you.
+    if (!isMe && profile != null && !profile.showHistory) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppTopBar(title: title),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.lock_outline,
+                  size: 48,
+                  color: AppColors.textMuted,
+                ),
+                const SizedBox(height: AppSpacing.m),
+                Text(
+                  'This history is private',
+                  style: AppTypography.headingM.copyWith(
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     final deals = ref.watch(completedDealsProvider(uid));
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const AppTopBar(title: 'History'),
+      appBar: AppTopBar(title: title),
       body: deals.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(
@@ -65,7 +107,9 @@ class HistoryScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: AppSpacing.s),
                     Text(
-                      'Deals you finish will show up here.',
+                      isMe
+                          ? 'Deals you finish will show up here.'
+                          : 'Nothing to show here yet.',
                       style: AppTypography.bodyM,
                       textAlign: TextAlign.center,
                     ),
