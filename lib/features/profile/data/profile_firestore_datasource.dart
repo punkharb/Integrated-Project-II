@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../auth/domain/user_role.dart';
+import '../domain/portfolio_item.dart';
 import '../domain/profile.dart';
 
 class ProfileFirestoreDatasource {
@@ -49,5 +50,53 @@ class ProfileFirestoreDatasource {
     if (bio != null) patch['bio'] = bio;
     if (specialities != null) patch['specialities'] = specialities;
     await _db.collection('users').doc(uid).set(patch, SetOptions(merge: true));
+  }
+
+  Stream<List<PortfolioItem>> watchPortfolio(String uid) {
+    return _db
+        .collection('users')
+        .doc(uid)
+        .collection('portfolio')
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map(
+          (s) => s.docs.map((d) {
+            final data = d.data();
+            final ts = data['createdAt'];
+            final createdAt = ts is Timestamp
+                ? ts.toDate()
+                : DateTime.fromMillisecondsSinceEpoch(0);
+            return PortfolioItem(
+              id: d.id,
+              photoUrl: data['photoUrl'] as String? ?? '',
+              createdAt: createdAt,
+            );
+          }).toList(),
+        )
+        .handleError((_) {});
+  }
+
+  Future<String> addPortfolioItem({
+    required String uid,
+    required String photoUrl,
+  }) async {
+    final ref = _db.collection('users').doc(uid).collection('portfolio').doc();
+    await ref.set(<String, dynamic>{
+      'photoUrl': photoUrl,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    return ref.id;
+  }
+
+  Future<void> deletePortfolioItem({
+    required String uid,
+    required String itemId,
+  }) async {
+    await _db
+        .collection('users')
+        .doc(uid)
+        .collection('portfolio')
+        .doc(itemId)
+        .delete();
   }
 }

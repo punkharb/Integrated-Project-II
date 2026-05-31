@@ -1,7 +1,9 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../core/observability/log.dart';
 import '../../../core/theme/app_colors.dart';
@@ -279,6 +281,15 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   );
                 }).toList(),
               ),
+              const SizedBox(height: AppSpacing.xl),
+              Text('Portfolio', style: AppTypography.headingM),
+              const SizedBox(height: AppSpacing.s),
+              Text(
+                'Show customers your best work. Up to 5 photos.',
+                style: AppTypography.bodyS,
+              ),
+              const SizedBox(height: AppSpacing.m),
+              if (me != null) _PortfolioSection(uid: me.uid),
             ],
             const SizedBox(height: AppSpacing.xl),
             Text('Change password', style: AppTypography.headingM),
@@ -502,6 +513,151 @@ class _ChangePinDialogState extends ConsumerState<_ChangePinDialog> {
                   NumericKeypad(onDigit: _onDigit, onBackspace: _onBack),
                 ],
               ),
+      ),
+    );
+  }
+}
+
+const int _kMaxPortfolioItems = 5;
+
+class _PortfolioSection extends ConsumerStatefulWidget {
+  const _PortfolioSection({required this.uid});
+  final String uid;
+
+  @override
+  ConsumerState<_PortfolioSection> createState() => _PortfolioSectionState();
+}
+
+class _PortfolioSectionState extends ConsumerState<_PortfolioSection> {
+  bool _uploading = false;
+
+  Future<void> _pick() async {
+    final picker = ImagePicker();
+    final file = await picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 75,
+      maxWidth: 1600,
+      maxHeight: 1600,
+    );
+    if (file == null) return;
+    final bytes = await file.readAsBytes();
+    setState(() => _uploading = true);
+    try {
+      final res = await ref
+          .read(profileRepositoryProvider)
+          .addPortfolioItem(uid: widget.uid, bytes: bytes);
+      if (!mounted) return;
+      res.fold(
+        (f) => ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(f.message))),
+        (_) {},
+      );
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
+  Future<void> _delete(String itemId) async {
+    final res = await ref
+        .read(profileRepositoryProvider)
+        .deletePortfolioItem(uid: widget.uid, itemId: itemId);
+    if (!mounted) return;
+    res.fold(
+      (f) => ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(f.message))),
+      (_) {},
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = ref.watch(portfolioProvider(widget.uid)).asData?.value ?? [];
+    final canAdd = items.length < _kMaxPortfolioItems;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final item in items)
+          _PortfolioTile(url: item.photoUrl, onDelete: () => _delete(item.id)),
+        if (canAdd)
+          _AddPortfolioTile(onTap: _uploading ? null : _pick, busy: _uploading),
+      ],
+    );
+  }
+}
+
+class _PortfolioTile extends StatelessWidget {
+  const _PortfolioTile({required this.url, required this.onDelete});
+  final String url;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 100,
+      height: 100,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: CachedNetworkImage(
+              imageUrl: url,
+              fit: BoxFit.cover,
+              placeholder: (_, _) => Container(color: AppColors.surfaceAlt),
+              errorWidget: (_, _, _) => Container(color: AppColors.surfaceAlt),
+            ),
+          ),
+          Positioned(
+            top: 4,
+            right: 4,
+            child: GestureDetector(
+              onTap: onDelete,
+              child: Container(
+                width: 24,
+                height: 24,
+                decoration: const BoxDecoration(
+                  color: Colors.black54,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.close, size: 14, color: Colors.white),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AddPortfolioTile extends StatelessWidget {
+  const _AddPortfolioTile({required this.onTap, required this.busy});
+  final VoidCallback? onTap;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 100,
+        height: 100,
+        decoration: BoxDecoration(
+          color: AppColors.surfaceAlt,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Center(
+          child: busy
+              ? const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.add_photo_alternate_outlined, size: 28),
+        ),
       ),
     );
   }

@@ -18,7 +18,7 @@ Flutter + Firebase marketplace fighting excessive waste. Customers post broken o
 - **Mechanic** browses feed, submits a quote, opens chat, accepts the job, confirms completion.
 - **Eco impact** tracked per user: `itemsSavedCount`, `co2SavedKg` — **derived on-read** from the user's own `posts` + `jobs` streams (no Cloud Function, no persisted counters). Plan can change later if scale demands it.
 - **Mutual rating** after job done (one per direction).
-- **AI cost estimator** (feature-flagged): photo → **Supabase Edge Function** `estimate-repair-cost` → Gemini API → `{min, max, confidence}`. Gemini key stays in Supabase env, never in Dart. Currently stubbed client-side; Edge Function code at `supabase/functions/estimate-repair-cost/` is production-ready but not yet deployed. Plan can change (Cloudflare Workers / Vercel / Cloud Functions all viable swaps).
+- **AI cost estimator** (feature-flagged): photo → **Supabase Edge Function** `estimate-repair-cost` → Gemini API → `{min, max, confidence}`. Gemini key stays in Supabase env, never in Dart. Deployed (PR #47): `estimatorClientProvider` returns `SupabaseEstimatorClient`; Edge Function live. Rollback: flip `ai_cost_estimator_enabled` off in Remote Config.
 
 Two roles, locked at signup: `customer`, `mechanic`. Cash on completion — no payment SDK.
 
@@ -34,7 +34,7 @@ Two roles, locked at signup: `customer`, `mechanic`. Cash on completion — no p
 | Auth | Firebase Authentication (Email/Password) + biometric gates (`local_auth`) |
 | DB | Cloud Firestore |
 | File storage | **Supabase Storage** (single public bucket `photo`) |
-| Serverless | **Supabase Edge Functions** (planned) — `estimate-repair-cost` Gemini proxy. Cloud Functions folder kept as legacy scaffold, not deployed (Spark plan). Plan can change. |
+| Serverless | **Supabase Edge Functions** — `estimate-repair-cost` deployed (PR #47). Cloud Functions folder kept as legacy scaffold, not deployed (Spark plan). |
 | Observability | Firebase Crashlytics (`kIsWeb` guard) |
 | Flags | Firebase Remote Config |
 | Offline cache | Hive (`app_prefs` box) |
@@ -56,7 +56,7 @@ Architecture: Clean Architecture per feature. `lib/features/<name>/{data,domain,
 - **Profile + portfolio** + edit profile
 - **Ratings** — mutual rating after job done
 - **Eco dashboard + leaderboard** — values derived on-read from `posts` + `jobs` streams (no backend aggregation, no persisted counters)
-- **AI estimator** — feature-flagged (`ai_cost_estimator_enabled`); client-side stub returning `{min, max, confidence}`. Edge Function code at `supabase/functions/estimate-repair-cost/` is production-ready, not yet deployed (see below). Unit + widget tests at `test/features/ai_estimator/`
+- **AI estimator** — feature-flagged (`ai_cost_estimator_enabled`); deployed (PR #47): `SupabaseEstimatorClient` → Edge Function → Gemini. Unit + widget tests at `test/features/ai_estimator/`
 - `lib/core/` with Hive cache services, theme tokens, GoRouter (auth + role guards), Riverpod providers (posts feature uses `@riverpod` codegen)
 - Firebase project provisioned + Auth (Email/Password) enabled
 - Firestore rules (hardened + emulator-verified) + 15 composite indexes deployed
@@ -66,12 +66,11 @@ Architecture: Clean Architecture per feature. `lib/features/<name>/{data,domain,
   - **PR Checks** — analyze + format + test + functions-lint + deps-audit + `gitleaks` secret scan + `web-smoke` (headless Chrome integration)
   - **Build** — APK + web artifacts on push to main
   - **Deploy** — manual dispatch (hosting / rules / all) via `FIREBASE_TOKEN`
-- Tests: `flutter analyze` clean · `flutter test` **224 pass / 0 skip / 0 fail** · Android emulator e2e (`signup → publish → accept → confirm → rating` + negative deny tests) · all 22 screen-level widgets covered · AI estimator unit + widget tests added (`test/features/ai_estimator/`)
+- Tests: `flutter analyze` clean · `flutter test` **237 pass / 0 skip / 0 fail** · Android emulator e2e (`signup → publish → accept → confirm → rating` + negative deny tests) · all 22 screen-level widgets covered · AI estimator unit + widget tests, portfolio unit + widget tests
 - Golden tests tagged `golden`, excluded from CI via `--exclude-tags golden` (cross-OS font drift). `dart_test.yaml` declares the tag.
 
 **Remaining / deferred (non-gating, demo scope):**
 
-- **Supabase Edge Function** `estimate-repair-cost` — code at `supabase/functions/estimate-repair-cost/` is production-ready (Gemini 2.5 Flash, SSRF-guarded) but not yet deployed. AI estimator is still stubbed client-side until deployed. Gemini key lives in Supabase env, never in Dart. Plan can change (Cloudflare Workers / Vercel / Cloud Functions if Blaze later).
 - **Supabase RLS policies** for the `photo` bucket — currently open until the Firebase UID-claim bridge is built (the bridge itself can be an Edge Function).
 - **Cloud Functions** = dropped from active scope (Spark plan). `functions/` scaffold kept only so the `functions-lint` CI job has something to lint; safe to delete if scope shrinks further.
 - See § *Requirements Compliance Report → Remaining follow-ups* for the full non-gating list (`@riverpod` rollout, `leaderboardProvider` repository pattern, accept-race transaction, `updatedAt` server-timestamp guard).
@@ -133,8 +132,9 @@ firebase deploy --only hosting,firestore:rules,firestore:indexes \
 |---|---|---|
 | `FIREBASE_TOKEN` | rules + indexes deploy + hosting deploy | `firebase login:ci` |
 | `FIREBASE_SERVICE_ACCOUNT` | (legacy — kept for fallback) | Firebase console → Project Settings → Service accounts → Generate new private key |
+| `SUPABASE_ACCESS_TOKEN` | edge function deploy (`deploy.yml` `deploy-edge-function` job) | Supabase dashboard → Account → Access Tokens |
 
-Gemini API key is **not** a GitHub secret. It lives in the Supabase Edge Function env (when that function is built):
+Gemini API key is **not** a GitHub secret. It lives in the Supabase Edge Function env:
 
 ```bash
 supabase secrets set GEMINI_API_KEY=...    # never commit, never put in Dart
@@ -272,7 +272,7 @@ Private — coursework for Integrated Project II.
 | | Images cached + compressed | ✅ | **Cached:** `CachedNetworkImage` in 12+ locations with placeholder/error fallbacks. **Compressed (2026-05-30):** both `image_picker` calls (new-post + chat) use `imageQuality: 75` **+ `maxWidth/maxHeight: 1600`** (real downscale); `SupabasePhotoUpload` enforces a client-side **≤ 2 MB** guard before upload (rejects oversize bytes) |
 | | Streams disposed in `ref.onDispose` | ✅ | `.autoDispose` on all `StreamProvider`s; `mounted` checks in 66 places; controllers disposed in `dispose()` |
 
-**R5 Verdict: FULLY COMPLIANT** on every hard gate. As of 2026-05-30: all 21 screens have widget tests, web integration runs in CI (headless Chrome) alongside the Android emulator e2e, images are downscaled + ≤2 MB-guarded, and dynamic type is bounded-scaled with a scaling test. `flutter analyze` clean, `flutter test` = **224 pass / 0 skip / 0 fail**.
+**R5 Verdict: FULLY COMPLIANT** on every hard gate. As of 2026-05-30: all 21 screens have widget tests, web integration runs in CI (headless Chrome) alongside the Android emulator e2e, images are downscaled + ≤2 MB-guarded, and dynamic type is bounded-scaled with a scaling test. `flutter analyze` clean, `flutter test` = **237 pass / 0 skip / 0 fail**.
 
 ---
 
@@ -284,7 +284,7 @@ Private — coursework for Integrated Project II.
 | R2 — Architecture & Navigation | ⚠️ | ✅ | ✅ | ✅ | Role guard added; **Riverpod codegen now demonstrated** (posts feature, `@riverpod` + committed `.g.dart`) |
 | R3 — Multi-Agent Orchestration | ✅ | ✅ | ✅ | ✅ | — |
 | R4 — Data, Observability & Reliability | ✅ | ✅ | ✅ | ✅ | Crashlytics deliberate-crash trigger added (debug-gated) for the DoD |
-| R5 — Quality Gates | ❌ | ✅* | ✅ | ✅ | All 22 screens tested; web integ in CI; images downscaled+≤2 MB; dynamic-type bounded + tested; **224 pass / 0 skip** |
+| R5 — Quality Gates | ❌ | ✅* | ✅ | ✅ | All 22 screens tested; web integ in CI; images downscaled+≤2 MB; dynamic-type bounded + tested; **237 pass / 0 skip** |
 
 ---
 
