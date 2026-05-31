@@ -98,11 +98,42 @@ class PostFirestoreDatasource {
     });
   }
 
-  Future<void> acceptByMechanic(String postId, String mechanicUid) async {
-    await _col.doc(postId).update({
-      'matchedMechanicUid': mechanicUid,
-      'status': PostStatus.matched.id,
-      'updatedAt': FieldValue.serverTimestamp(),
+  /// Atomically transitions the post from [open] → [matched] and creates the
+  /// corresponding job document in a single Firestore transaction.
+  /// Throws [StateError] if the post is no longer open (concurrent accept).
+  Future<void> acceptAndCreateJob({
+    required String postId,
+    required String mechanicUid,
+    required String customerUid,
+    required String title,
+    required double agreedPrice,
+  }) async {
+    final postRef = _col.doc(postId);
+    final jobRef = _db.collection('jobs').doc();
+
+    await _db.runTransaction((tx) async {
+      final snap = await tx.get(postRef);
+      final data = snap.data() ?? {};
+      if (data['status'] != PostStatus.open.id) {
+        throw StateError('Post is no longer open — already accepted.');
+      }
+      tx.update(postRef, {
+        'matchedMechanicUid': mechanicUid,
+        'status': PostStatus.matched.id,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      tx.set(jobRef, {
+        'postId': postId,
+        'customerUid': customerUid,
+        'mechanicUid': mechanicUid,
+        'title': title,
+        'agreedPrice': agreedPrice,
+        'status': 'matched',
+        'customerConfirmedDone': false,
+        'mechanicConfirmedDone': false,
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
     });
   }
 

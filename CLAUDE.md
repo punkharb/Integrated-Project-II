@@ -31,8 +31,8 @@ flutter build apk --release
 flutter build web --release
 firebase deploy --only hosting                              # web → Firebase Hosting
 firebase deploy --only firestore:rules,firestore:indexes    # security rules + indexes
-# firebase deploy --only functions                          # disabled — Spark plan, no Blaze. Project moved off Cloud Functions; Gemini proxy = Supabase Edge Function (planned). Eco aggregation = client-side derive.
-# supabase functions deploy estimate-repair-cost            # planned — once Edge Function is written
+# firebase deploy --only functions                          # disabled — Spark plan, no Blaze. Project moved off Cloud Functions; Gemini proxy = Supabase Edge Function (deployed, PR #47). Eco aggregation = client-side derive.
+supabase functions deploy estimate-repair-cost --project-ref ocyoevgeawjelaxlqhmm   # redeploy via CI: gh workflow run Deploy -f target=edge-function
 ```
 
 ---
@@ -46,9 +46,9 @@ firebase deploy --only firestore:rules,firestore:indexes    # security rules + i
 **Single backend, distinct services:**
 - **Firebase Auth** = Email/Password + biometric session resumption (Android Keystore / WebAuthn).
 - **Firestore** = `users`, `posts`, `jobs`, `chats`, `ratings`, `reports` (dates as `serverTimestamp`).
-- **Supabase Storage** = post photos + mechanic portfolio. Single public bucket `photo` with path prefixes (`photo/posts/{postId}/{idx}.jpg`, `photo/portfolio/{uid}/{id}.jpg`, `photo/tmp/{uid}/{file}.jpg`). Uploads gated by RLS on path prefix + Firebase UID claim (TBD with feature work). **Firebase Storage is NOT used.**
+- **Supabase Storage** = post photos + mechanic portfolio. Single public bucket `photo` with path prefixes (`photo/posts/{postId}/{idx}.jpg`, `photo/portfolio/{uid}/{id}.jpg`, `photo/tmp/{uid}/{file}.jpg`). Uploads gated by RLS on path prefix + Firebase UID claim (enforced — `SupabaseAuthBridge` exchanges Firebase ID tokens for Supabase JWTs). **Firebase Storage is NOT used.**
 - **Cloud Functions (TS)** = scaffolded but **not deployed** (Spark plan, no Blaze). Original plan was AI estimator proxy + eco aggregation triggers — replaced (see below). Folder kept so `functions-lint` CI job stays meaningful; safe to delete if scope shrinks further. No client-side AI keys regardless of backend.
-- **Supabase Edge Function** (planned, not yet built) = serverless proxy for Gemini in the AI estimator flow. Runs in Supabase free tier (500K invocations/mo), keeps Gemini API key in Supabase env, no Blaze needed. **This plan can change** — if we later upgrade to Blaze, we may move the proxy back to Cloud Functions; if we drop the AI estimator entirely, we delete the Edge Function. Decision is reversible.
+- **Supabase Edge Function** `estimate-repair-cost` (deployed PR #47) = serverless proxy for Gemini in the AI estimator flow. Runs in Supabase free tier (500K invocations/mo), keeps Gemini API key in Supabase env, no Blaze needed. Backend can be swapped (Cloud Functions, Workers) — the no-direct-Gemini-from-Dart rule does not change.
 - **Crashlytics** = mobile only, `kIsWeb` guard in `main.dart`.
 - **Remote Config** = feature flags (1h TTL).
 
@@ -73,7 +73,7 @@ New keys require a new service in `lib/core/local/`.
 
 **Feature flag system.** `featureFlagsProvider` (overridden in `main.dart` with a singleton built before `runApp`) wraps `firebase_remote_config`. `ai_cost_estimator_enabled` is the first live flag (default true, 1h TTL) and satisfies the submission requirement. New flags go in `FeatureFlags._defaults` and are read through the provider — never call `FirebaseRemoteConfig.instance` directly.
 
-**AI cost estimator (gated, plan: Supabase Edge Function — no Blaze).** Flow on activation: `NewPostScreen` → optional "Get AI estimate" button → uploads photo to `photo/tmp/{uid}/{file}.jpg` on Supabase → calls **Supabase Edge Function** `estimate-repair-cost` with the public URL → Edge Function calls Gemini API → returns `{min, max, confidence}` → customer accepts/overrides. Gemini API key lives in Supabase Edge Function env vars only — never in Dart code. Rollback: flip `ai_cost_estimator_enabled` off → button hidden within ≤1h, no redeploy. **Currently stubbed — Edge Function not built yet; client returns mock `{min, max, confidence}` when flag on. This plan can change** (e.g. swap to Cloudflare Workers, Vercel function, or back to Cloud Functions if Blaze becomes available). The hard rule that survives any swap: Gemini key stays server-side, never in Dart.
+**AI cost estimator (feature-flagged, deployed PR #47).** Flow: `NewPostFlow` → "Get AI estimate" button → uploads photo to `photo/tmp/{uid}/{file}.jpg` on Supabase → calls **Supabase Edge Function** `estimate-repair-cost` (Gemini 2.5 Flash, SSRF-guarded, JWT-verified) → returns `{min, max, confidence}` → customer accepts/overrides. Gemini API key lives in Supabase Edge Function env only — never in Dart code. Rollback: flip `ai_cost_estimator_enabled` off → button hidden within ≤1h, no redeploy. Backend can be swapped (Cloud Functions, Workers); the no-client-key rule does not change.
 
 **Eco aggregation (no Blaze, derive-on-read).** Original plan was Cloud Function `onJobComplete` Firestore trigger writing eco counters to `users` doc. **Replaced** with client-side derive-on-read: `EcoController` streams the current user's `posts` (where `status == done`) + `jobs` (where `status == done` and user is `customerUid` or `mechanicUid`) and computes `itemsSavedCount` + `co2SavedKg` live in the controller. No counters stored on `users` doc. **This plan can change** — if read volume becomes a problem at scale, we can revisit a Cloud Function (Blaze) or a Supabase Edge Function on a schedule. For MVP demo scale this is fine.
 
@@ -123,8 +123,8 @@ Companion commands (in `.claude/commands/`): `/flutter-review`, `/flutter-build`
 - No CSP / COEP / COOP headers on the web build.
 - Hive `app_prefs` cache is unencrypted.
 - Admin moderation of `reports` is via Firestore console, not in-app UI.
-- Supabase `photo` bucket is **public-read**, **public-write** until RLS policies wired. Anyone with anon key can upload until policies enforce Firebase UID-claim check.
-- Cloud Functions not deployed (Spark plan). `estimateRepairCost` replaced by planned Supabase Edge Function (not yet built — AI estimator stubbed client-side). `onJobComplete` eco aggregation replaced by client-side derive-on-read in `EcoController` — no counters persisted on `users`. Both replacements explicitly chosen to avoid Blaze; reversible later.
+- Supabase `photo` bucket is **public-read**, **write gated by RLS** (path-prefix + Firebase UID-claim via `SupabaseAuthBridge`) — deployed `ab5b320`.
+- Cloud Functions not deployed (Spark plan). `estimateRepairCost` replaced by Supabase Edge Function `estimate-repair-cost` (deployed PR #47; `estimatorClientProvider` → `SupabaseEstimatorClient`). `onJobComplete` eco aggregation replaced by client-side derive-on-read in `EcoController` — no counters persisted on `users`. Both replacements explicitly chosen to avoid Blaze; reversible later.
 
 ---
 
@@ -193,9 +193,9 @@ Coverage check: `flutter test --coverage && genhtml coverage/lcov.info -o covera
 - `lib/core/config/env.dart` — non-secret build flavors
 - `firestore.rules` — security rules (validated in CI)
 - `supabase_config.dart` — Supabase URL + anon key (anon key safe in client; RLS does enforcement)
-- `firestore.indexes.json` — composite indexes (5 indexes — see projectscope § 4)
+- `firestore.indexes.json` — composite indexes (15 indexes — see projectscope § 4)
 - `functions/src/index.ts` — legacy `estimateRepairCost` + `onJobComplete` scaffolds (kept only so `functions-lint` CI job has something to lint; not deployed; safe to delete)
-- `supabase/functions/estimate-repair-cost/` — **planned** Supabase Edge Function for Gemini proxy (not yet created). Gemini key set via `supabase secrets set GEMINI_API_KEY=...`, never committed.
+- `supabase/functions/estimate-repair-cost/` — Supabase Edge Function for Gemini proxy (deployed PR #47, Gemini 2.5 Flash). Gemini key set via `supabase secrets set GEMINI_API_KEY=...`, never committed. Redeploy: `gh workflow run Deploy -f target=edge-function`.
 - `android/app/src/main/AndroidManifest.xml` — `USE_BIOMETRIC` permission, camera permission
 - `web/manifest.json` — PWA manifest for Web target
 - `.github/workflows/pr.yml` — analyze + format + test + functions TS build on PR

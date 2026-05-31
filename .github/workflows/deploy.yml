@@ -40,10 +40,12 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
-      - name: Deploy estimate-repair-cost
+      - name: Deploy Edge Functions
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: supabase functions deploy estimate-repair-cost --project-ref ocyoevgeawjelaxlqhmm
+        run: |
+          supabase functions deploy estimate-repair-cost --project-ref ocyoevgeawjelaxlqhmm
+          supabase functions deploy firebase-token-exchange --project-ref ocyoevgeawjelaxlqhmm
 
   deploy-rules:
     if: ${{ inputs.target == 'all' || inputs.target == 'rules' }}

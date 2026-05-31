@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:repairapp/core/config/feature_flags.dart';
 import 'package:repairapp/features/ai_estimator/data/estimator_client.dart';
 import 'package:repairapp/features/ai_estimator/presentation/estimate_button.dart';
+import 'package:repairapp/features/ai_estimator/presentation/estimator_providers.dart';
 
 import '../../support/widget_test_helpers.dart';
 

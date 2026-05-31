@@ -1,19 +1,21 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../data/eco_repository_impl.dart';
 import '../domain/eco_repository.dart';
 import '../domain/eco_summary.dart';
+import '../domain/leaderboard_entry.dart';
 
-final ecoRepositoryProvider = Provider<EcoRepository>(
-  (_) => EcoRepositoryImpl(),
-);
+part 'eco_providers.g.dart';
+
+@Riverpod(keepAlive: true)
+EcoRepository ecoRepository(EcoRepositoryRef ref) => EcoRepositoryImpl();
 
 /// Streams the eco contribution of a single user.
-///
-/// Mirrors the shape of `feedStreamProvider` in `post_providers.dart`:
-/// `.autoDispose` so streams unsubscribe with the screen, `.family`
-/// keyed by uid so each subscriber gets its own stream.
-final ecoImpactStreamProvider = StreamProvider.autoDispose
-    .family<EcoSummary, String>((ref, uid) {
-      return ref.watch(ecoRepositoryProvider).watchEcoForUid(uid);
-    });
+@riverpod
+Stream<EcoSummary> ecoImpactStream(EcoImpactStreamRef ref, String uid) =>
+    ref.watch(ecoRepositoryProvider).watchEcoForUid(uid);
+
+/// Streams the top-20 leaderboard entries ranked by CO₂ saved.
+@riverpod
+Stream<List<LeaderboardEntry>> leaderboard(LeaderboardRef ref) =>
+    ref.watch(ecoRepositoryProvider).watchLeaderboard();

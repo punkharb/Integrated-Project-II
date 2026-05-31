@@ -8,15 +8,8 @@ import '../../../core/errors/error_messages.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../auth/presentation/auth_providers.dart';
-import '../data/estimator_client.dart';
 import '../domain/estimate.dart';
-
-final estimatorClientProvider = Provider<EstimatorClient>((ref) {
-  return SupabaseEstimatorClient(
-    uidProvider: () => ref.read(authStateProvider).asData?.value?.uid ?? '',
-  );
-});
+import 'estimator_providers.dart';
 
 class EstimateButton extends ConsumerStatefulWidget {
   const EstimateButton({

@@ -7,12 +7,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../auth/presentation/auth_providers.dart';
-import '../data/report_firestore_datasource.dart';
 import '../domain/report.dart';
-
-final reportDatasourceProvider = Provider<ReportFirestoreDatasource>(
-  (_) => ReportFirestoreDatasource(),
-);
+import 'report_providers.dart';
 
 class ReportFlow extends ConsumerStatefulWidget {
   const ReportFlow({super.key, this.subjectUid, this.postId});

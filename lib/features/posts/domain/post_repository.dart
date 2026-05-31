@@ -38,10 +38,13 @@ abstract class PostRepository {
   Stream<Post?> watchPost(String id);
   Future<Either<Failure, Post>> createPost(NewPostDraft draft);
   Future<Either<Failure, Unit>> updateStatus(String id, PostStatus next);
-  Future<Either<Failure, Unit>> acceptByMechanic(
-    String postId,
-    String mechanicUid,
-  );
+  Future<Either<Failure, Unit>> acceptAndCreateJob({
+    required String postId,
+    required String mechanicUid,
+    required String customerUid,
+    required String title,
+    required double agreedPrice,
+  });
   Future<Either<Failure, Unit>> attachPhotos(String postId, List<String> urls);
   Future<Either<Failure, Unit>> updatePost(String postId, NewPostDraft draft);
 }

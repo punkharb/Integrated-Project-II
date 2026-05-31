@@ -23,7 +23,7 @@
 | Layer | Choice |
 |---|---|
 | UI | Flutter (Android + Web) |
-| State | Riverpod 2.x (`riverpod_generator` for typed providers) |
+| State | Riverpod 2.x (`riverpod_generator` for typed providers — codegen used across all 9 features) |
 | Nav | GoRouter with `routerProvider` watching `authStateProvider` |
 | Auth | Firebase Authentication (Email/Password) + biometric confirmation (`local_auth` + Android Keystore on mobile; real WebAuthn ceremony on web with password fallback — client-side gesture, see § 8) |
 | DB | Cloud Firestore (denormalized NoSQL, composite indexes) |
@@ -45,7 +45,8 @@ lib/
   core/
     config/              feature_flags.dart, env.dart, supabase_config.dart
     local/               FeedCacheService, DraftPostService, RecentChatsService
-    services/            BiometricAuthService, PinService, SupabasePhotoUpload, WebAuthnService
+    services/            BiometricAuthService, PinService, SupabasePhotoUpload, WebAuthnService,
+                         SupabaseAuthBridge (exchanges Firebase ID tokens for Supabase JWTs → Storage RLS)
     theme/               AppColors, AppTypography, OnboardingTheme
     router/              app_router.dart, app_routes.dart
   features/
@@ -84,9 +85,9 @@ lib/
     ai_estimator/        feature-flagged, deployed (PR #47)
       data/              estimator_client.dart (SupabaseEstimatorClient → Edge Function; StubEstimatorClient kept for test injection)
       domain/            estimate.dart
-      presentation/      estimate_button (entry point from new_post_flow)
+      presentation/      estimate_button (entry point from new_post_flow), estimator_providers
     reports/
-      presentation/      report_sheets (full flow in a bottom-sheet stack)
+      presentation/      report_sheets (full flow in a bottom-sheet stack), report_providers
 ```
 
 **Layer rules:**
@@ -350,7 +351,7 @@ New keys require a new service in `lib/core/local/`. Nothing else writes to `app
 It deduplicates by doc ID and computes `EcoSummary` (itemsSavedCount, co2SavedKg, itemsWeightKg) using `ecoCo2For(tagId)` from the domain tag table (`eco_impact.dart`). Exposed via `ecoForUidProvider` (a `StreamProvider.autoDispose.family<EcoSummary, String>`).
 
 - **Eco badges:** thresholds on `itemsSavedCount` (5, 10, 25, 50) computed in `BadgesScreen`.
-- **Leaderboard:** Firestore query over `users` ordered by `jobsCompleted desc limit 20` (field still written manually or via future function).
+- **Leaderboard:** `leaderboardProvider` streams top-20 from Firestore `users` collection ordered by `jobsCompleted desc`, limit 20.
 - **Reversibility:** if read volume becomes a problem, a Cloud Function (Blaze) or scheduled Supabase Edge Function can write denormalized counters to `users` doc and the repository swaps to reading those — client UI unchanged.
 
 ---
@@ -405,13 +406,23 @@ This repo uses **5 scoped subagents** under `.claude/agents/`. Dispatch in paral
 ## 14. CI/CD touch-points
 
 `.github/workflows/`:
-- `pr.yml` — on PR: `flutter pub get` → `dart format --set-exit-if-changed` → `flutter analyze` → `flutter test --coverage` → upload coverage → `functions-lint` (TS build, no deploy)
-- `build.yml` — on push to main: build APK + Web bundle, upload artifacts
-- `deploy.yml` — manual trigger: `hosting` / `rules` / `all` targets
+- `pr.yml` — on PR, 6 parallel jobs:
+  - `analyze-and-test` — `flutter pub get` → `dart format --set-exit-if-changed` → `flutter analyze` → `flutter test --coverage --exclude-tags golden` → domain coverage ≥80% check → upload coverage artifact
+  - `web-smoke` — start chromedriver → `flutter drive` (headless Chrome) running `feature_smoke_test` + `app_smoke_test`
+  - `functions-lint` — TS build of `functions/` (no deploy, scaffold only)
+  - `edge-fn-typecheck` — Deno type-check of `supabase/functions/estimate-repair-cost/`
+  - `deps-audit` — `pub outdated` (warn-only) + `npm audit --audit-level=high` (fail on high+)
+  - `secrets-scan` — `gitleaks/gitleaks-action@v2`
+- `build.yml` — on push to main: `build-apk` + `build-web` jobs, upload artifacts
+- `deploy.yml` — manual trigger: `hosting` / `rules` / `edge-function` / `all` targets
+  - `deploy-hosting` — `flutter build web --release` + `firebase deploy --only hosting`
+  - `deploy-rules` — `firebase deploy --only firestore:rules,firestore:indexes`
+  - `deploy-edge-function` — `supabase functions deploy estimate-repair-cost` (uses `SUPABASE_ACCESS_TOKEN`)
 
 **Secrets in GitHub:**
-- `FIREBASE_TOKEN` (for hosting deploy)
-- `FIREBASE_SERVICE_ACCOUNT` (for CI deploys)
+- `FIREBASE_TOKEN` — hosting + rules deploy (`firebase deploy`)
+- `FIREBASE_SERVICE_ACCOUNT` — legacy, kept for fallback
+- `SUPABASE_ACCESS_TOKEN` — edge function deploy (`supabase functions deploy`)
 
 > `GEMINI_API_KEY` is **not** a GitHub secret. It lives in Supabase Edge Function env (`supabase secrets set GEMINI_API_KEY=...`) and is set when the `estimate-repair-cost` Edge Function is deployed. Never committed to the repo.
 

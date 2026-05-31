@@ -50,12 +50,21 @@ class PostRepositoryImpl implements PostRepository {
   }
 
   @override
-  Future<Either<Failure, Unit>> acceptByMechanic(
-    String postId,
-    String mechanicUid,
-  ) async {
+  Future<Either<Failure, Unit>> acceptAndCreateJob({
+    required String postId,
+    required String mechanicUid,
+    required String customerUid,
+    required String title,
+    required double agreedPrice,
+  }) async {
     try {
-      await _ds.acceptByMechanic(postId, mechanicUid);
+      await _ds.acceptAndCreateJob(
+        postId: postId,
+        mechanicUid: mechanicUid,
+        customerUid: customerUid,
+        title: title,
+        agreedPrice: agreedPrice,
+      );
       return const Right(unit);
     } catch (e) {
       return Left(Failure(friendlyError(e)));

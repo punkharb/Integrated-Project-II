@@ -9,6 +9,8 @@ import 'package:go_router/go_router.dart';
 import 'package:repairapp/features/auth/domain/auth_repository.dart';
 import 'package:repairapp/features/auth/domain/user_role.dart';
 import 'package:repairapp/features/auth/presentation/auth_providers.dart';
+import 'package:repairapp/features/eco/domain/leaderboard_entry.dart';
+import 'package:repairapp/features/eco/presentation/eco_providers.dart';
 import 'package:repairapp/features/eco/presentation/leaderboard_screen.dart';
 import 'package:repairapp/features/profile/domain/profile.dart';
 import 'package:repairapp/features/profile/presentation/profile_providers.dart';

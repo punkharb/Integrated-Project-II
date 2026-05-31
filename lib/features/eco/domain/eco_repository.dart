@@ -1,4 +1,5 @@
 import 'eco_summary.dart';
+import 'leaderboard_entry.dart';
 
 /// Domain port for eco aggregation.
 ///
@@ -11,4 +12,8 @@ abstract class EcoRepository {
   /// the eco card never crashes a profile screen on a transient
   /// Firestore permission / index issue.
   Stream<EcoSummary> watchEcoForUid(String uid);
+
+  /// Streams the top-20 users ranked by CO₂ saved, with display names
+  /// resolved from the `users` collection. Errors are swallowed.
+  Stream<List<LeaderboardEntry>> watchLeaderboard();
 }
