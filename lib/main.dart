@@ -12,6 +12,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/config/feature_flags.dart';
 import 'core/config/supabase_config.dart';
 import 'core/local/app_lock_service.dart';
+import 'core/services/supabase_auth_bridge.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_typography.dart';
@@ -50,7 +51,9 @@ Future<void> main() async {
   await Supabase.initialize(
     url: SupabaseConfig.url,
     anonKey: SupabaseConfig.anonKey,
+    accessToken: SupabaseAuthBridge.instance.currentToken,
   );
+  SupabaseAuthBridge.instance.startSync();
 
   if (!kIsWeb) {
     FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;

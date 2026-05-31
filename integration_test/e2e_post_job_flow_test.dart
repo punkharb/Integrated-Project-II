@@ -29,8 +29,6 @@ import 'package:repairapp/features/auth/domain/auth_repository.dart';
 import 'package:repairapp/features/auth/domain/user_role.dart';
 import 'package:repairapp/features/auth/presentation/auth_providers.dart';
 import 'package:repairapp/features/jobs/data/job_repository_impl.dart';
-import 'package:repairapp/features/jobs/domain/job.dart';
-import 'package:repairapp/features/jobs/domain/job_status.dart';
 import 'package:repairapp/features/jobs/presentation/job_detail_screen.dart';
 import 'package:repairapp/features/posts/data/post_repository_impl.dart';
 import 'package:repairapp/features/posts/domain/post_repository.dart';
@@ -189,45 +187,47 @@ void main() {
     expect(postDoc.data()!['status'], 'open');
     expect(postDoc.data()!['ownerUid'], _customerUid);
 
-    // ─── Step 2: mechanic accepts the post and creates a matching job ──────
+    // ─── Step 2: mechanic atomically accepts the post and creates the job ────
     await _signInAs(_mechanicEmail);
-    final acceptRes = await postRepo.acceptByMechanic(post.id, _mechanicUid);
-    expect(
-      acceptRes.isRight(),
-      isTrue,
-      reason: 'acceptByMechanic should succeed, got: $acceptRes',
-    );
-
-    final jobRes = await jobRepo.createFromMatch(
+    final acceptRes = await postRepo.acceptAndCreateJob(
       postId: post.id,
-      customerUid: _customerUid,
       mechanicUid: _mechanicUid,
+      customerUid: _customerUid,
       title: post.title,
       agreedPrice: 100,
     );
     expect(
-      jobRes.isRight(),
+      acceptRes.isRight(),
       isTrue,
-      reason: 'createFromMatch should succeed, got: $jobRes',
+      reason: 'acceptAndCreateJob should succeed, got: $acceptRes',
     );
-    final Job job = jobRes.getOrElse(() => throw StateError('unreachable'));
-    expect(job.status, JobStatus.matched);
-    expect(job.customerUid, _customerUid);
-    expect(job.mechanicUid, _mechanicUid);
+
+    // Retrieve the atomically-created job to continue the flow.
+    final jobSnap = await _db
+        .collection('jobs')
+        .where('postId', isEqualTo: post.id)
+        .limit(1)
+        .get();
+    expect(jobSnap.docs, isNotEmpty, reason: 'job should have been created atomically');
+    final jobId = jobSnap.docs.first.id;
+    final jobData = jobSnap.docs.first.data();
+    expect(jobData['status'], 'matched');
+    expect(jobData['customerUid'], _customerUid);
+    expect(jobData['mechanicUid'], _mechanicUid);
 
     // ─── Step 3: mechanic starts work (matched → in_progress) ──────────────
-    final startRes = await jobRepo.startWork(job.id);
+    final startRes = await jobRepo.startWork(jobId);
     expect(startRes.isRight(), isTrue);
-    final afterStart = await _db.collection('jobs').doc(job.id).get();
+    final afterStart = await _db.collection('jobs').doc(jobId).get();
     expect(afterStart.data()!['status'], 'in_progress');
 
     // ─── Step 4a: mechanic confirms done ───────────────────────────────────
     final mechConfirmRes = await jobRepo.confirmDone(
-      id: job.id,
+      id: jobId,
       isCustomer: false,
     );
     expect(mechConfirmRes.isRight(), isTrue);
-    final afterMechConfirm = await _db.collection('jobs').doc(job.id).get();
+    final afterMechConfirm = await _db.collection('jobs').doc(jobId).get();
     expect(afterMechConfirm.data()!['mechanicConfirmedDone'], isTrue);
     expect(
       afterMechConfirm.data()!['status'],
@@ -238,8 +238,8 @@ void main() {
     // ─── UI smoke: pump JobDetailScreen as the mechanic; verify it renders
     // the seeded job. Catches contract drift between Firestore schema and
     // the screen's stream consumption.
-    await _pumpJobDetail(tester, job.id);
-    expect(find.text(job.title), findsOneWidget);
+    await _pumpJobDetail(tester, jobId);
+    expect(find.text(post.title), findsOneWidget);
     expect(find.textContaining(r'$100'), findsWidgets);
     expect(find.text('Mechanic'), findsOneWidget);
     expect(find.text('Customer'), findsOneWidget);
@@ -247,11 +247,11 @@ void main() {
     // ─── Step 4b: customer confirms done → job transitions to done ─────────
     await _signInAs(_customerEmail);
     final custConfirmRes = await jobRepo.confirmDone(
-      id: job.id,
+      id: jobId,
       isCustomer: true,
     );
     expect(custConfirmRes.isRight(), isTrue);
-    final afterCustConfirm = await _db.collection('jobs').doc(job.id).get();
+    final afterCustConfirm = await _db.collection('jobs').doc(jobId).get();
     expect(afterCustConfirm.data()!['customerConfirmedDone'], isTrue);
     expect(
       afterCustConfirm.data()!['status'],
@@ -261,7 +261,7 @@ void main() {
 
     // ─── Step 5: customer rates the mechanic ───────────────────────────────
     await ratings.submit(
-      jobId: job.id,
+      jobId: jobId,
       fromUid: _customerUid,
       toUid: _mechanicUid,
       stars: 5,
@@ -270,7 +270,7 @@ void main() {
     );
     final ratingSnap = await _db
         .collection('ratings')
-        .where('jobId', isEqualTo: job.id)
+        .where('jobId', isEqualTo: jobId)
         .where('fromUid', isEqualTo: _customerUid)
         .get();
     expect(ratingSnap.docs.length, 1);
@@ -366,7 +366,13 @@ void main() {
       // Mechanic legitimately accepts → becomes matchedMechanicUid. This write
       // is rule-permitted (open→matched + matchedMechanicUid + updatedAt only).
       await _signInAs(_mechanicEmail);
-      final acceptRes = await postRepo.acceptByMechanic(postId, _mechanicUid);
+      final acceptRes = await postRepo.acceptAndCreateJob(
+        postId: postId,
+        mechanicUid: _mechanicUid,
+        customerUid: _customerUid,
+        title: 'Negative-test post',
+        agreedPrice: 10,
+      );
       expect(
         acceptRes.isRight(),
         isTrue,
