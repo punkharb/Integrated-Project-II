@@ -40,3 +40,8 @@ Stream<Post?> postById(Ref ref, String id) {
 Stream<List<Post>> myPosts(Ref ref, String uid) {
   return ref.watch(postRepositoryProvider).watchMyPosts(uid);
 }
+
+@riverpod
+Stream<List<Post>> completedDeals(Ref ref, String uid) {
+  return ref.watch(postRepositoryProvider).watchCompletedDeals(uid);
+}

@@ -31,6 +31,9 @@ class ProfileRepositoryImpl implements ProfileRepository {
     String? city,
     String? bio,
     List<String>? specialities,
+    bool? showHistory,
+    bool? showDealsCount,
+    bool? showBadges,
   }) async {
     try {
       await _ds.update(
@@ -40,6 +43,9 @@ class ProfileRepositoryImpl implements ProfileRepository {
         city: city,
         bio: bio,
         specialities: specialities,
+        showHistory: showHistory,
+        showDealsCount: showDealsCount,
+        showBadges: showBadges,
       );
       return const Right(unit);
     } catch (e) {

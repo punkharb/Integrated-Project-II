@@ -11,6 +11,13 @@ class Profile {
   final double avgRating;
   final int ratingCount;
   final List<String> specialities;
+
+  /// Privacy preferences — control what other users see on this profile.
+  /// Default to visible (true) so existing accounts behave unchanged.
+  final bool showHistory;
+  final bool showDealsCount;
+  final bool showBadges;
+
   const Profile({
     required this.uid,
     required this.displayName,
@@ -22,5 +29,8 @@ class Profile {
     this.avgRating = 0,
     this.ratingCount = 0,
     this.specialities = const [],
+    this.showHistory = true,
+    this.showDealsCount = true,
+    this.showBadges = true,
   });
 }

@@ -27,11 +27,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   final _name = TextEditingController();
   final _city = TextEditingController();
   final _bio = TextEditingController();
-  final _currentPw = TextEditingController();
-  final _newPw = TextEditingController();
-  final _confirmPw = TextEditingController();
   String _avatarId = 'food';
   Set<String> _specialities = <String>{};
+
+  // Privacy preferences — default visible until hydrated from the profile.
+  bool _showHistory = true;
+  bool _showDealsCount = true;
+  bool _showBadges = true;
 
   // Snapshot of the initial state so Discard knows when to prompt.
   late String _initName;
@@ -39,6 +41,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   late String _initBio;
   late String _initAvatarId;
   late Set<String> _initSpecialities;
+  bool _initShowHistory = true;
+  bool _initShowDealsCount = true;
+  bool _initShowBadges = true;
 
   bool _busy = false;
   String? _error;
@@ -61,6 +66,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           setState(() {
             _specialities = profile.specialities.toSet();
             _initSpecialities = {..._specialities};
+            _showHistory = profile.showHistory;
+            _showDealsCount = profile.showDealsCount;
+            _showBadges = profile.showBadges;
+            _initShowHistory = profile.showHistory;
+            _initShowDealsCount = profile.showDealsCount;
+            _initShowBadges = profile.showBadges;
           });
         }
       });
@@ -77,9 +88,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     _name.dispose();
     _city.dispose();
     _bio.dispose();
-    _currentPw.dispose();
-    _newPw.dispose();
-    _confirmPw.dispose();
     super.dispose();
   }
 
@@ -90,7 +98,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     if (_avatarId != _initAvatarId) return true;
     if (_specialities.length != _initSpecialities.length) return true;
     if (!_specialities.containsAll(_initSpecialities)) return true;
-    if (_currentPw.text.isNotEmpty || _newPw.text.isNotEmpty) return true;
+    if (_showHistory != _initShowHistory) return true;
+    if (_showDealsCount != _initShowDealsCount) return true;
+    if (_showBadges != _initShowBadges) return true;
     return false;
   }
 
@@ -109,45 +119,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       return;
     }
 
-    // Password (optional). If either field non-empty, require both + match.
-    if (_newPw.text.isNotEmpty || _currentPw.text.isNotEmpty) {
-      if (_currentPw.text.isEmpty) {
-        setState(() {
-          _busy = false;
-          _error = 'Enter your current password to change it';
-        });
-        return;
-      }
-      if (_newPw.text.length < 6) {
-        setState(() {
-          _busy = false;
-          _error = 'New password must be at least 6 characters';
-        });
-        return;
-      }
-      if (_newPw.text != _confirmPw.text) {
-        setState(() {
-          _busy = false;
-          _error = 'New passwords do not match';
-        });
-        return;
-      }
-      final pwRes = await ref
-          .read(authRepositoryProvider)
-          .changePassword(
-            currentPassword: _currentPw.text,
-            newPassword: _newPw.text,
-          );
-      final pwFailure = pwRes.fold<String?>((f) => f.message, (_) => null);
-      if (pwFailure != null) {
-        setState(() {
-          _busy = false;
-          _error = pwFailure;
-        });
-        return;
-      }
-    }
-
     final res = await ref
         .read(profileRepositoryProvider)
         .updateProfile(
@@ -159,6 +130,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           specialities: me.role == UserRole.mechanic
               ? _specialities.toList()
               : null,
+          showHistory: _showHistory,
+          showDealsCount: _showDealsCount,
+          showBadges: _showBadges,
         );
     if (!mounted) return;
     res.fold(
@@ -174,6 +148,18 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         context.pop();
       },
     );
+  }
+
+  Future<void> _openChangePasswordDialog() async {
+    final changed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const _ChangePasswordDialog(),
+    );
+    if (!mounted) return;
+    if (changed == true) {
+      setState(() => _info = 'Password updated');
+    }
   }
 
   Future<void> _openChangePinDialog() async {
@@ -292,31 +278,39 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               if (me != null) _PortfolioSection(uid: me.uid),
             ],
             const SizedBox(height: AppSpacing.xl),
-            Text('Change password', style: AppTypography.headingM),
+            Text('Privacy', style: AppTypography.headingM),
             const SizedBox(height: AppSpacing.s),
             Text(
-              'Leave blank to keep your current password.',
+              'Choose what other people can see on your profile.',
               style: AppTypography.bodyS,
             ),
             const SizedBox(height: AppSpacing.m),
-            LabeledTextField(
-              label: 'Current password',
-              controller: _currentPw,
-              obscure: true,
+            _PrivacyToggle(
+              label: 'Show my history',
+              value: _showHistory,
+              onChanged: (v) => setState(() => _showHistory = v),
             ),
             const SizedBox(height: AppSpacing.s),
-            LabeledTextField(
-              label: 'New password',
-              controller: _newPw,
-              obscure: true,
+            _PrivacyToggle(
+              label: 'Show how many deals I\'ve done',
+              value: _showDealsCount,
+              onChanged: (v) => setState(() => _showDealsCount = v),
             ),
             const SizedBox(height: AppSpacing.s),
-            LabeledTextField(
-              label: 'Confirm new password',
-              controller: _confirmPw,
-              obscure: true,
+            _PrivacyToggle(
+              label: 'Show my badges',
+              value: _showBadges,
+              onChanged: (v) => setState(() => _showBadges = v),
             ),
             const SizedBox(height: AppSpacing.xl),
+            Text('Security', style: AppTypography.headingM),
+            const SizedBox(height: AppSpacing.m),
+            _NavRowCompact(
+              icon: Icons.password_outlined,
+              label: 'Change password',
+              onTap: _openChangePasswordDialog,
+            ),
+            const SizedBox(height: AppSpacing.s),
             _NavRowCompact(
               icon: Icons.lock_outline,
               label: 'Change PIN',
@@ -513,6 +507,170 @@ class _ChangePinDialogState extends ConsumerState<_ChangePinDialog> {
                   NumericKeypad(onDigit: _onDigit, onBackspace: _onBack),
                 ],
               ),
+      ),
+    );
+  }
+}
+
+class _ChangePasswordDialog extends ConsumerStatefulWidget {
+  const _ChangePasswordDialog();
+
+  @override
+  ConsumerState<_ChangePasswordDialog> createState() =>
+      _ChangePasswordDialogState();
+}
+
+class _ChangePasswordDialogState extends ConsumerState<_ChangePasswordDialog> {
+  final _currentPw = TextEditingController();
+  final _newPw = TextEditingController();
+  final _confirmPw = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _currentPw.dispose();
+    _newPw.dispose();
+    _confirmPw.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_currentPw.text.isEmpty) {
+      setState(() => _error = 'Enter your current password');
+      return;
+    }
+    if (_newPw.text.length < 6) {
+      setState(() => _error = 'New password must be at least 6 characters');
+      return;
+    }
+    if (_newPw.text != _confirmPw.text) {
+      setState(() => _error = 'New passwords do not match');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final res = await ref
+        .read(authRepositoryProvider)
+        .changePassword(
+          currentPassword: _currentPw.text,
+          newPassword: _newPw.text,
+        );
+    if (!mounted) return;
+    res.fold(
+      (f) => setState(() {
+        _busy = false;
+        _error = f.message;
+      }),
+      (_) => Navigator.of(context).pop(true),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: AppColors.background,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text('Change password', style: AppTypography.headingM),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close, color: AppColors.textPrimary),
+                  onPressed: _busy
+                      ? null
+                      : () => Navigator.of(context).pop(false),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.m),
+            LabeledTextField(
+              label: 'Current password',
+              controller: _currentPw,
+              obscure: true,
+            ),
+            const SizedBox(height: AppSpacing.s),
+            LabeledTextField(
+              label: 'New password',
+              controller: _newPw,
+              obscure: true,
+            ),
+            const SizedBox(height: AppSpacing.s),
+            LabeledTextField(
+              label: 'Confirm new password',
+              controller: _confirmPw,
+              obscure: true,
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: AppSpacing.s),
+              Text(
+                _error!,
+                style: AppTypography.bodyM.copyWith(color: AppColors.error),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.l),
+            PrimaryButton(
+              label: 'Update password',
+              loading: _busy,
+              onPressed: _submit,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PrivacyToggle extends StatelessWidget {
+  const _PrivacyToggle({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        side: BorderSide(color: AppColors.border),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => onChanged(!value),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  style: AppTypography.bodyL.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Switch(
+                value: value,
+                onChanged: onChanged,
+                activeTrackColor: AppColors.primary,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

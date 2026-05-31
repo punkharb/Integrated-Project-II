@@ -25,6 +25,7 @@ const _kHeroBg = Color(0xFF1A3A2A);
 const _kAvatarBg = Color(0xFFD9E6D5);
 const _kAvatarBorder = Color(0xFF244535);
 const _kEditButtonBg = Color(0xFFC36640);
+const _kSignOutBg = Color(0xFFB00020);
 const _kCardBorder = Color(0xFFEBE8DD);
 const _kImpactNumber = Color(0xFF032416);
 const _kViewAllLink = Color(0xFF984627);
@@ -133,7 +134,7 @@ class _ProfileContent extends StatelessWidget {
       const SizedBox(height: 26),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: _ImpactCard(uid: uid),
+        child: _ImpactCard(uid: uid, isMe: isMe),
       ),
       const SizedBox(height: 32),
       Padding(
@@ -282,9 +283,20 @@ class _HeroSection extends StatelessWidget {
                     onTap: () => context.push(AppRoutes.profileEdit),
                   ),
                 ),
-                const SizedBox(width: 21),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: _HeroButton(label: 'Sign out', onTap: onSignOut),
+                  child: _HeroButton(
+                    label: 'History',
+                    onTap: () => context.push(AppRoutes.profileHistory),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _HeroButton(
+                    label: 'Sign out',
+                    color: _kSignOutBg,
+                    onTap: onSignOut,
+                  ),
                 ),
               ],
             ),
@@ -296,14 +308,19 @@ class _HeroSection extends StatelessWidget {
 }
 
 class _HeroButton extends StatelessWidget {
-  const _HeroButton({required this.label, required this.onTap});
+  const _HeroButton({
+    required this.label,
+    required this.onTap,
+    this.color = _kEditButtonBg,
+  });
   final String label;
   final VoidCallback onTap;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: _kEditButtonBg,
+      color: color,
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
@@ -327,8 +344,9 @@ class _HeroButton extends StatelessWidget {
 }
 
 class _ImpactCard extends ConsumerWidget {
-  const _ImpactCard({required this.uid});
+  const _ImpactCard({required this.uid, required this.isMe});
   final String uid;
+  final bool isMe;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -400,28 +418,61 @@ class _ImpactCard extends ConsumerWidget {
             const SizedBox(height: 20),
             Container(height: 1, color: _kCardBorder),
             const SizedBox(height: 25),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Items saved',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 16,
-                    height: 24 / 16,
-                    color: _kImpactNumber,
-                  ),
-                ),
-                Text(
-                  '$itemsSaved',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 16,
-                    height: 24 / 16,
-                    color: _kImpactNumber,
-                  ),
-                ),
-              ],
-            ),
+            _DealsDoneRow(count: itemsSaved, isMe: isMe),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DealsDoneRow extends StatelessWidget {
+  const _DealsDoneRow({required this.count, required this.isMe});
+  final int count;
+  final bool isMe;
+
+  @override
+  Widget build(BuildContext context) {
+    final row = Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Row(
+          children: [
+            Text(
+              'Deals done',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 16,
+                height: 24 / 16,
+                color: _kImpactNumber,
+              ),
+            ),
+            if (isMe) ...[
+              const SizedBox(width: 6),
+              const Icon(Icons.chevron_right, size: 18, color: _kViewAllLink),
+            ],
+          ],
+        ),
+        Text(
+          '$count',
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 16,
+            height: 24 / 16,
+            color: _kImpactNumber,
+          ),
+        ),
+      ],
+    );
+    // Only my own profile links through to my deal History.
+    if (!isMe) return row;
+    return Semantics(
+      button: true,
+      label: 'Deals done, $count. View history',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => context.push(AppRoutes.profileHistory),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: row,
         ),
       ),
     );

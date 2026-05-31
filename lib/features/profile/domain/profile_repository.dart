@@ -15,6 +15,9 @@ abstract class ProfileRepository {
     String? city,
     String? bio,
     List<String>? specialities,
+    bool? showHistory,
+    bool? showDealsCount,
+    bool? showBadges,
   });
   Stream<List<PortfolioItem>> watchPortfolio(String uid);
   Future<Either<Failure, Unit>> addPortfolioItem({
