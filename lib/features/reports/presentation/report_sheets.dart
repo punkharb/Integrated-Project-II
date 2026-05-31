@@ -35,8 +35,8 @@ class _ReportFlowState extends ConsumerState<ReportFlow> {
     setState(() => _busy = true);
     final me = ref.read(authStateProvider).asData?.value;
     if (me == null || _reason == null) return;
-    await ref
-        .read(reportDatasourceProvider)
+    final result = await ref
+        .read(reportRepositoryProvider)
         .submit(
           reporterUid: me.uid,
           report: NewReport(
@@ -47,10 +47,18 @@ class _ReportFlowState extends ConsumerState<ReportFlow> {
           ),
         );
     if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _step = 3;
-    });
+    result.fold(
+      (failure) {
+        setState(() => _busy = false);
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(failure.message)));
+      },
+      (_) => setState(() {
+        _busy = false;
+        _step = 3;
+      }),
+    );
   }
 
   @override

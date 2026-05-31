@@ -135,7 +135,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.text('STEP 1 OF 4'), findsOneWidget);
     expect(find.text('Photos'), findsOneWidget);
-    expect(find.text("Show what you're selling"), findsOneWidget);
+    expect(find.text("Show what you're posting"), findsOneWidget);
   });
 
   testWidgets('Continue is disabled with no photos', (tester) async {

@@ -4,10 +4,12 @@
 // reason being chosen, that "Review" is gated on non-empty details, and that
 // Submit writes a report doc + advances to the "Done" step.
 //
-// The report datasource is backed by fake_cloud_firestore so submit() writes
-// without touching real Firebase. ReportFlow is pushed onto a GoRouter stack
-// so its context.pop() back-navigation is valid.
+// The report repository is backed by a fake that delegates to
+// fake_cloud_firestore so submit() writes without touching real Firebase.
+// ReportFlow is pushed onto a GoRouter stack so its context.pop()
+// back-navigation is valid.
 
+import 'package:dartz/dartz.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +19,9 @@ import 'package:repairapp/features/auth/domain/auth_repository.dart';
 import 'package:repairapp/features/auth/domain/user_role.dart';
 import 'package:repairapp/features/auth/presentation/auth_providers.dart';
 import 'package:repairapp/features/reports/data/report_firestore_datasource.dart';
+import 'package:repairapp/features/reports/data/report_repository_impl.dart';
+import 'package:repairapp/features/reports/domain/report.dart';
+import 'package:repairapp/features/reports/domain/report_repository.dart';
 import 'package:repairapp/features/reports/presentation/report_providers.dart';
 import 'package:repairapp/features/reports/presentation/report_sheets.dart';
 
@@ -57,8 +62,8 @@ Future<FakeFirebaseFirestore> _pumpFlow(WidgetTester tester) async {
     ProviderScope(
       overrides: [
         authStateProvider.overrideWith((_) => Stream.value(_me)),
-        reportDatasourceProvider.overrideWithValue(
-          ReportFirestoreDatasource(db: fakeDb),
+        reportRepositoryProvider.overrideWithValue(
+          ReportRepositoryImpl(ds: ReportFirestoreDatasource(db: fakeDb)),
         ),
       ],
       // Watch authStateProvider above the router so the overridden stream is
@@ -160,4 +165,60 @@ void main() {
     expect(data['details'], 'Sent abusive messages.');
     expect(data['status'], 'open');
   });
+
+  testWidgets('Submit shows snackbar on repository failure', (tester) async {
+    setPhoneSurface(tester);
+
+    // Override with a repo that always fails.
+    final router = GoRouter(
+      initialLocation: '/report',
+      routes: [
+        GoRoute(
+          path: '/report',
+          builder: (_, _) => const ReportFlow(subjectUid: 'subject1'),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((_) => Stream.value(_me)),
+          reportRepositoryProvider.overrideWithValue(_AlwaysFailRepo()),
+        ],
+        child: Consumer(
+          builder: (context, ref, child) {
+            ref.watch(authStateProvider);
+            return child!;
+          },
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Suspected scam'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'details');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Review'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Submit'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.text('something went wrong'), findsOneWidget);
+  });
+}
+
+class _AlwaysFailRepo implements ReportRepository {
+  @override
+  Future<Either<Failure, Unit>> submit({
+    required String reporterUid,
+    required NewReport report,
+  }) async => const Left(Failure('something went wrong'));
 }

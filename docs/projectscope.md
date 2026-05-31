@@ -87,6 +87,8 @@ lib/
       domain/            estimate.dart
       presentation/      estimate_button (entry point from new_post_flow), estimator_providers
     reports/
+      data/              report_firestore_datasource, report_repository_impl
+      domain/            report.dart (ReportReason enum, NewReport), report_repository.dart
       presentation/      report_sheets (full flow in a bottom-sheet stack), report_providers
 ```
 
@@ -173,9 +175,11 @@ ratings/{ratingId}                        // mutual, one per job per direction
 
 reports/{reportId}                        // user-submitted reports
   - reporterUid: string
-  - targetUid: string
-  - reason: string
-  - postId: string?
+  - subjectUid: string?                   // uid of the reported user (optional)
+  - reason: string                        // ReportReason.id (enum name)
+  - details: string                       // free-text description
+  - postId: string?                       // associated post (optional)
+  - status: string                        // 'open' on create; updated by admin
   - createdAt: serverTimestamp
 ```
 
