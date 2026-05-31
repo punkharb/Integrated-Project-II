@@ -201,7 +201,7 @@ class _PhotosStep extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            "Show what you're selling",
+            "Show what you're posting",
             style: GoogleFonts.instrumentSerif(
               fontSize: 36,
               height: 38 / 36,
@@ -210,7 +210,7 @@ class _PhotosStep extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Add 2-6 photos. Close-ups of the damage help mechanics quote accurately.',
+            'Add 2-6 photos. Close-ups of the damage can help others determine better.',
             style: AppTypography.bodyM.copyWith(
               color: const Color(0xFF424843),
               height: 24 / 14,

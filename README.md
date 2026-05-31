@@ -71,7 +71,7 @@ Architecture: Clean Architecture per feature. `lib/features/<name>/{data,domain,
   - **PR Checks** — analyze + format + test + functions-lint + deps-audit + `gitleaks` secret scan + `web-smoke` (headless Chrome integration)
   - **Build** — APK + web artifacts on push to main
   - **Deploy** — manual dispatch (hosting / rules / all) via `FIREBASE_TOKEN`
-- Tests: `flutter analyze` clean · `flutter test` **237 pass / 0 skip / 0 fail** · Android emulator e2e (`signup → publish → accept → confirm → rating` + negative deny tests) · all 22 screen-level widgets covered · AI estimator unit + widget tests, portfolio unit + widget tests
+- Tests: `flutter analyze` clean · `flutter test` **250 pass / 0 skip / 0 fail** · Android emulator e2e (`signup → publish → accept → confirm → rating` + negative deny tests) · all 22 screen-level widgets covered · AI estimator unit + widget tests, portfolio unit + widget tests
 - Golden tests tagged `golden`, excluded from CI via `--exclude-tags golden` (cross-OS font drift). `dart_test.yaml` declares the tag.
 
 **Remaining / deferred (non-gating, demo scope):**
@@ -299,5 +299,7 @@ Private — coursework for Integrated Project II.
 ### Remaining follow-ups
 
 _All previously tracked follow-ups are now closed._
+
+> **Closed `feature/reports-repository-layer`:** Reports feature now has full clean-architecture layering — `ReportRepository` interface + `ReportRepositoryImpl` added (`data/` + `domain/` layers); `report_sheets.dart` updated to fold `Either<Failure,Unit>` and surface failure snackbar; widget test updated to override the repository provider + failure-path snackbar test added; `new_post_flow.dart` photos-step copy updated. Suite **250 pass / 0 skip / 0 fail**.
 
 > **Closed 2026-05-31 (hardening pass):** Full `@riverpod` codegen rollout across all 9 features (auth, chat, eco, jobs, profile, ratings, reports, ai_estimator, posts — all `.g.dart` committed) · `acceptByMechanic` moved to Firestore transaction (concurrent accepts rejected) · `isServerTimestamp(updatedAt)` added to rules · `leaderboardProvider` implemented · Supabase RLS deployed for `photo` bucket via `SupabaseAuthBridge` (Firebase→Supabase JWT exchange) · 3 new test files (`supabase_auth_bridge_test`, `eco_repository_impl_test`, `post_firestore_datasource_test`). **Closed 2026-05-31 (tests):** `pin_confirm_screen` + `pin_scaffold` + walkthrough-service unit tests added; `repair_details_screen` pre-existing test failure fixed (missing `ratingsForUidProvider` override + stale button-label assertion); `projectscope.md` updated to reflect actual routes, schema, eco implementation, and CI secrets. Suite 215 / 0 / 0 (237 pass after AI estimator + portfolio test additions). **Closed 2026-05-30 (WebAuthn pass):** real Web WebAuthn ceremony (`navigator.credentials`, client-side gesture, password fallback) + self-only Firestore rule for `webauthnCredentialIds` (emulator-verified). **Closed 2026-05-30 (rubric-literal pass):** Riverpod codegen demonstrated · 3 remaining screens + scaling test written (all 22 covered) · web integration smoke in CI · image downscale + ≤2 MB guard · dynamic-type bounded scaling · Crashlytics deliberate-crash trigger. **Closed 2026-05-29:** real emulator e2e · 7 skipped widget tests · role route guard · `posts.update` rule hardened.

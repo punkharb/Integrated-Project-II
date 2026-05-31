@@ -39,7 +39,7 @@ supabase functions deploy estimate-repair-cost --project-ref ocyoevgeawjelaxlqhm
 
 ## Architecture (big picture)
 
-**Clean architecture per feature.** Each `lib/features/<name>/` has `data/` (Firebase datasources, repository impls), `domain/` (plain Dart models, repository interfaces, `Either<Failure, T>` via `dartz`), `presentation/` (screens + Riverpod controllers/providers). `eco/` is presentation-only — it derives values from `posts` + `jobs` streams.
+**Clean architecture per feature.** Each `lib/features/<name>/` has `data/` (Firebase datasources, repository impls), `domain/` (plain Dart models, repository interfaces, `Either<Failure, T>` via `dartz`), `presentation/` (screens + Riverpod controllers/providers).
 
 **State + nav:** `flutter_riverpod` for all shared state (no `setState` for app state). `go_router`'s `routerProvider` watches `authStateProvider` and redirects: unauth → `/login`, auth-on-auth-route → `/home`, role mismatch → `/home` with snackbar.
 

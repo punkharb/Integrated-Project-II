@@ -1,0 +1,191 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{parskip}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage{xcolor}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue
+}
+
+\titleformat{\section}{\large\bfseries}{}{0em}{}[\titlerule]
+\titleformat{\subsection}{\normalsize\bfseries}{}{0em}{}
+
+\title{\textbf{RepairApp} \\ \large Integrated Project II --- Brief Summary Report}
+\author{Group IV \\ King Mongkut's University of Technology Thonburi}
+\date{May 2026}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+% ──────────────────────────────────────────────
+\section{Product Overview}
+
+RepairApp is a Flutter-based marketplace that connects item owners (\emph{customers}) with repair technicians (\emph{mechanics}). Its core purpose is to reduce unnecessary waste by giving broken or unused items a second life --- either through on-site repair or local sale. The application is aligned with \textbf{SDG~12} (Responsible Consumption and Production) and \textbf{SDG~13} (Climate Action).
+
+A customer posts a broken or unused item with photos, a price range, a category, and a location. They choose one of two post types: \texttt{repair\_request} (on-site repair) or \texttt{sell} (meet-up handover). A mechanic browses the feed, submits a quote, opens a chat channel, and accepts the job. Both parties independently confirm completion; the app then prompts mutual rating and records the eco-impact of the saved item.
+
+The live web deployment is available at \url{https://integrated-project-ii-group-iv.web.app}.
+
+% ──────────────────────────────────────────────
+\section{Requirements and Constraints Compliance}
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+\textbf{Constraint} & \textbf{Status} & \textbf{Evidence} \\
+\midrule
+Client-server architecture & \checkmark & Flutter client $\leftrightarrow$ Firebase + Supabase backends \\
+Flutter frontend           & \checkmark & Android + Web targets; 9 feature modules \\
+Database on the backend    & \checkmark & Cloud Firestore (8 collections, 15 composite indexes) \\
+CRUD on the database       & \checkmark & Full create/read/update/delete across all collections \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% ──────────────────────────────────────────────
+\section{Technology Stack}
+
+\begin{center}
+\begin{tabular}{>{\bfseries}ll}
+\toprule
+Layer & Choice \\
+\midrule
+Frontend        & Flutter 3.x (Android + Web) \\
+State           & Riverpod 2.x with \texttt{riverpod\_generator} codegen \\
+Navigation      & GoRouter with \texttt{authStateProvider} redirect guards \\
+Authentication  & Firebase Auth (Email/Password) + biometric gates \\
+Database        & Cloud Firestore (NoSQL, denormalised schema) \\
+File storage    & Supabase Storage (single \texttt{photo} bucket, RLS-enforced) \\
+Serverless      & Supabase Edge Function \texttt{estimate-repair-cost} (Gemini proxy) \\
+Observability   & Firebase Crashlytics (mobile) + structured logging \\
+Feature flags   & Firebase Remote Config (1\,h TTL) \\
+Offline cache   & Hive (\texttt{app\_prefs} box, scoped services) \\
+CI/CD           & GitHub Actions (analyze, test, build, deploy) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% ──────────────────────────────────────────────
+\section{Architecture}
+
+The project follows \textbf{Clean Architecture} strictly per feature. Every feature folder under \texttt{lib/features/<name>/} is divided into three layers:
+
+\begin{itemize}[noitemsep]
+    \item \textbf{domain/} --- Plain Dart models, repository interfaces, and \texttt{Either\textless Failure,~T\textgreater} contracts. Zero Flutter or Firebase imports.
+    \item \textbf{data/} --- Repository implementations backed by Firebase or Supabase datasources.
+    \item \textbf{presentation/} --- Riverpod controllers/providers and Flutter screens. No direct datasource access.
+\end{itemize}
+
+Nine feature modules are implemented: \texttt{auth}, \texttt{posts}, \texttt{jobs}, \texttt{chat}, \texttt{profile}, \texttt{ratings}, \texttt{eco}, \texttt{reports}, and \texttt{ai\_estimator}.
+
+\subsection{Database Schema (Firestore)}
+
+Eight top-level collections are used: \texttt{users}, \texttt{posts}, \texttt{jobs}, \texttt{chats} (with a \texttt{messages} sub-collection), \texttt{ratings}, and \texttt{reports}. The schema is denormalised where needed for feed performance (e.g.\ \texttt{ownerName} stored on each post). Fifteen composite indexes are deployed. All timestamps use \texttt{serverTimestamp()} --- never \texttt{DateTime.now()} from the client.
+
+\subsection{Job State Machine}
+
+\begin{center}
+\texttt{open} $\to$ \texttt{matched} $\to$ \texttt{in\_progress} $\to$ \texttt{done} (or \texttt{cancelled})
+\end{center}
+
+Completion requires \emph{both} \texttt{customerConfirmedDone} and \texttt{mechanicConfirmedDone} to be set to true, preventing unilateral closure. Job creation uses a Firestore transaction to prevent accept-race conditions.
+
+% ──────────────────────────────────────────────
+\section{Key Features}
+
+\begin{description}[leftmargin=2cm, style=nextline]
+    \item[Authentication] Firebase Email/Password with biometric confirmation gates on two flows: customer publishing a post, and mechanic starting a job. Mobile uses \texttt{local\_auth} with Android Keystore; web runs a real WebAuthn ceremony with a password fallback.
+
+    \item[Feed \& Posts] Filterable item feed with category, status, and location. Customers attach up to five photos (compressed to $\leq$2\,MB each via Supabase Storage). AI cost estimator (feature-flagged) suggests a repair price range via a Supabase Edge Function calling Gemini 2.5 Flash --- the API key never leaves the server.
+
+    \item[Jobs \& Chat] Mechanics quote directly from the post detail screen. Accepting creates a job document and opens a real-time chat channel between the two parties. Both parties confirm completion independently.
+
+    \item[Ratings] Mutual one-per-job ratings (1--5 stars with a comment) are enabled after a job reaches \texttt{done}. Mechanic profiles display aggregate rating and completed-job count.
+
+    \item[Eco Impact] Each completed job contributes to \texttt{itemsSavedCount} and \texttt{co2SavedKg}. These values are derived on-read from the user's own \texttt{posts} and \texttt{jobs} streams --- no Cloud Function or persisted counters required. A public leaderboard ranks mechanics by jobs completed.
+
+    \item[Reports] Any authenticated user can submit a report against a post or user. Reports are stored in Firestore and moderated via the Firebase console (admin-only read).
+\end{description}
+
+% ──────────────────────────────────────────────
+\section{Security \& Access Control}
+
+Firestore security rules enforce role-based access at the document and field level:
+
+\begin{itemize}[noitemsep]
+    \item Unauthenticated users have no read or write access to any collection.
+    \item \texttt{ownerUid} writes are rejected unless \texttt{request.resource.data.ownerUid == request.auth.uid}.
+    \item Field-level update permissions use \texttt{affectedKeys()} diffing --- mechanics can only flip their own \texttt{mechanicConfirmedDone} field.
+    \item Supabase Storage RLS enforces path-prefix ownership via a Firebase UID claim (exchanged by \texttt{SupabaseAuthBridge}).
+    \item No secrets are committed to the repository. The Gemini API key lives exclusively in Supabase Edge Function environment variables.
+\end{itemize}
+
+% ──────────────────────────────────────────────
+\section{Multi-Agent Orchestration (R3)}
+
+Five scoped Claude Code sub-agents are defined in \texttt{.claude/agents/}:
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\textbf{Agent} & \textbf{Responsibility} \\
+\midrule
+\texttt{architect}           & Layering, provider graph, schema decisions (diagnose only) \\
+\texttt{flutter\_engineer}   & Screens, controllers, providers, GoRouter, theming \\
+\texttt{firebase\_specialist}& Firestore, Supabase Storage, rules, indexes \\
+\texttt{qa\_engineer}        & Test suite, \texttt{flutter analyze}, manual flow QA \\
+\texttt{security}            & Auth, RBAC, biometric, secrets, CVE review \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A writer-reviewer separation is enforced: \texttt{flutter\_engineer} writes, \texttt{architect} reviews; \texttt{firebase\_specialist} writes, \texttt{security} reviews.
+
+% ──────────────────────────────────────────────
+\section{Quality Gates (R5)}
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+\textbf{Gate} & \textbf{Requirement} & \textbf{Status} \\
+\midrule
+Correctness    & \texttt{flutter analyze} clean; \texttt{flutter test} green; $>$80\% domain coverage & \checkmark~251 pass / 0 fail; 94.7\% domain coverage \\
+Security       & No secrets committed; rules reviewed; biometric gates enforced              & \checkmark \\
+Accessibility  & Semantics labels; WCAG 2.2 AA contrast; $\geq$48$\times$48\,dp tap targets; dynamic type & \checkmark \\
+Performance    & \texttt{ListView.builder}; images $\leq$2\,MB; streams disposed; no sync I/O on UI isolate & \checkmark \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Three GitHub Actions workflows run on every pull request: static analysis and formatting, the full test suite (including a headless-Chrome web integration test), and a \texttt{gitleaks} secret scan.
+
+% ──────────────────────────────────────────────
+\section{Deployment}
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\textbf{Resource} & \textbf{Value} \\
+\midrule
+Firebase project  & \texttt{integrated-project-ii-group-iv} (Spark plan) \\
+Live web URL      & \url{https://integrated-project-ii-group-iv.web.app} \\
+Supabase project  & \texttt{ocyoevgeawjelaxlqhmm} (free tier) \\
+CI               & GitHub Actions (analyze / build / deploy workflows) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Deployment is triggered manually via \texttt{gh workflow run Deploy} for hosting, rules, or both. The Supabase Edge Function is redeployed via \texttt{supabase functions deploy}.
+
+\end{document}
