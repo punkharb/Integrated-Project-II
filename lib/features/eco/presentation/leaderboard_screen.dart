@@ -1,11 +1,9 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/errors/error_messages.dart';
-
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -15,7 +13,8 @@ import '../../../shared/widgets/widgets.dart';
 import '../../auth/domain/user_role.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../profile/presentation/profile_providers.dart';
-import '../domain/eco_impact.dart';
+import '../domain/leaderboard_entry.dart';
+import 'eco_providers.dart';
 
 const _kRank1Accent = Color(0xFFFD9670);
 const _kRank1Number = Color(0xFF752D0F);
@@ -31,72 +30,6 @@ const _kHighlightText = Color(0xFF244535);
 const _kListTextHeading = Color(0xFF032416);
 const _kCO2Color = Color(0xFF984627);
 
-class LeaderboardEntry {
-  final String uid;
-  final String displayName;
-  final int itemsSaved;
-  final double co2SavedKg;
-  const LeaderboardEntry({
-    required this.uid,
-    required this.displayName,
-    required this.itemsSaved,
-    required this.co2SavedKg,
-  });
-}
-
-final leaderboardProvider = StreamProvider.autoDispose<List<LeaderboardEntry>>((
-  ref,
-) {
-  final db = FirebaseFirestore.instance;
-  return db
-      .collection('posts')
-      .where('status', isEqualTo: 'done')
-      .snapshots()
-      .asyncMap((snap) async {
-        final counts = <String, int>{};
-        final co2 = <String, double>{};
-        for (final d in snap.docs) {
-          final data = d.data();
-          final owner = data['ownerUid'] as String?;
-          final mech = data['matchedMechanicUid'] as String?;
-          final tag = data['tagId'] as String? ?? '';
-          final perItem = ecoCo2For(tag);
-          if (owner != null && owner.isNotEmpty) {
-            counts[owner] = (counts[owner] ?? 0) + 1;
-            co2[owner] = (co2[owner] ?? 0) + perItem;
-          }
-          if (mech != null && mech.isNotEmpty) {
-            counts[mech] = (counts[mech] ?? 0) + 1;
-            co2[mech] = (co2[mech] ?? 0) + perItem;
-          }
-        }
-        final ranked = co2.entries.toList()
-          ..sort((a, b) => b.value.compareTo(a.value));
-        final topN = ranked.take(20).toList();
-        if (topN.isEmpty) return const <LeaderboardEntry>[];
-        final ids = topN.map((e) => e.key).toList();
-        final entries = <LeaderboardEntry>[];
-        for (var i = 0; i < ids.length; i += 30) {
-          final chunk = ids.skip(i).take(30).toList();
-          final users = await db
-              .collection('users')
-              .where(FieldPath.documentId, whereIn: chunk)
-              .get();
-          for (final u in users.docs) {
-            entries.add(
-              LeaderboardEntry(
-                uid: u.id,
-                displayName: u.data()['displayName'] as String? ?? 'User',
-                itemsSaved: counts[u.id] ?? 0,
-                co2SavedKg: co2[u.id] ?? 0,
-              ),
-            );
-          }
-        }
-        entries.sort((a, b) => b.co2SavedKg.compareTo(a.co2SavedKg));
-        return entries;
-      });
-});
 
 class LeaderboardScreen extends ConsumerWidget {
   const LeaderboardScreen({super.key});

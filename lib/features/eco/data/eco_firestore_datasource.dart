@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../domain/eco_impact.dart';
 import '../domain/eco_summary.dart';
+import '../domain/leaderboard_entry.dart';
 
 /// Raw Firestore queries that back [EcoRepository].
 ///
@@ -55,6 +56,58 @@ class EcoFirestoreDatasource {
         itemsWeightKg: weight,
       );
     });
+  }
+
+  Stream<List<LeaderboardEntry>> watchLeaderboard() {
+    return _db
+        .collection('posts')
+        .where('status', isEqualTo: 'done')
+        .snapshots()
+        .asyncMap((snap) async {
+          final counts = <String, int>{};
+          final co2 = <String, double>{};
+          for (final d in snap.docs) {
+            final data = d.data();
+            final owner = data['ownerUid'] as String?;
+            final mech = data['matchedMechanicUid'] as String?;
+            final tag = data['tagId'] as String? ?? '';
+            final perItem = ecoCo2For(tag);
+            if (owner != null && owner.isNotEmpty) {
+              counts[owner] = (counts[owner] ?? 0) + 1;
+              co2[owner] = (co2[owner] ?? 0) + perItem;
+            }
+            if (mech != null && mech.isNotEmpty) {
+              counts[mech] = (counts[mech] ?? 0) + 1;
+              co2[mech] = (co2[mech] ?? 0) + perItem;
+            }
+          }
+          final ranked = co2.entries.toList()
+            ..sort((a, b) => b.value.compareTo(a.value));
+          final topN = ranked.take(20).toList();
+          if (topN.isEmpty) return const <LeaderboardEntry>[];
+          final ids = topN.map((e) => e.key).toList();
+          final entries = <LeaderboardEntry>[];
+          for (var i = 0; i < ids.length; i += 30) {
+            final chunk = ids.skip(i).take(30).toList();
+            final users = await _db
+                .collection('users')
+                .where(FieldPath.documentId, whereIn: chunk)
+                .get();
+            for (final u in users.docs) {
+              entries.add(
+                LeaderboardEntry(
+                  uid: u.id,
+                  displayName: u.data()['displayName'] as String? ?? 'User',
+                  itemsSaved: counts[u.id] ?? 0,
+                  co2SavedKg: co2[u.id] ?? 0,
+                ),
+              );
+            }
+          }
+          entries.sort((a, b) => b.co2SavedKg.compareTo(a.co2SavedKg));
+          return entries;
+        })
+        .handleError((_) {});
   }
 
   Stream<List<QuerySnapshot<Map<String, dynamic>>>> _combine(

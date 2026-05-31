@@ -1,5 +1,6 @@
 import '../domain/eco_repository.dart';
 import '../domain/eco_summary.dart';
+import '../domain/leaderboard_entry.dart';
 import 'eco_firestore_datasource.dart';
 
 /// [EcoRepository] backed by [EcoFirestoreDatasource].
@@ -16,4 +17,7 @@ class EcoRepositoryImpl implements EcoRepository {
 
   @override
   Stream<EcoSummary> watchEcoForUid(String uid) => _ds.watchEcoForUid(uid);
+
+  @override
+  Stream<List<LeaderboardEntry>> watchLeaderboard() => _ds.watchLeaderboard();
 }
