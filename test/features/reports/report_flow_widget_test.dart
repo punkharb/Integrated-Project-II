@@ -17,6 +17,7 @@ import 'package:repairapp/features/auth/domain/auth_repository.dart';
 import 'package:repairapp/features/auth/domain/user_role.dart';
 import 'package:repairapp/features/auth/presentation/auth_providers.dart';
 import 'package:repairapp/features/reports/data/report_firestore_datasource.dart';
+import 'package:repairapp/features/reports/presentation/report_providers.dart';
 import 'package:repairapp/features/reports/presentation/report_sheets.dart';
 
 import '../../support/widget_test_helpers.dart';

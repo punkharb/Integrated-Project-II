@@ -1,23 +1,18 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../data/job_repository_impl.dart';
 import '../domain/job.dart';
 import '../domain/job_repository.dart';
 
-final jobRepositoryProvider = Provider<JobRepository>(
-  (_) => JobRepositoryImpl(),
-);
+part 'job_providers.g.dart';
 
-final myJobsProvider = StreamProvider.autoDispose.family<List<Job>, String>((
-  ref,
-  uid,
-) {
-  return ref.watch(jobRepositoryProvider).watchMyJobs(uid);
-});
+@Riverpod(keepAlive: true)
+JobRepository jobRepository(JobRepositoryRef ref) => JobRepositoryImpl();
 
-final jobByIdProvider = StreamProvider.autoDispose.family<Job?, String>((
-  ref,
-  id,
-) {
-  return ref.watch(jobRepositoryProvider).watchJob(id);
-});
+@riverpod
+Stream<List<Job>> myJobs(MyJobsRef ref, String uid) =>
+    ref.watch(jobRepositoryProvider).watchMyJobs(uid);
+
+@riverpod
+Stream<Job?> jobById(JobByIdRef ref, String id) =>
+    ref.watch(jobRepositoryProvider).watchJob(id);
