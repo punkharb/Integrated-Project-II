@@ -16,6 +16,10 @@ Widget _wrap() {
     routes: [
       GoRoute(path: '/', builder: (_, _) => const PinSetScreen()),
       GoRoute(
+        path: '/onboarding/role',
+        builder: (_, _) => const Scaffold(body: Text('role-stub')),
+      ),
+      GoRoute(
         path: '/onboarding/pin-confirm',
         builder: (_, _) => const Scaffold(body: Text('confirm-stub')),
       ),
@@ -25,6 +29,15 @@ Widget _wrap() {
 }
 
 void main() {
+  testWidgets('back arrow navigates to /onboarding/role', (tester) async {
+    setPhoneSurface(tester);
+    await tester.pumpWidget(_wrap());
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    expect(find.text('role-stub'), findsOneWidget);
+  });
+
   testWidgets('renders title, subtitle, and 0 of 6 indicator', (tester) async {
     setPhoneSurface(tester);
     await tester.pumpWidget(_wrap());

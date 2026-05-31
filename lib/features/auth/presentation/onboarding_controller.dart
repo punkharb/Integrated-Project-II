@@ -17,6 +17,10 @@ class OnboardingDraft {
   final String pin;
   final Set<String> specialities;
 
+  /// UID set after [OnboardingController.createAuthAccount] succeeds. Empty
+  /// means the Firebase Auth user has not been created yet.
+  final String uid;
+
   const OnboardingDraft({
     this.displayName = '',
     this.email = '',
@@ -28,6 +32,7 @@ class OnboardingDraft {
     this.role,
     this.pin = '',
     this.specialities = const {},
+    this.uid = '',
   });
 
   bool get profileComplete =>
@@ -50,6 +55,7 @@ class OnboardingDraft {
     UserRole? role,
     String? pin,
     Set<String>? specialities,
+    String? uid,
   }) => OnboardingDraft(
     displayName: displayName ?? this.displayName,
     email: email ?? this.email,
@@ -61,6 +67,7 @@ class OnboardingDraft {
     role: role ?? this.role,
     pin: pin ?? this.pin,
     specialities: specialities ?? this.specialities,
+    uid: uid ?? this.uid,
   );
 }
 
@@ -91,6 +98,19 @@ class OnboardingController extends StateNotifier<OnboardingDraft> {
     );
   }
 
+  /// Creates the Firebase Auth account and stores the uid in the draft.
+  /// Returns an error message on failure (e.g. email-already-in-use), or null
+  /// on success. Call this when the user presses Done on the profile screen.
+  Future<String?> createAuthAccount() async {
+    final result = await _ref
+        .read(authRepositoryProvider)
+        .createAuthUser(state.email, state.password);
+    return result.fold((f) => f.message, (uid) {
+      state = state.copyWith(uid: uid);
+      return null;
+    });
+  }
+
   void setRole(UserRole role) => state = state.copyWith(role: role);
 
   void setPin(String pin) => state = state.copyWith(pin: pin);
@@ -107,18 +127,23 @@ class OnboardingController extends StateNotifier<OnboardingDraft> {
     if (!state.pinComplete) return 'PIN incomplete';
 
     final repo = _ref.read(authRepositoryProvider);
-    final result = await repo.signUpWithProfile(
-      SignupRequest(
-        email: state.email,
-        password: state.password,
-        displayName: state.displayName,
-        avatarId: state.avatarId,
-        city: state.city,
-        bio: state.bio,
-        role: state.role!,
-        specialities: state.specialities.toList(),
-      ),
+    final req = SignupRequest(
+      email: state.email,
+      password: state.password,
+      displayName: state.displayName,
+      avatarId: state.avatarId,
+      city: state.city,
+      bio: state.bio,
+      role: state.role!,
+      specialities: state.specialities.toList(),
     );
+
+    // If createAuthAccount already created the Firebase Auth user, only write
+    // the Firestore doc. Otherwise fall back to the full signUpWithProfile.
+    final result = state.uid.isNotEmpty
+        ? await repo.writeUserProfile(state.uid, req)
+        : await repo.signUpWithProfile(req);
+
     return result.fold((f) => f.message, (_) async {
       await _ref.read(pinServiceProvider).setPin(state.pin);
       return null;

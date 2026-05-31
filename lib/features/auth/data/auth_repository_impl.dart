@@ -171,4 +171,58 @@ class AuthRepositoryImpl implements AuthRepository {
       'webauthnCredentialIds': FieldValue.arrayUnion([credentialId]),
     });
   }
+
+  @override
+  Future<Either<Failure, String>> createAuthUser(
+    String email,
+    String password,
+  ) async {
+    try {
+      final cred = await _auth.createUserWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
+      return Right(cred.user!.uid);
+    } on FirebaseAuthException catch (e) {
+      return Left(Failure(friendlyAuthError(e)));
+    } catch (e) {
+      return Left(Failure(friendlyError(e)));
+    }
+  }
+
+  @override
+  Future<Either<Failure, AppUser>> writeUserProfile(
+    String uid,
+    SignupRequest req,
+  ) async {
+    try {
+      await _auth.currentUser?.updateDisplayName(req.displayName);
+      await _db.collection('users').doc(uid).set({
+        'email': req.email.trim(),
+        'displayName': req.displayName,
+        'avatarId': req.avatarId,
+        'city': req.city,
+        'bio': req.bio,
+        'role': req.role.id,
+        if (req.role == UserRole.mechanic) 'specialities': req.specialities,
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      return Right(
+        AppUser(
+          uid: uid,
+          email: req.email,
+          role: req.role,
+          displayName: req.displayName,
+          avatarId: req.avatarId,
+          city: req.city,
+          bio: req.bio,
+        ),
+      );
+    } on FirebaseAuthException catch (e) {
+      return Left(Failure(friendlyAuthError(e)));
+    } catch (e) {
+      return Left(Failure(friendlyError(e)));
+    }
+  }
 }

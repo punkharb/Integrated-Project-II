@@ -49,6 +49,18 @@ class _FakeAuthRepo implements AuthRepository {
 
   @override
   Future<void> addWebAuthnCredential(String uid, String credentialId) async {}
+
+  @override
+  Future<Either<Failure, String>> createAuthUser(
+    String email,
+    String password,
+  ) async => const Left(Failure('nope'));
+
+  @override
+  Future<Either<Failure, AppUser>> writeUserProfile(
+    String uid,
+    SignupRequest req,
+  ) async => const Left(Failure('nope'));
 }
 
 Widget _wrap(Widget child, _FakeAuthRepo fake) {

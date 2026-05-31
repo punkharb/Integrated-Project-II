@@ -51,8 +51,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isUnauthRoute =
           loc == AppRoutes.walkthrough ||
           loc == AppRoutes.login ||
-          loc == AppRoutes.signup ||
-          loc.startsWith('/onboarding');
+          loc == AppRoutes.signup;
+      // Onboarding routes are exempt from both auth redirects:
+      //  - unauthenticated users start here (pre-account creation)
+      //  - authenticated users stay here after createUserWithEmailAndPassword
+      //    fires mid-flow (profile Done → role → PIN)
+      final isOnboardingRoute = loc.startsWith('/onboarding');
       // Gate: force first-time users through the walkthrough before login/register.
       // hasSeen() is re-read each call so it reflects the state after _goAndMarkSeen().
       if (!loggedIn &&
@@ -60,8 +64,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           loc != AppRoutes.walkthrough) {
         return AppRoutes.walkthrough;
       }
-      if (!loggedIn && !isUnauthRoute) return AppRoutes.login;
-      if (loggedIn && isUnauthRoute) return AppRoutes.home;
+      if (!isOnboardingRoute) {
+        if (!loggedIn && !isUnauthRoute) return AppRoutes.login;
+        if (loggedIn && isUnauthRoute) return AppRoutes.home;
+      }
       // Role guard (R2 / projectscope § 7): `/post/new` is customer-only.
       // Fail-open if the role isn't resolved yet (null / loading / unknown) —
       // the NewPostFlow screen + Firestore rules still gate the actual write.

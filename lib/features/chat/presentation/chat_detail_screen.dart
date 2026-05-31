@@ -42,6 +42,8 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
   final _search = TextEditingController();
   final _scroll = ScrollController();
   bool _uploading = false;
+  XFile? _pendingImage;
+  Uint8List? _pendingImageBytes;
   bool _searchOpen = false;
 
   /// True once we've seen a non-null Chat for this id. Prevents the
@@ -170,13 +172,17 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
 
   Future<void> _send() async {
     final text = _input.text.trim();
-    if (text.isEmpty) return;
+    final pendingImage = _pendingImage;
+    final pendingBytes = _pendingImageBytes;
+    if (text.isEmpty && pendingImage == null) return;
     final me = ref.read(authStateProvider).asData?.value;
     if (me == null) return;
 
     // Edit branch: write the edit and clear the banner.
+    // (_pendingImage is always null here — attach button is disabled in edit mode.)
     final editing = _editing;
     if (editing != null) {
+      if (text.isEmpty) return;
       _input.clear();
       setState(() => _editing = null);
       final res = await ref
@@ -197,10 +203,57 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
       return;
     }
 
-    // Send branch (with optional reply).
+    // Send branch (with optional reply and/or pending image).
     final reply = _replyingTo;
     _input.clear();
-    setState(() => _replyingTo = null);
+    setState(() {
+      _replyingTo = null;
+      _pendingImage = null;
+      _pendingImageBytes = null;
+    });
+
+    if (pendingBytes != null) {
+      // Upload the staged image then send with optional caption text.
+      setState(() => _uploading = true);
+      try {
+        final uploader = ref.read(supabasePhotoUploadProvider);
+        final url = await uploader.uploadChatImage(
+          chatId: widget.chatId,
+          uid: me.uid,
+          bytes: pendingBytes,
+        );
+        final res = await ref
+            .read(chatRepositoryProvider)
+            .sendMessage(
+              chatId: widget.chatId,
+              senderUid: me.uid,
+              text: text,
+              imageUrl: url,
+              replyToMessageId: reply?.id,
+              replyToPreview: reply == null ? null : _previewOf(reply),
+            );
+        res.fold((failure) {
+          if (!mounted) return;
+          showAppSnackBar(
+            context,
+            message: 'Send failed: ${failure.message}',
+            kind: AppSnackKind.error,
+          );
+        }, (_) {});
+      } catch (e) {
+        if (!mounted) return;
+        showAppSnackBar(
+          context,
+          message: friendlyError(e),
+          kind: AppSnackKind.error,
+        );
+      } finally {
+        if (mounted) setState(() => _uploading = false);
+      }
+      return;
+    }
+
+    // Text-only send.
     await ref
         .read(chatRepositoryProvider)
         .sendMessage(
@@ -218,11 +271,13 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     return t.length > 80 ? '${t.substring(0, 80)}…' : t;
   }
 
+  void _clearPendingImage() => setState(() {
+    _pendingImage = null;
+    _pendingImageBytes = null;
+  });
+
   Future<void> _attachImage() async {
-    final me = ref.read(authStateProvider).asData?.value;
-    if (me == null) return;
-    final picker = ImagePicker();
-    final file = await picker.pickImage(
+    final file = await ImagePicker().pickImage(
       source: ImageSource.gallery,
       imageQuality: 75,
       maxWidth: 1600,
@@ -230,41 +285,12 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     );
     if (file == null) return;
     if (!mounted) return;
-    setState(() => _uploading = true);
-    try {
-      final bytes = await file.readAsBytes();
-      final uploader = ref.read(supabasePhotoUploadProvider);
-      final url = await uploader.uploadChatImage(
-        chatId: widget.chatId,
-        uid: me.uid,
-        bytes: bytes,
-      );
-      final res = await ref
-          .read(chatRepositoryProvider)
-          .sendMessage(
-            chatId: widget.chatId,
-            senderUid: me.uid,
-            text: '',
-            imageUrl: url,
-          );
-      res.fold((failure) {
-        if (!mounted) return;
-        showAppSnackBar(
-          context,
-          message: 'Send failed: ${failure.message}',
-          kind: AppSnackKind.error,
-        );
-      }, (_) {});
-    } catch (e) {
-      if (!mounted) return;
-      showAppSnackBar(
-        context,
-        message: friendlyError(e),
-        kind: AppSnackKind.error,
-      );
-    } finally {
-      if (mounted) setState(() => _uploading = false);
-    }
+    final bytes = await file.readAsBytes();
+    if (!mounted) return;
+    setState(() {
+      _pendingImage = file;
+      _pendingImageBytes = bytes;
+    });
   }
 
   String? _otherUidOf(List<String> participants, String myUid) {
@@ -982,97 +1008,148 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
             child: Container(
               decoration: const BoxDecoration(color: ChatColors.cardBg),
               padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: ChatColors.inputBg,
-                  borderRadius: BorderRadius.circular(9999),
-                  border: Border.all(color: ChatColors.inputBorder),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x0D000000),
-                      offset: Offset(0, 1),
-                      blurRadius: 1,
-                    ),
-                  ],
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 17,
-                    vertical: 9,
-                  ),
-                  child: Row(
-                    children: [
-                      Semantics(
-                        button: true,
-                        label: 'Attach image',
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: (_uploading || blocked || _editing != null)
-                              ? null
-                              : _attachImage,
-                          child: const Padding(
-                            padding: EdgeInsets.all(4),
-                            child: Icon(
-                              Icons.attach_file,
-                              color: ChatColors.muted,
-                              size: 18,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (_pendingImage != null && _pendingImageBytes != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Stack(
+                        alignment: Alignment.topRight,
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.memory(
+                              _pendingImageBytes!,
+                              width: 80,
+                              height: 80,
+                              fit: BoxFit.cover,
                             ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextField(
-                          controller: _input,
-                          minLines: 1,
-                          maxLines: 4,
-                          enabled: !blocked,
-                          textInputAction: TextInputAction.send,
-                          onSubmitted: (_) => _send(),
-                          style: ChatTypography.bubbleBody,
-                          decoration: InputDecoration(
-                            hintText: blocked
-                                ? 'You blocked this user — unblock to chat'
-                                : (_editing != null
-                                      ? 'Edit your message…'
-                                      : 'Message…'),
-                            hintStyle: ChatTypography.inputPlaceholder,
-                            isCollapsed: true,
-                            contentPadding: const EdgeInsets.symmetric(
-                              vertical: 9,
-                              horizontal: 12,
-                            ),
-                            border: InputBorder.none,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Semantics(
-                        button: true,
-                        label: _editing != null ? 'Save edit' : 'Send message',
-                        child: Material(
-                          color: blocked
-                              ? ChatColors.muted
-                              : ChatColors.sendButton,
-                          shape: const CircleBorder(),
-                          child: InkWell(
-                            customBorder: const CircleBorder(),
-                            onTap: blocked ? null : _send,
-                            child: SizedBox(
-                              width: 40,
-                              height: 40,
-                              child: Icon(
-                                _editing != null ? Icons.check : Icons.send,
-                                color: Colors.white,
-                                size: 18,
+                          Semantics(
+                            button: true,
+                            label: 'Remove image',
+                            child: GestureDetector(
+                              onTap: _clearPendingImage,
+                              child: Container(
+                                width: 22,
+                                height: 22,
+                                margin: const EdgeInsets.all(4),
+                                decoration: const BoxDecoration(
+                                  color: AppColors.primary,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.close,
+                                  size: 14,
+                                  color: AppColors.primaryOn,
+                                ),
                               ),
                             ),
                           ),
-                        ),
+                        ],
                       ),
-                    ],
+                    ),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: ChatColors.inputBg,
+                      borderRadius: BorderRadius.circular(9999),
+                      border: Border.all(color: ChatColors.inputBorder),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x0D000000),
+                          offset: Offset(0, 1),
+                          blurRadius: 1,
+                        ),
+                      ],
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 17,
+                        vertical: 9,
+                      ),
+                      child: Row(
+                        children: [
+                          Semantics(
+                            button: true,
+                            label: 'Attach image',
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap:
+                                  (_uploading ||
+                                      blocked ||
+                                      _editing != null ||
+                                      _pendingImage != null)
+                                  ? null
+                                  : _attachImage,
+                              child: const Padding(
+                                padding: EdgeInsets.all(4),
+                                child: Icon(
+                                  Icons.attach_file,
+                                  color: ChatColors.muted,
+                                  size: 18,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: TextField(
+                              controller: _input,
+                              minLines: 1,
+                              maxLines: 4,
+                              enabled: !blocked,
+                              textInputAction: TextInputAction.send,
+                              onSubmitted: (_) => _send(),
+                              style: ChatTypography.bubbleBody,
+                              decoration: InputDecoration(
+                                hintText: blocked
+                                    ? 'You blocked this user — unblock to chat'
+                                    : (_editing != null
+                                          ? 'Edit your message…'
+                                          : 'Message…'),
+                                hintStyle: ChatTypography.inputPlaceholder,
+                                isCollapsed: true,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  vertical: 9,
+                                  horizontal: 12,
+                                ),
+                                border: InputBorder.none,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Semantics(
+                            button: true,
+                            label: _editing != null
+                                ? 'Save edit'
+                                : 'Send message',
+                            child: Material(
+                              color: blocked
+                                  ? ChatColors.muted
+                                  : ChatColors.sendButton,
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: blocked ? null : _send,
+                                child: SizedBox(
+                                  width: 40,
+                                  height: 40,
+                                  child: Icon(
+                                    _editing != null ? Icons.check : Icons.send,
+                                    color: Colors.white,
+                                    size: 18,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
           ),

@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/avatar_icon_picker.dart';
 import '../../../shared/widgets/back_arrow_button.dart';
 import '../../../shared/widgets/labeled_text_field.dart';
@@ -28,6 +29,8 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   final _password = TextEditingController();
   final _confirm = TextEditingController();
   final _form = GlobalKey<FormState>();
+  bool _submitting = false;
+  String? _emailError;
 
   @override
   void initState() {
@@ -39,6 +42,9 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     _bio.text = draft.bio;
     _password.text = draft.password;
     _confirm.text = draft.confirmPassword;
+    _email.addListener(() {
+      if (_emailError != null) setState(() => _emailError = null);
+    });
   }
 
   @override
@@ -52,8 +58,14 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     super.dispose();
   }
 
-  void _onDone() {
+  Future<void> _onDone() async {
     if (!_form.currentState!.validate()) return;
+    setState(() {
+      _submitting = true;
+      _emailError = null;
+    });
+    // Save profile fields into the draft first so createAuthAccount can read
+    // the email and password.
     ref
         .read(onboardingControllerProvider.notifier)
         .updateProfile(
@@ -64,6 +76,17 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
           password: _password.text,
           confirmPassword: _confirm.text,
         );
+    final err = await ref
+        .read(onboardingControllerProvider.notifier)
+        .createAuthAccount();
+    if (!mounted) return;
+    if (err != null) {
+      setState(() {
+        _emailError = err;
+        _submitting = false;
+      });
+      return;
+    }
     context.go(AppRoutes.onboardingRole);
   }
 
@@ -132,6 +155,16 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                     return null;
                   },
                 ),
+                if (_emailError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      _emailError!,
+                      style: AppTypography.bodyS.copyWith(
+                        color: AppColors.error,
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: 20),
                 LabeledTextField(
                   label: 'City',
@@ -164,7 +197,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                       v != _password.text ? 'Passwords do not match' : null,
                 ),
                 const SizedBox(height: 40),
-                _DoneButton(onPressed: _onDone),
+                _DoneButton(onPressed: _submitting ? null : _onDone),
                 const SizedBox(height: 24),
               ],
             ),

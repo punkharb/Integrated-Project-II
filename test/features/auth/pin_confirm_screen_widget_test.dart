@@ -44,6 +44,18 @@ class _OkAuthRepo implements AuthRepository {
 
   @override
   Future<void> addWebAuthnCredential(String uid, String credentialId) async {}
+
+  @override
+  Future<Either<Failure, String>> createAuthUser(
+    String email,
+    String password,
+  ) async => const Right('u1');
+
+  @override
+  Future<Either<Failure, AppUser>> writeUserProfile(
+    String uid,
+    SignupRequest req,
+  ) async => Right(AppUser(uid: uid, email: req.email, role: req.role));
 }
 
 class _FailAuthRepo extends _OkAuthRepo {
@@ -53,6 +65,12 @@ class _FailAuthRepo extends _OkAuthRepo {
   @override
   Future<Either<Failure, AppUser>> signUpWithProfile(SignupRequest req) async =>
       Left(Failure(_message));
+
+  @override
+  Future<Either<Failure, AppUser>> writeUserProfile(
+    String uid,
+    SignupRequest req,
+  ) async => Left(Failure(_message));
 }
 
 // PinService is injectable — override setPin so no secure-storage plugin needed.
@@ -94,6 +112,10 @@ Widget _wrap(ProviderContainer container) {
     routes: [
       GoRoute(path: '/', builder: (_, _) => const PinConfirmScreen()),
       GoRoute(
+        path: '/onboarding/pin-set',
+        builder: (_, _) => const Scaffold(body: Text('pin-set-stub')),
+      ),
+      GoRoute(
         path: '/home',
         builder: (_, _) => const Scaffold(body: Text('home-stub')),
       ),
@@ -110,6 +132,17 @@ Widget _wrap(ProviderContainer container) {
 // ---------------------------------------------------------------------------
 
 void main() {
+  testWidgets('back arrow navigates to /onboarding/pin-set', (tester) async {
+    setPhoneSurface(tester);
+    final container = _container();
+    addTearDown(container.dispose);
+    await tester.pumpWidget(_wrap(container));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    expect(find.text('pin-set-stub'), findsOneWidget);
+  });
+
   testWidgets('renders confirm title + subtitle', (tester) async {
     setPhoneSurface(tester);
     final container = _container();

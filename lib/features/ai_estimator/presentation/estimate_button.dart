@@ -90,7 +90,7 @@ class _EstimateButtonState extends ConsumerState<EstimateButton> {
           Text(
             disabled
                 ? 'Add a photo first to get a free estimate.'
-                : 'Tap to get an instant repair-cost estimate.',
+                : 'Tap to get an instant cost estimation.',
             style: AppTypography.bodyM,
           ),
           if (_result != null) ...[

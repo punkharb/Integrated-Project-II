@@ -90,4 +90,17 @@ abstract class AuthRepository {
   /// Appends a freshly-registered WebAuthn credential id (base64url, unpadded)
   /// to `users/{uid}.webauthnCredentialIds` via `arrayUnion`.
   Future<void> addWebAuthnCredential(String uid, String credentialId);
+
+  /// Creates the Firebase Auth account only (no Firestore doc). Returns the
+  /// new user's uid on success. Fails with [Failure] if the email is already
+  /// registered (`email-already-in-use`).
+  Future<Either<Failure, String>> createAuthUser(String email, String password);
+
+  /// Writes the Firestore user document for an already-authenticated user.
+  /// Call this after [createAuthUser] has succeeded and the full profile is
+  /// collected (role, avatarId, etc.).
+  Future<Either<Failure, AppUser>> writeUserProfile(
+    String uid,
+    SignupRequest req,
+  );
 }

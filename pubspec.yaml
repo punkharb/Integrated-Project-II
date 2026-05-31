@@ -53,6 +53,10 @@ dependencies:
   # compiled into the web build via conditional import.
   web: ^1.1.0
 
+  # HTTP client for Firebase Auth REST API calls (email existence check).
+  # Already a transitive dep (1.6.0); promoted to direct so the import is explicit.
+  http: ^1.0.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -66,6 +70,8 @@ dev_dependencies:
   riverpod_lint: ^2.6.5
   firebase_auth_mocks: ^0.15.2
   fake_cloud_firestore: ^4.1.1
+  image_picker_platform_interface: ^2.10.0
+  plugin_platform_interface: ^2.1.8
 
 flutter:
   uses-material-design: true

@@ -47,7 +47,7 @@ class RolePickerScreen extends ConsumerWidget {
             children: [
               // Back navigation
               GestureDetector(
-                onTap: () => Navigator.maybeOf(context)?.maybePop(),
+                onTap: () => context.go(AppRoutes.onboardingProfile),
                 child: const SizedBox(
                   width: 24,
                   height: 24,
