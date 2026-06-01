@@ -36,52 +36,25 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   bool _showBadges = true;
 
   // Snapshot of the initial state so Discard knows when to prompt.
-  late String _initName;
-  late String _initCity;
-  late String _initBio;
-  late String _initAvatarId;
-  late Set<String> _initSpecialities;
+  String _initName = '';
+  String _initCity = '';
+  String _initBio = '';
+  String _initAvatarId = 'food';
+  Set<String> _initSpecialities = <String>{};
   bool _initShowHistory = true;
   bool _initShowDealsCount = true;
   bool _initShowBadges = true;
 
+  // The auth/profile streams may still be resolving when this screen first
+  // builds — seeding once in initState then left the fields blank. Instead we
+  // seed lazily in build() the first time each source resolves, guarded by
+  // these flags so we never clobber the user's in-progress edits on rebuild.
+  bool _seededUser = false;
+  bool _seededProfile = false;
+
   bool _busy = false;
   String? _error;
   String? _info;
-
-  @override
-  void initState() {
-    super.initState();
-    final me = ref.read(authStateProvider).asData?.value;
-    if (me != null) {
-      _name.text = me.displayName;
-      _city.text = me.city;
-      _bio.text = me.bio;
-      _avatarId = me.avatarId;
-      // Specialities come from the Profile stream rather than AppUser (which
-      // doesn't carry the field). Hydrate after first frame.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        final profile = ref.read(profileByUidProvider(me.uid)).asData?.value;
-        if (profile != null && mounted) {
-          setState(() {
-            _specialities = profile.specialities.toSet();
-            _initSpecialities = {..._specialities};
-            _showHistory = profile.showHistory;
-            _showDealsCount = profile.showDealsCount;
-            _showBadges = profile.showBadges;
-            _initShowHistory = profile.showHistory;
-            _initShowDealsCount = profile.showDealsCount;
-            _initShowBadges = profile.showBadges;
-          });
-        }
-      });
-    }
-    _initName = _name.text;
-    _initCity = _city.text;
-    _initBio = _bio.text;
-    _initAvatarId = _avatarId;
-    _initSpecialities = {..._specialities};
-  }
 
   @override
   void dispose() {
@@ -203,6 +176,37 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final me = ref.watch(authStateProvider).asData?.value;
+
+    // Seed the editable fields the first time each data source resolves.
+    // build() re-runs when the streams emit, so the boxes fill in as soon as
+    // the data is available instead of staying blank when this screen opens
+    // before auth/profile have loaded. Guard flags prevent overwriting edits.
+    if (me != null && !_seededUser) {
+      _name.text = me.displayName;
+      _city.text = me.city;
+      _bio.text = me.bio;
+      _avatarId = me.avatarId;
+      _initName = me.displayName;
+      _initCity = me.city;
+      _initBio = me.bio;
+      _initAvatarId = me.avatarId;
+      _seededUser = true;
+    }
+    final profile = me == null
+        ? null
+        : ref.watch(profileByUidProvider(me.uid)).asData?.value;
+    if (profile != null && !_seededProfile) {
+      _specialities = profile.specialities.toSet();
+      _initSpecialities = {..._specialities};
+      _showHistory = profile.showHistory;
+      _showDealsCount = profile.showDealsCount;
+      _showBadges = profile.showBadges;
+      _initShowHistory = profile.showHistory;
+      _initShowDealsCount = profile.showDealsCount;
+      _initShowBadges = profile.showBadges;
+      _seededProfile = true;
+    }
+
     final isMechanic = me?.role == UserRole.mechanic;
     return Scaffold(
       backgroundColor: AppColors.background,
