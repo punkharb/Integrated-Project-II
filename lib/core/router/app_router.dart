@@ -20,6 +20,7 @@ import '../../features/eco/presentation/leaderboard_screen.dart';
 import '../../features/jobs/presentation/job_confirm_screen.dart';
 import '../../features/profile/presentation/badges_screen.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
+import '../../features/profile/presentation/history_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/reports/presentation/report_sheets.dart';
 import '../../features/jobs/presentation/job_detail_screen.dart';
@@ -146,6 +147,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.profileEdit,
         builder: (_, _) => const EditProfileScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.profileHistory,
+        builder: (_, _) => const HistoryScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.profileHistoryOther,
+        builder: (_, state) =>
+            HistoryScreen(uidOverride: state.pathParameters['uid']),
       ),
       GoRoute(
         path: AppRoutes.profileBadges,

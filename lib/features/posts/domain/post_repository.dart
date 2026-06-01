@@ -35,6 +35,7 @@ class NewPostDraft {
 abstract class PostRepository {
   Stream<List<Post>> watchFeed(FeedFilter filter);
   Stream<List<Post>> watchMyPosts(String ownerUid);
+  Stream<List<Post>> watchCompletedDeals(String uid);
   Stream<Post?> watchPost(String id);
   Future<Either<Failure, Post>> createPost(NewPostDraft draft);
   Future<Either<Failure, Unit>> updateStatus(String id, PostStatus next);

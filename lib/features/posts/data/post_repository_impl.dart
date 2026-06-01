@@ -25,6 +25,10 @@ class PostRepositoryImpl implements PostRepository {
       _ds.watchMyPosts(ownerUid);
 
   @override
+  Stream<List<Post>> watchCompletedDeals(String uid) =>
+      _ds.watchCompletedDeals(uid);
+
+  @override
   Stream<Post?> watchPost(String id) => _ds.watchPost(id);
 
   @override

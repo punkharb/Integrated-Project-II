@@ -30,6 +30,9 @@ class ProfileFirestoreDatasource {
             ratingCount: (data['ratingCount'] as num?)?.toInt() ?? 0,
             specialities:
                 (data['specialities'] as List?)?.cast<String>() ?? const [],
+            showHistory: data['showHistory'] as bool? ?? true,
+            showDealsCount: data['showDealsCount'] as bool? ?? true,
+            showBadges: data['showBadges'] as bool? ?? true,
           );
         })
         .handleError((_) {});
@@ -42,6 +45,9 @@ class ProfileFirestoreDatasource {
     String? city,
     String? bio,
     List<String>? specialities,
+    bool? showHistory,
+    bool? showDealsCount,
+    bool? showBadges,
   }) async {
     final patch = <String, dynamic>{'updatedAt': FieldValue.serverTimestamp()};
     if (displayName != null) patch['displayName'] = displayName;
@@ -49,6 +55,9 @@ class ProfileFirestoreDatasource {
     if (city != null) patch['city'] = city;
     if (bio != null) patch['bio'] = bio;
     if (specialities != null) patch['specialities'] = specialities;
+    if (showHistory != null) patch['showHistory'] = showHistory;
+    if (showDealsCount != null) patch['showDealsCount'] = showDealsCount;
+    if (showBadges != null) patch['showBadges'] = showBadges;
     await _db.collection('users').doc(uid).set(patch, SetOptions(merge: true));
   }
 

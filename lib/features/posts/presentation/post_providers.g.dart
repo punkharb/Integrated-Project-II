@@ -327,5 +327,125 @@ class _MyPostsProviderElement
   String get uid => (origin as MyPostsProvider).uid;
 }
 
+String _$completedDealsHash() => r'7744f1ab43349cbae29168b7af2215121208ad00';
+
+/// See also [completedDeals].
+@ProviderFor(completedDeals)
+const completedDealsProvider = CompletedDealsFamily();
+
+/// See also [completedDeals].
+class CompletedDealsFamily extends Family<AsyncValue<List<Post>>> {
+  /// See also [completedDeals].
+  const CompletedDealsFamily();
+
+  /// See also [completedDeals].
+  CompletedDealsProvider call(String uid) {
+    return CompletedDealsProvider(uid);
+  }
+
+  @override
+  CompletedDealsProvider getProviderOverride(
+    covariant CompletedDealsProvider provider,
+  ) {
+    return call(provider.uid);
+  }
+
+  static const Iterable<ProviderOrFamily>? _dependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get dependencies => _dependencies;
+
+  static const Iterable<ProviderOrFamily>? _allTransitiveDependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get allTransitiveDependencies =>
+      _allTransitiveDependencies;
+
+  @override
+  String? get name => r'completedDealsProvider';
+}
+
+/// See also [completedDeals].
+class CompletedDealsProvider extends AutoDisposeStreamProvider<List<Post>> {
+  /// See also [completedDeals].
+  CompletedDealsProvider(String uid)
+    : this._internal(
+        (ref) => completedDeals(ref as CompletedDealsRef, uid),
+        from: completedDealsProvider,
+        name: r'completedDealsProvider',
+        debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+            ? null
+            : _$completedDealsHash,
+        dependencies: CompletedDealsFamily._dependencies,
+        allTransitiveDependencies:
+            CompletedDealsFamily._allTransitiveDependencies,
+        uid: uid,
+      );
+
+  CompletedDealsProvider._internal(
+    super._createNotifier, {
+    required super.name,
+    required super.dependencies,
+    required super.allTransitiveDependencies,
+    required super.debugGetCreateSourceHash,
+    required super.from,
+    required this.uid,
+  }) : super.internal();
+
+  final String uid;
+
+  @override
+  Override overrideWith(
+    Stream<List<Post>> Function(CompletedDealsRef provider) create,
+  ) {
+    return ProviderOverride(
+      origin: this,
+      override: CompletedDealsProvider._internal(
+        (ref) => create(ref as CompletedDealsRef),
+        from: from,
+        name: null,
+        dependencies: null,
+        allTransitiveDependencies: null,
+        debugGetCreateSourceHash: null,
+        uid: uid,
+      ),
+    );
+  }
+
+  @override
+  AutoDisposeStreamProviderElement<List<Post>> createElement() {
+    return _CompletedDealsProviderElement(this);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is CompletedDealsProvider && other.uid == uid;
+  }
+
+  @override
+  int get hashCode {
+    var hash = _SystemHash.combine(0, runtimeType.hashCode);
+    hash = _SystemHash.combine(hash, uid.hashCode);
+
+    return _SystemHash.finish(hash);
+  }
+}
+
+@Deprecated('Will be removed in 3.0. Use Ref instead')
+// ignore: unused_element
+mixin CompletedDealsRef on AutoDisposeStreamProviderRef<List<Post>> {
+  /// The parameter `uid` of this provider.
+  String get uid;
+}
+
+class _CompletedDealsProviderElement
+    extends AutoDisposeStreamProviderElement<List<Post>>
+    with CompletedDealsRef {
+  _CompletedDealsProviderElement(super.provider);
+
+  @override
+  String get uid => (origin as CompletedDealsProvider).uid;
+}
+
 // ignore_for_file: type=lint
 // ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member, deprecated_member_use_from_same_package
