@@ -63,19 +63,26 @@ class SupabaseAuthBridge {
   }
 
   Future<void> _exchange(fb.User user) async {
-    try {
-      final idToken = await user.getIdToken();
-      if (idToken == null) return;
-      _cachedToken = await _exchangeFn(idToken);
-    } catch (e) {
-      // Non-fatal: uploads fall back to anon key, which only satisfies
-      // the public-read policy. The user sees a permission error on upload
-      // rather than a crash.
-      Log.warn(
-        'Supabase token exchange failed — Storage writes will be rejected by RLS',
-        context: {'error': e.toString()},
-      );
-      _cachedToken = null;
+    const maxAttempts = 3;
+    for (var attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        final idToken = await user.getIdToken();
+        if (idToken == null) return;
+        _cachedToken = await _exchangeFn(idToken);
+        return;
+      } catch (e) {
+        if (attempt < maxAttempts) {
+          await Future.delayed(Duration(seconds: attempt * 2));
+          continue;
+        }
+        // All attempts exhausted — non-fatal: uploads fall back to anon key,
+        // which only satisfies public-read. Writes are rejected by RLS.
+        Log.warn(
+          'Supabase token exchange failed — Storage writes will be rejected by RLS',
+          context: {'error': e.toString()},
+        );
+        _cachedToken = null;
+      }
     }
   }
 

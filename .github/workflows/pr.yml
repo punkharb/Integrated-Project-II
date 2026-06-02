@@ -159,8 +159,10 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Type-check Edge Function
-        run: deno check supabase/functions/estimate-repair-cost/index.ts
+      - name: Type-check Edge Functions
+        run: |
+          deno check supabase/functions/estimate-repair-cost/index.ts
+          deno check supabase/functions/firebase-token-exchange/index.ts
 
   secrets-scan:
     name: gitleaks
