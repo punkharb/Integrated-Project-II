@@ -18,6 +18,7 @@ import '../../../shared/widgets/refix_search_bar.dart';
 import '../../auth/domain/user_role.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../profile/presentation/profile_providers.dart';
+import '../../ratings/presentation/ratings_providers.dart';
 import '../domain/post.dart';
 import '../domain/post_status.dart';
 import 'post_providers.dart';
@@ -328,6 +329,18 @@ class _FeedProductCard extends ConsumerWidget {
       (a) => a.id == (owner?.avatarId ?? 'food'),
       orElse: () => kAvatarIcons.first,
     );
+    // Derive the author's rating live from the `ratings` collection rather
+    // than the `users` doc's avgRating/ratingCount — those aggregate fields
+    // are never written (no Blaze for an onRating trigger), so reading them
+    // would always show "New". Mirrors the profile Reviews section, which
+    // also reads ratings directly.
+    final ratings = ref
+        .watch(ratingsForUidProvider(post.ownerUid))
+        .asData
+        ?.value;
+    final double? authorRating = (ratings != null && ratings.isNotEmpty)
+        ? ratings.fold<int>(0, (acc, r) => acc + r.stars) / ratings.length
+        : null;
     return ProductCard(
       kind: post.category == PostCategory.sell
           ? ProductKind.sell
@@ -340,7 +353,7 @@ class _FeedProductCard extends ConsumerWidget {
       thumbnailUrl: post.photos.isEmpty ? null : post.photos.first,
       authorName: name,
       authorIcon: avatar.icon,
-      authorRating: (owner?.ratingCount ?? 0) > 0 ? owner!.avgRating : null,
+      authorRating: authorRating,
       timeAgo: _timeAgo(post.createdAt),
       onTap: () => context.push('/post/${post.id}'),
     );

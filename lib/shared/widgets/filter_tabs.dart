@@ -46,7 +46,7 @@ class FilterTabs<T> extends StatelessWidget {
   }
 }
 
-class _Tab<T> extends StatelessWidget {
+class _Tab<T> extends StatefulWidget {
   const _Tab({required this.item, required this.active, required this.onTap});
 
   final FilterTabItem<T> item;
@@ -54,17 +54,32 @@ class _Tab<T> extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_Tab<T>> createState() => _TabState<T>();
+}
+
+class _TabState<T> extends State<_Tab<T>> {
+  bool _hovered = false;
+
+  @override
   Widget build(BuildContext context) {
+    final item = widget.item;
+    final active = widget.active;
+    // Inactive tabs gain a soft pill background + pointer cursor on hover
+    // (web). The active tab keeps its underline and ignores hover.
+    final showPill = _hovered && !active;
     // 48dp hit area (WCAG 2.2 AA). Text + count badge are pinned to the
-    // bottom-left so the visible position and underline placement match the
-    // previous layout — the extra height is invisible padding above the
-    // label that grows the InkWell's tap region.
+    // bottom-left so the visible position and underline placement stay put —
+    // the extra height is invisible padding above the label that grows the
+    // tap region.
     return Semantics(
       button: true,
       selected: active,
       label: item.label,
       child: InkWell(
-        onTap: onTap,
+        onTap: widget.onTap,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        hoverColor: Colors.transparent,
+        onHover: (h) => setState(() => _hovered = h),
         child: SizedBox(
           height: 48,
           child: Align(
@@ -72,35 +87,52 @@ class _Tab<T> extends StatelessWidget {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      item.label,
-                      style: AppTypography.tab.copyWith(
-                        color: active ? AppColors.primary : AppColors.textMuted,
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 120),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: showPill ? AppColors.surfaceAlt : Colors.transparent,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        item.label,
+                        style: AppTypography.tab.copyWith(
+                          color: active
+                              ? AppColors.primary
+                              : (_hovered
+                                    ? AppColors.primary
+                                    : AppColors.textMuted),
+                        ),
                       ),
-                    ),
-                    if (item.count != null) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceAlt,
-                          borderRadius: BorderRadius.circular(AppRadius.pill),
-                        ),
-                        child: Text(
-                          '${item.count}',
-                          style: AppTypography.caption.copyWith(
-                            fontWeight: FontWeight.w500,
+                      if (item.count != null) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: showPill
+                                ? AppColors.surface
+                                : AppColors.surfaceAlt,
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                          ),
+                          child: Text(
+                            '${item.count}',
+                            style: AppTypography.caption.copyWith(
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
                 if (active)
                   Positioned(
