@@ -45,7 +45,7 @@ dependencies:
   google_fonts: ^8.1.0
 
   # Local secure storage (PIN)
-  flutter_secure_storage: ^10.3.0
+  flutter_secure_storage: ^10.3.1
   crypto: ^3.0.5
 
   # Web WebAuthn ceremony (R1). Promotes the transitively-available `web`
