@@ -18,37 +18,65 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Stream<AppUser?> authStateChanges() {
-    return _auth.authStateChanges().asyncExpand((u) {
-      if (u == null) return Stream<AppUser?>.value(null);
-      final fallback = AppUser(
-        uid: u.uid,
-        email: u.email ?? '',
-        role: UserRole.customer,
-      );
-      return _db
-          .collection('users')
-          .doc(u.uid)
-          .snapshots()
-          .map<AppUser?>((doc) {
-            final data = doc.data();
-            if (data == null) return fallback;
-            return AppUser(
-              uid: u.uid,
-              email: u.email ?? data['email'] as String? ?? '',
-              role: UserRole.fromId(data['role'] as String?),
-              displayName: data['displayName'] as String? ?? '',
-              avatarId: data['avatarId'] as String? ?? 'food',
-              city: data['city'] as String? ?? '',
-              bio: data['bio'] as String? ?? '',
-              webAuthnCredentialIds: _webAuthnIds(data),
+    // switchMap pattern: cancel the previous Firestore listener whenever a
+    // new Firebase Auth event arrives. asyncExpand would pause the outer
+    // (Firebase Auth) stream while the inner Firestore stream is active;
+    // since snapshots() never completes, that pause is permanent and
+    // logout/re-login events are never received.
+    final controller = StreamController<AppUser?>.broadcast();
+    StreamSubscription<AppUser?>? firestoreSub;
+
+    final authSub = _auth.authStateChanges().listen(
+      (u) {
+        firestoreSub?.cancel();
+        firestoreSub = null;
+        if (u == null) {
+          controller.add(null);
+          return;
+        }
+        final fallback = AppUser(
+          uid: u.uid,
+          email: u.email ?? '',
+          role: UserRole.customer,
+        );
+        firestoreSub = _db
+            .collection('users')
+            .doc(u.uid)
+            .snapshots()
+            .map<AppUser?>((doc) {
+              final data = doc.data();
+              if (data == null) return fallback;
+              return AppUser(
+                uid: u.uid,
+                email: u.email ?? data['email'] as String? ?? '',
+                role: UserRole.fromId(data['role'] as String?),
+                displayName: data['displayName'] as String? ?? '',
+                avatarId: data['avatarId'] as String? ?? 'food',
+                city: data['city'] as String? ?? '',
+                bio: data['bio'] as String? ?? '',
+                webAuthnCredentialIds: _webAuthnIds(data),
+              );
+            })
+            .transform(
+              StreamTransformer<AppUser?, AppUser?>.fromHandlers(
+                handleError: (_, _, sink) => sink.add(fallback),
+              ),
+            )
+            .listen(
+              controller.add,
+              onError: (e, s) => controller.addError(e, s),
             );
-          })
-          .transform(
-            StreamTransformer<AppUser?, AppUser?>.fromHandlers(
-              handleError: (_, _, sink) => sink.add(fallback),
-            ),
-          );
-    });
+      },
+      onError: (e, s) => controller.addError(e, s),
+      onDone: controller.close,
+    );
+
+    controller.onCancel = () {
+      authSub.cancel();
+      firestoreSub?.cancel();
+    };
+
+    return controller.stream;
   }
 
   @override
