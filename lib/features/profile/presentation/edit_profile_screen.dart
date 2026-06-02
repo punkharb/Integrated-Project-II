@@ -208,9 +208,19 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     }
 
     final isMechanic = me?.role == UserRole.mechanic;
-    return Scaffold(
+    // Route every exit — top-bar back, system back gesture — through the
+    // discard-confirmation flow so in-progress edits aren't lost silently.
+    // canPop stays false; _discard() pops explicitly (which PopScope doesn't
+    // block) once there's nothing unsaved or the user confirms.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _discard();
+      },
+      child: Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const AppTopBar(title: 'Edit profile'),
+      appBar: AppTopBar(title: 'Edit profile', onBack: _discard),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.xl),
         child: Column(
@@ -385,6 +395,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

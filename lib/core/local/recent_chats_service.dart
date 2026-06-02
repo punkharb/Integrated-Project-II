@@ -21,4 +21,8 @@ class RecentChatsService {
     }
     await _box.put(_key, current);
   }
+
+  /// Wipes the recent-chats list. Called on sign-out so the next account
+  /// doesn't inherit the previous user's recent chats.
+  Future<void> clear() => _box.delete(_key);
 }

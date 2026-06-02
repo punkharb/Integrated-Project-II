@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,12 +8,14 @@ import 'package:intl/intl.dart';
 
 import '../../../core/errors/error_messages.dart';
 
+import '../../../core/local/local_session.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/chat_theme.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../auth/presentation/auth_providers.dart';
+import '../../auth/presentation/onboarding_controller.dart';
 import '../../eco/presentation/eco_controller.dart';
 import '../../ratings/domain/rating.dart';
 import '../../ratings/presentation/ratings_providers.dart';
@@ -50,7 +53,16 @@ class ProfileScreen extends ConsumerWidget {
         bottom: false,
         child: profile.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(child: Text(friendlyError(e))),
+          error: (e, _) {
+            // During sign-out, currentUser drops to null a tick before the
+            // Firestore listener is cancelled, so rules reject the read with
+            // permission-denied. Render nothing while the router redirects to
+            // login instead of flashing a red error.
+            if (e is FirebaseException && e.code == 'permission-denied') {
+              return const SizedBox.shrink();
+            }
+            return Center(child: Text(friendlyError(e)));
+          },
           data: (p) {
             if (p == null) return const Center(child: Text('No profile'));
             return _ProfileContent(profile: p, uid: uid, isMe: isMe, ref: ref);
@@ -126,6 +138,12 @@ class _ProfileContent extends StatelessWidget {
         isMe: isMe,
         onSignOut: () async {
           await ref.read(authRepositoryProvider).signOut();
+          // Clear the device PIN so the next account to sign in here isn't
+          // gated by the previous user's PIN on sensitive actions / app lock.
+          await ref.read(pinServiceProvider).clear();
+          // Wipe account-scoped local caches (draft, recent chats, feed) so a
+          // new account doesn't inherit the previous user's data.
+          await LocalSession.clearForSignOut();
           if (context.mounted) {
             context.go(AppRoutes.login);
           }
@@ -138,14 +156,19 @@ class _ProfileContent extends StatelessWidget {
           uid: uid,
           isMe: isMe,
           showHistory: profile.showHistory,
+          showDealsCount: profile.showDealsCount,
         ),
       ),
       const SizedBox(height: 32),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: _BadgesSection(profile: profile, uid: uid),
-      ),
-      const SizedBox(height: 32),
+      // Badges are hidden on other people's profiles when they've turned off
+      // "Show my badges". Always visible on your own profile.
+      if (isMe || profile.showBadges) ...[
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: _BadgesSection(profile: profile, uid: uid),
+        ),
+        const SizedBox(height: 32),
+      ],
       if (profile.role == UserRole.mechanic) ...[
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -352,10 +375,12 @@ class _ImpactCard extends ConsumerWidget {
     required this.uid,
     required this.isMe,
     required this.showHistory,
+    required this.showDealsCount,
   });
   final String uid;
   final bool isMe;
   final bool showHistory;
+  final bool showDealsCount;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -432,6 +457,7 @@ class _ImpactCard extends ConsumerWidget {
               uid: uid,
               isMe: isMe,
               showHistory: showHistory,
+              showDealsCount: showDealsCount,
             ),
           ],
         ),
@@ -446,15 +472,21 @@ class _DealsDoneRow extends StatelessWidget {
     required this.uid,
     required this.isMe,
     required this.showHistory,
+    required this.showDealsCount,
   });
   final int count;
   final String uid;
   final bool isMe;
   final bool showHistory;
+  final bool showDealsCount;
 
   // My own history is always reachable; another user's only when they allow it
   // via the "Show my history" privacy toggle.
   bool get _canViewHistory => isMe || showHistory;
+
+  // The count is hidden from others when they've turned off "Show how many
+  // deals I've done". My own count is always shown to me.
+  bool get _canSeeCount => isMe || showDealsCount;
 
   @override
   Widget build(BuildContext context) {
@@ -477,14 +509,24 @@ class _DealsDoneRow extends StatelessWidget {
             ],
           ],
         ),
-        Text(
-          '$count',
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 16,
-            height: 24 / 16,
-            color: _kImpactNumber,
-          ),
-        ),
+        _canSeeCount
+            ? Text(
+                '$count',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 16,
+                  height: 24 / 16,
+                  color: _kImpactNumber,
+                ),
+              )
+            : Text(
+                'Private',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 14,
+                  height: 24 / 16,
+                  fontStyle: FontStyle.italic,
+                  color: ChatColors.muted,
+                ),
+              ),
       ],
     );
     if (!_canViewHistory) return row;

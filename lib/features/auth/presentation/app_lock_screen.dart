@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../core/local/local_session.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/numeric_keypad.dart';
@@ -61,6 +62,10 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> {
   Future<void> _signOut() async {
     setState(() => _signingOut = true);
     await ref.read(authRepositoryProvider).signOut();
+    // Drop the stored PIN so it doesn't carry over to the next account.
+    await ref.read(pinServiceProvider).clear();
+    // Wipe account-scoped local caches (draft, recent chats, feed).
+    await LocalSession.clearForSignOut();
     if (!mounted) return;
     ref.read(appLockProvider.notifier).unlock();
   }

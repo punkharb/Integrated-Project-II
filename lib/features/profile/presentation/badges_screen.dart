@@ -32,6 +32,35 @@ class BadgesScreen extends ConsumerWidget {
     }
     final profile = ref.watch(profileByUidProvider(uid)).asData?.value;
     final eco = ref.watch(ecoForUidProvider(uid)).asData?.value;
+    final isMe = uid == me?.uid;
+
+    // Honor the owner's "Show my badges" privacy toggle for other viewers.
+    if (!isMe && profile != null && !profile.showBadges) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(
+          child: Column(
+            children: [
+              _Header(onBack: () => context.pop()),
+              const Spacer(),
+              const Icon(
+                Icons.lock_outline,
+                size: 48,
+                color: AppColors.textMuted,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'These badges are private',
+                style: AppTypography.headingM.copyWith(
+                  color: AppColors.textMuted,
+                ),
+              ),
+              const Spacer(),
+            ],
+          ),
+        ),
+      );
+    }
 
     final ctx = BadgeEvaluationCtx(
       itemsSaved: eco?.itemsSavedCount ?? 0,

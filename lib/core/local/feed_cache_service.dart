@@ -32,4 +32,13 @@ class FeedCacheService {
     if (items is! List) return null;
     return items.cast<Map<String, dynamic>>();
   }
+
+  /// Removes every cached feed entry (all `feed_v1_*` keys). Called on
+  /// sign-out so a new account starts with a clean feed.
+  Future<void> clear() async {
+    final stale = _box.keys
+        .where((k) => k is String && k.startsWith(_keyPrefix))
+        .toList();
+    await _box.deleteAll(stale);
+  }
 }
