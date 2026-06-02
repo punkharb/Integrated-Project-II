@@ -334,9 +334,11 @@ class _FeedProductCard extends ConsumerWidget {
     // are never written (no Blaze for an onRating trigger), so reading them
     // would always show "New". Mirrors the profile Reviews section, which
     // also reads ratings directly.
-    final ratings = ref.watch(ratingsForUidProvider(post.ownerUid)).asData?.value;
-    final double? authorRating =
-        (ratings != null && ratings.isNotEmpty)
+    final ratings = ref
+        .watch(ratingsForUidProvider(post.ownerUid))
+        .asData
+        ?.value;
+    final double? authorRating = (ratings != null && ratings.isNotEmpty)
         ? ratings.fold<int>(0, (acc, r) => acc + r.stars) / ratings.length
         : null;
     return ProductCard(

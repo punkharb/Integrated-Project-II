@@ -94,9 +94,7 @@ class _TabState<T> extends State<_Tab<T>> {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: showPill
-                        ? AppColors.surfaceAlt
-                        : Colors.transparent,
+                    color: showPill ? AppColors.surfaceAlt : Colors.transparent,
                     borderRadius: BorderRadius.circular(AppRadius.pill),
                   ),
                   child: Row(

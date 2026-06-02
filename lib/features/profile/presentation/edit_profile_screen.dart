@@ -219,183 +219,186 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         _discard();
       },
       child: Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppTopBar(title: 'Edit profile', onBack: _discard),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AvatarIconPicker(
-              selectedId: _avatarId,
-              onSelected: (id) => setState(() => _avatarId = id),
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            LabeledTextField(label: 'Username', controller: _name),
-            const SizedBox(height: AppSpacing.l),
-            LabeledTextField(label: 'City', controller: _city),
-            const SizedBox(height: AppSpacing.l),
-            LabeledTextField(
-              label: 'Bio',
-              controller: _bio,
-              maxLines: 4,
-              minLines: 3,
-            ),
-            if (isMechanic) ...[
-              const SizedBox(height: AppSpacing.xl),
-              Text('Speciality', style: AppTypography.headingM),
-              const SizedBox(height: AppSpacing.s),
-              Text(
-                'Pick the categories you can fix.',
-                style: AppTypography.bodyS,
-              ),
-              const SizedBox(height: AppSpacing.m),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: kMechanicSpecialityCatalog.map((s) {
-                  final id = s['id']!;
-                  final on = _specialities.contains(id);
-                  return ChoiceChip(
-                    label: Text(s['label']!),
-                    selected: on,
-                    onSelected: (_) {
-                      setState(() {
-                        if (on) {
-                          _specialities.remove(id);
-                        } else {
-                          _specialities.add(id);
-                        }
-                      });
-                    },
-                    selectedColor: AppColors.accent,
-                    labelStyle: AppTypography.bodyM.copyWith(
-                      color: on ? AppColors.accentOn : AppColors.primary,
-                      fontWeight: on ? FontWeight.w600 : FontWeight.w500,
-                    ),
-                    backgroundColor: AppColors.surface,
-                    shape: RoundedRectangleBorder(
-                      side: BorderSide(color: AppColors.border),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                  );
-                }).toList(),
+        backgroundColor: AppColors.background,
+        appBar: AppTopBar(title: 'Edit profile', onBack: _discard),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AvatarIconPicker(
+                selectedId: _avatarId,
+                onSelected: (id) => setState(() => _avatarId = id),
               ),
               const SizedBox(height: AppSpacing.xl),
-              Text('Portfolio', style: AppTypography.headingM),
-              const SizedBox(height: AppSpacing.s),
-              Text(
-                'Show customers your best work. Up to 5 photos.',
-                style: AppTypography.bodyS,
-              ),
-              const SizedBox(height: AppSpacing.m),
-              if (me != null) _PortfolioSection(uid: me.uid),
-            ],
-            const SizedBox(height: AppSpacing.xl),
-            Text('Privacy', style: AppTypography.headingM),
-            const SizedBox(height: AppSpacing.s),
-            Text(
-              'Choose what other people can see on your profile.',
-              style: AppTypography.bodyS,
-            ),
-            const SizedBox(height: AppSpacing.m),
-            _PrivacyToggle(
-              label: 'Show my history',
-              value: _showHistory,
-              onChanged: (v) => setState(() => _showHistory = v),
-            ),
-            const SizedBox(height: AppSpacing.s),
-            _PrivacyToggle(
-              label: 'Show how many deals I\'ve done',
-              value: _showDealsCount,
-              onChanged: (v) => setState(() => _showDealsCount = v),
-            ),
-            const SizedBox(height: AppSpacing.s),
-            _PrivacyToggle(
-              label: 'Show my badges',
-              value: _showBadges,
-              onChanged: (v) => setState(() => _showBadges = v),
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            Text('Security', style: AppTypography.headingM),
-            const SizedBox(height: AppSpacing.m),
-            _NavRowCompact(
-              icon: Icons.password_outlined,
-              label: 'Change password',
-              onTap: _openChangePasswordDialog,
-            ),
-            const SizedBox(height: AppSpacing.s),
-            _NavRowCompact(
-              icon: Icons.lock_outline,
-              label: 'Change PIN',
-              onTap: _openChangePinDialog,
-            ),
-            // Debug-only Crashlytics smoke-test rows. Stripped from release
-            // builds via kDebugMode so they never ship to users.
-            if (kDebugMode) ...[
-              const SizedBox(height: AppSpacing.s),
-              _NavRowCompact(
-                icon: Icons.bug_report_outlined,
-                label: 'Debug: test crash (fatal)',
-                onTap: () {
-                  Log.error(
-                    'Manual test crash',
-                    error: Exception('test-crash'),
-                    stackTrace: StackTrace.current,
-                    fatal: true,
-                  );
-                },
-              ),
-              const SizedBox(height: AppSpacing.s),
-              _NavRowCompact(
-                icon: Icons.warning_amber_outlined,
-                label: 'Debug: log non-fatal',
-                onTap: () {
-                  Log.error(
-                    'Manual non-fatal log',
-                    error: Exception('test-nonfatal'),
-                    stackTrace: StackTrace.current,
-                    fatal: false,
-                  );
-                  if (mounted) {
-                    setState(() => _info = 'Non-fatal logged to Crashlytics');
-                  }
-                },
-              ),
-            ],
-            if (_error != null) ...[
+              LabeledTextField(label: 'Username', controller: _name),
               const SizedBox(height: AppSpacing.l),
-              Text(
-                _error!,
-                style: AppTypography.bodyM.copyWith(color: AppColors.error),
-              ),
-            ],
-            if (_info != null) ...[
+              LabeledTextField(label: 'City', controller: _city),
               const SizedBox(height: AppSpacing.l),
-              Text(
-                _info!,
-                style: AppTypography.bodyM.copyWith(color: AppColors.primary),
+              LabeledTextField(
+                label: 'Bio',
+                controller: _bio,
+                maxLines: 4,
+                minLines: 3,
               ),
-            ],
-            const SizedBox(height: AppSpacing.xxl),
-            Row(
-              children: [
-                Expanded(
-                  child: SecondaryButton(label: 'Discard', onPressed: _discard),
+              if (isMechanic) ...[
+                const SizedBox(height: AppSpacing.xl),
+                Text('Speciality', style: AppTypography.headingM),
+                const SizedBox(height: AppSpacing.s),
+                Text(
+                  'Pick the categories you can fix.',
+                  style: AppTypography.bodyS,
                 ),
-                const SizedBox(width: AppSpacing.m),
-                Expanded(
-                  child: PrimaryButton(
-                    label: 'Save',
-                    loading: _busy,
-                    onPressed: _save,
-                  ),
+                const SizedBox(height: AppSpacing.m),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: kMechanicSpecialityCatalog.map((s) {
+                    final id = s['id']!;
+                    final on = _specialities.contains(id);
+                    return ChoiceChip(
+                      label: Text(s['label']!),
+                      selected: on,
+                      onSelected: (_) {
+                        setState(() {
+                          if (on) {
+                            _specialities.remove(id);
+                          } else {
+                            _specialities.add(id);
+                          }
+                        });
+                      },
+                      selectedColor: AppColors.accent,
+                      labelStyle: AppTypography.bodyM.copyWith(
+                        color: on ? AppColors.accentOn : AppColors.primary,
+                        fontWeight: on ? FontWeight.w600 : FontWeight.w500,
+                      ),
+                      backgroundColor: AppColors.surface,
+                      shape: RoundedRectangleBorder(
+                        side: BorderSide(color: AppColors.border),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                Text('Portfolio', style: AppTypography.headingM),
+                const SizedBox(height: AppSpacing.s),
+                Text(
+                  'Show customers your best work. Up to 5 photos.',
+                  style: AppTypography.bodyS,
+                ),
+                const SizedBox(height: AppSpacing.m),
+                if (me != null) _PortfolioSection(uid: me.uid),
+              ],
+              const SizedBox(height: AppSpacing.xl),
+              Text('Privacy', style: AppTypography.headingM),
+              const SizedBox(height: AppSpacing.s),
+              Text(
+                'Choose what other people can see on your profile.',
+                style: AppTypography.bodyS,
+              ),
+              const SizedBox(height: AppSpacing.m),
+              _PrivacyToggle(
+                label: 'Show my history',
+                value: _showHistory,
+                onChanged: (v) => setState(() => _showHistory = v),
+              ),
+              const SizedBox(height: AppSpacing.s),
+              _PrivacyToggle(
+                label: 'Show how many deals I\'ve done',
+                value: _showDealsCount,
+                onChanged: (v) => setState(() => _showDealsCount = v),
+              ),
+              const SizedBox(height: AppSpacing.s),
+              _PrivacyToggle(
+                label: 'Show my badges',
+                value: _showBadges,
+                onChanged: (v) => setState(() => _showBadges = v),
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              Text('Security', style: AppTypography.headingM),
+              const SizedBox(height: AppSpacing.m),
+              _NavRowCompact(
+                icon: Icons.password_outlined,
+                label: 'Change password',
+                onTap: _openChangePasswordDialog,
+              ),
+              const SizedBox(height: AppSpacing.s),
+              _NavRowCompact(
+                icon: Icons.lock_outline,
+                label: 'Change PIN',
+                onTap: _openChangePinDialog,
+              ),
+              // Debug-only Crashlytics smoke-test rows. Stripped from release
+              // builds via kDebugMode so they never ship to users.
+              if (kDebugMode) ...[
+                const SizedBox(height: AppSpacing.s),
+                _NavRowCompact(
+                  icon: Icons.bug_report_outlined,
+                  label: 'Debug: test crash (fatal)',
+                  onTap: () {
+                    Log.error(
+                      'Manual test crash',
+                      error: Exception('test-crash'),
+                      stackTrace: StackTrace.current,
+                      fatal: true,
+                    );
+                  },
+                ),
+                const SizedBox(height: AppSpacing.s),
+                _NavRowCompact(
+                  icon: Icons.warning_amber_outlined,
+                  label: 'Debug: log non-fatal',
+                  onTap: () {
+                    Log.error(
+                      'Manual non-fatal log',
+                      error: Exception('test-nonfatal'),
+                      stackTrace: StackTrace.current,
+                      fatal: false,
+                    );
+                    if (mounted) {
+                      setState(() => _info = 'Non-fatal logged to Crashlytics');
+                    }
+                  },
                 ),
               ],
-            ),
-          ],
+              if (_error != null) ...[
+                const SizedBox(height: AppSpacing.l),
+                Text(
+                  _error!,
+                  style: AppTypography.bodyM.copyWith(color: AppColors.error),
+                ),
+              ],
+              if (_info != null) ...[
+                const SizedBox(height: AppSpacing.l),
+                Text(
+                  _info!,
+                  style: AppTypography.bodyM.copyWith(color: AppColors.primary),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.xxl),
+              Row(
+                children: [
+                  Expanded(
+                    child: SecondaryButton(
+                      label: 'Discard',
+                      onPressed: _discard,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.m),
+                  Expanded(
+                    child: PrimaryButton(
+                      label: 'Save',
+                      loading: _busy,
+                      onPressed: _save,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
