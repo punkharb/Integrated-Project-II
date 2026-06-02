@@ -82,7 +82,7 @@ jobs:
       # SessionNotCreatedException. nanasess detects the installed Chrome and
       # installs the matching driver.
       - name: Set up matching chromedriver
-        uses: nanasess/setup-chromedriver@v2
+        uses: nanasess/setup-chromedriver@v3
 
       - name: Start chromedriver (port 4444)
         run: |
