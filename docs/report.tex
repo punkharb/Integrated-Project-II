@@ -20,7 +20,7 @@
 
 \title{\textbf{RepairApp} \\ \large Integrated Project II --- Brief Summary Report}
 \author{Group IV \\ King Mongkut's University of Technology Thonburi}
-\date{May 2026}
+\date{June 2026}
 
 \begin{document}
 
@@ -47,7 +47,7 @@ The live web deployment is available at \url{https://integrated-project-ii-group
 \midrule
 Client-server architecture & \checkmark & Flutter client $\leftrightarrow$ Firebase + Supabase backends \\
 Flutter frontend           & \checkmark & Android + Web targets; 9 feature modules \\
-Database on the backend    & \checkmark & Cloud Firestore (8 collections, 15 composite indexes) \\
+Database on the backend    & \checkmark & Cloud Firestore (6 top-level collections + subcollections, 15 composite indexes) \\
 CRUD on the database       & \checkmark & Full create/read/update/delete across all collections \\
 \bottomrule
 \end{tabular}
@@ -67,7 +67,7 @@ Navigation      & GoRouter with \texttt{authStateProvider} redirect guards \\
 Authentication  & Firebase Auth (Email/Password) + biometric gates \\
 Database        & Cloud Firestore (NoSQL, denormalised schema) \\
 File storage    & Supabase Storage (single \texttt{photo} bucket, RLS-enforced) \\
-Serverless      & Supabase Edge Function \texttt{estimate-repair-cost} (Gemini proxy) \\
+Serverless      & Supabase Edge Functions: \texttt{estimate-repair-cost} (Gemini proxy), \texttt{firebase-token-exchange} (JWT bridge) \\
 Observability   & Firebase Crashlytics (mobile) + structured logging \\
 Feature flags   & Firebase Remote Config (1\,h TTL) \\
 Offline cache   & Hive (\texttt{app\_prefs} box, scoped services) \\
@@ -91,7 +91,7 @@ Nine feature modules are implemented: \texttt{auth}, \texttt{posts}, \texttt{job
 
 \subsection{Database Schema (Firestore)}
 
-Eight top-level collections are used: \texttt{users}, \texttt{posts}, \texttt{jobs}, \texttt{chats} (with a \texttt{messages} sub-collection), \texttt{ratings}, and \texttt{reports}. The schema is denormalised where needed for feed performance (e.g.\ \texttt{ownerName} stored on each post). Fifteen composite indexes are deployed. All timestamps use \texttt{serverTimestamp()} --- never \texttt{DateTime.now()} from the client.
+Six top-level collections are used: \texttt{users}, \texttt{posts}, \texttt{jobs}, \texttt{chats} (with a \texttt{messages} sub-collection), \texttt{ratings}, and \texttt{reports}. Two sub-collections under \texttt{users} hold mechanic-specific data: \texttt{mechanicProfile} (bio, specialities) and \texttt{portfolio} (photo references for past work samples). Fifteen composite indexes are deployed. All timestamps use \texttt{serverTimestamp()} --- never \texttt{DateTime.now()} from the client.
 
 \subsection{Job State Machine}
 
@@ -105,17 +105,21 @@ Completion requires \emph{both} \texttt{customerConfirmedDone} and \texttt{mecha
 \section{Key Features}
 
 \begin{description}[leftmargin=2cm, style=nextline]
-    \item[Authentication] Firebase Email/Password with biometric confirmation gates on two flows: customer publishing a post, and mechanic starting a job. Mobile uses \texttt{local\_auth} with Android Keystore; web runs a real WebAuthn ceremony with a password fallback.
+    \item[Onboarding \& Session] First-time users are guided through a walkthrough before signup. After email/password registration, a multi-step onboarding flow captures display name, city, role selection (locked forever), and a PIN (SHA256-hashed, stored in \texttt{FlutterSecureStorage}). The app re-locks after 5~minutes of background inactivity, requiring PIN re-entry.
 
-    \item[Feed \& Posts] Filterable item feed with category, status, and location. Customers attach up to five photos (compressed to $\leq$2\,MB each via Supabase Storage). AI cost estimator (feature-flagged) suggests a repair price range via a Supabase Edge Function calling Gemini 2.5 Flash --- the API key never leaves the server.
+    \item[Authentication] Biometric confirmation gates enforce two critical flows: customer publishing a post and mechanic starting a job. Mobile uses \texttt{local\_auth} with Android Keystore; web runs a full WebAuthn ceremony with a password-fallback modal.
 
-    \item[Jobs \& Chat] Mechanics quote directly from the post detail screen. Accepting creates a job document and opens a real-time chat channel between the two parties. Both parties confirm completion independently.
+    \item[Feed \& Posts] Filterable item feed (by category, status, and city). Customers attach up to five photos (compressed to $\leq$2\,MB, stored on Supabase). A feature-flagged AI cost estimator suggests a repair price range via a Supabase Edge Function (Gemini 2.5 Flash) --- the API key never leaves the server.
 
-    \item[Ratings] Mutual one-per-job ratings (1--5 stars with a comment) are enabled after a job reaches \texttt{done}. Mechanic profiles display aggregate rating and completed-job count.
+    \item[Jobs \& Chat] Mechanics quote directly from the post detail screen. Accepting a job uses a Firestore transaction to prevent accept-race conditions, creates a job document, and opens a real-time chat channel. Chat supports read receipts, reply-to threading, and photo attachments. Both parties confirm completion independently.
 
-    \item[Eco Impact] Each completed job contributes to \texttt{itemsSavedCount} and \texttt{co2SavedKg}. These values are derived on-read from the user's own \texttt{posts} and \texttt{jobs} streams --- no Cloud Function or persisted counters required. A public leaderboard ranks mechanics by jobs completed.
+    \item[Ratings] Mutual one-per-job ratings (1--5 stars, comment, and a tag set including \textit{on\_time}, \textit{fair\_quote}, \textit{great\_communicator}, etc.) are enabled after a job reaches \texttt{done}. Ratings are immutable after creation. Mechanic profiles display aggregate rating and completed-job count.
 
-    \item[Reports] Any authenticated user can submit a report against a post or user. Reports are stored in Firestore and moderated via the Firebase console (admin-only read).
+    \item[Profile \& Badges] Users may edit display name, bio, city, avatar emoji, and mechanic specialities. Mechanics maintain a work-sample portfolio. Privacy flags (\texttt{showHistory}, \texttt{showDealsCount}, \texttt{showBadges}) control what other users see. Twenty achievement badges (three tiers: common/rare/legendary) unlock based on activity milestones (e.g.\ \textit{Forest Guardian} at 1000\,kg CO$_2$ saved, \textit{Top Rated} at 4.8$\star$ + 20 reviews).
+
+    \item[Eco Impact] Each completed job contributes to \texttt{itemsSavedCount} and \texttt{co2SavedKg}. Values are derived on-read from the user's \texttt{posts} and \texttt{jobs} streams --- no Cloud Function or persisted counters required. A public leaderboard ranks the top-20 mechanics by eco impact.
+
+    \item[Reports] Any authenticated user can submit a report (reason + details) against a post or user. Reports are Firestore-stored, append-only, and moderated via the Firebase console.
 \end{description}
 
 % ──────────────────────────────────────────────
@@ -127,8 +131,9 @@ Firestore security rules enforce role-based access at the document and field lev
     \item Unauthenticated users have no read or write access to any collection.
     \item \texttt{ownerUid} writes are rejected unless \texttt{request.resource.data.ownerUid == request.auth.uid}.
     \item Field-level update permissions use \texttt{affectedKeys()} diffing --- mechanics can only flip their own \texttt{mechanicConfirmedDone} field.
-    \item Supabase Storage RLS enforces path-prefix ownership via a Firebase UID claim (exchanged by \texttt{SupabaseAuthBridge}).
-    \item No secrets are committed to the repository. The Gemini API key lives exclusively in Supabase Edge Function environment variables.
+    \item Supabase Storage RLS enforces path-prefix ownership via a Firebase UID claim. \texttt{SupabaseAuthBridge} exchanges Firebase ID tokens for short-lived Supabase JWTs using the \texttt{firebase-token-exchange} Edge Function; Supabase never sees Firebase credentials directly.
+    \item User PINs are SHA256-hashed and stored in \texttt{FlutterSecureStorage} --- never in Hive or plain preferences.
+    \item No secrets are committed to the repository. The Gemini API key lives exclusively in Supabase Edge Function environment variables (\texttt{supabase secrets set}).
 \end{itemize}
 
 % ──────────────────────────────────────────────
@@ -160,7 +165,7 @@ A writer-reviewer separation is enforced: \texttt{flutter\_engineer} writes, \te
 \toprule
 \textbf{Gate} & \textbf{Requirement} & \textbf{Status} \\
 \midrule
-Correctness    & \texttt{flutter analyze} clean; \texttt{flutter test} green; $>$80\% domain coverage & \checkmark~251 pass / 0 fail; 94.7\% domain coverage \\
+Correctness    & \texttt{flutter analyze} clean; \texttt{flutter test} green; $>$80\% domain coverage & \checkmark~250 pass / 0 fail; $>$80\% domain coverage \\
 Security       & No secrets committed; rules reviewed; biometric gates enforced              & \checkmark \\
 Accessibility  & Semantics labels; WCAG 2.2 AA contrast; $\geq$48$\times$48\,dp tap targets; dynamic type & \checkmark \\
 Performance    & \texttt{ListView.builder}; images $\leq$2\,MB; streams disposed; no sync I/O on UI isolate & \checkmark \\
@@ -186,6 +191,6 @@ CI               & GitHub Actions (analyze / build / deploy workflows) \\
 \end{tabular}
 \end{center}
 
-Deployment is triggered manually via \texttt{gh workflow run Deploy} for hosting, rules, or both. The Supabase Edge Function is redeployed via \texttt{supabase functions deploy}.
+Deployment is triggered manually via \texttt{gh workflow run Deploy} for hosting, rules, or both. Both Supabase Edge Functions (\texttt{estimate-repair-cost} and \texttt{firebase-token-exchange}) are redeployed via \texttt{supabase functions deploy}.
 
 \end{document}
