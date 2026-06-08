@@ -14,7 +14,7 @@ dependencies:
   # State + nav
   flutter_riverpod: ^2.5.1
   riverpod_annotation: ^2.3.5
-  go_router: ^14.2.0
+  go_router: ^17.3.0
 
   # Functional
   dartz: ^0.10.1
